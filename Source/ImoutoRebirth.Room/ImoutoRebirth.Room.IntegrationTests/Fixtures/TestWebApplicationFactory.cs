@@ -20,8 +20,8 @@ public class TestWebApplicationFactory<TProgram>
     : WebApplicationFactory<TProgram> where TProgram : class
 {
     private const string TestDatabaseName = "RoomIntegrationTests";
-    private const string ConnectionString = $"Server=localhost;Port=5432;Database={TestDatabaseName};User Id=postgres;Password=postgres;";
-    private const string PostgresConnectionString = $"Server=localhost;Port=5432;Database=postgres;User Id=postgres;Password=postgres;";
+    private const string ConnectionString = $"Server=localhost;Port=5432;Database={TestDatabaseName};User Id=postgres_tests;Password=postgres;";
+    private const string PostgresConnectionString = $"Server=localhost;Port=5432;Database=postgres;User Id=postgres_tests;Password=postgres;";
 
     public HttpClient Client => CreateClient();
 

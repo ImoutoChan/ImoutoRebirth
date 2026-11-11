@@ -10,6 +10,8 @@ internal interface INavigatorListEntry : IDragable
 
     void UpdatePreview(Size previewSize);
 
+    object IDragable.CreateDragData() => new DataObject(DataFormats.FileDrop, new[] { Path });
+
     ListEntryType Type { get; }
 
     Size ViewPortSize { get; }

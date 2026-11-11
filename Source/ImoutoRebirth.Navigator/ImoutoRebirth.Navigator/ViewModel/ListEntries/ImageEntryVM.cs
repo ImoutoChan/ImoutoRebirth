@@ -72,7 +72,5 @@ internal class ImageEntryVM : BaseEntryVM, INavigatorListEntry, IPixelSizable
 
     public void Load() => ImageEntry.DoLoadAsync();
 
-    public object Data => new DataObject(DataFormats.FileDrop, new[] { ImageEntry.FullName });
-
     public DragDropEffects AllowDragDropEffects => DragDropEffects.Copy;
 }

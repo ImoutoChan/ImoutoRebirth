@@ -4,10 +4,7 @@ namespace ImoutoRebirth.Navigator.Behaviors;
 
 internal interface IDragable
 {
-    /// <summary>
-    /// The data item.
-    /// </summary>
-    object Data { get; }
+    object CreateDragData();
 
     /// <summary>
     /// Allowed Drag & Drop effects.

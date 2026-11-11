@@ -1,6 +1,7 @@
 <Project>
 
     <PropertyGroup>
+        <Features>runtime-async=on</Features>
         <NoWarn>$(NoWarn);</NoWarn>
     </PropertyGroup>
 

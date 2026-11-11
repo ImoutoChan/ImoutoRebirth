@@ -32,6 +32,7 @@ internal partial class BindedTagVM : ObservableObject
     private readonly Guid? _fileId;
     private readonly Func<Task>? _updateAction;
     private readonly IFileTagService _fileTagService;
+    private Brush? _typeBrush;
 
     public BindedTagVM(FileTag model, Guid? fileId, Func<Task>? updateAction)
     {
@@ -43,7 +44,7 @@ internal partial class BindedTagVM : ObservableObject
 
     public Tag Tag => Model.Tag;
 
-    public Brush TypeBrush => new SolidColorBrush(Tag.Type.Color.ToColor());
+    public Brush TypeBrush => _typeBrush ??= new SolidColorBrush(Tag.Type.Color.ToColor());
 
     public string Synonyms => string.Join(", ", Tag.SynonymsCollection);
 

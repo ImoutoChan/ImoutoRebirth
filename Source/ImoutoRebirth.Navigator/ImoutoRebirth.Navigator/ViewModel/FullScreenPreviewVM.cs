@@ -74,7 +74,8 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
 
     public double Zoom => ViewPortSize.Width / PreviewImage?.PixelWidth ?? 1;
 
-    public object Data => CurrentEntry?.Data ?? new DataObject();
+    public object CreateDragData() => CurrentEntry?.CreateDragData() ?? new DataObject();
+
     public DragDropEffects AllowDragDropEffects => DragDropEffects.Copy;
 
     public async void SetCurrentEntry(INavigatorListEntry forEntry, IList<INavigatorListEntry> list)

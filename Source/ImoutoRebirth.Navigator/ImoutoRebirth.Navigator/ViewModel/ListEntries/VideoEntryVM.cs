@@ -72,7 +72,5 @@ internal partial class VideoEntryVM: BaseEntryVM, INavigatorListEntry
         IsLoading = false;
     }
 
-    public object Data => new DataObject(DataFormats.FileDrop, new[] { Path });
-
     public DragDropEffects AllowDragDropEffects => DragDropEffects.Copy;
 }

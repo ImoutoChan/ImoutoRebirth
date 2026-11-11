@@ -1,5 +1,4 @@
-﻿using System.Globalization;
-using System.Text.Json;
+﻿using System.Text.Json;
 using CsvHelper;
 using ImoutoRebirth.Room.Application.Services;
 using ImoutoRebirth.Room.Domain.IntegrityAggregate;
@@ -31,9 +30,29 @@ internal class IntegrityReportExporter : IIntegrityReportExporter
         string fileName)
     {
         var reportPath = Path.Combine(reportsDirectory, $"{fileName}.csv");
-        await using var writer = new StreamWriter(reportPath);
-        await using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
-        await csv.WriteRecordsAsync(report.CalculatedFileStatuses);
+        await using var csv = CsvWriter.ToFile(reportPath, fileOptions: FileOptions.Asynchronous);
+        csv.WriteHeader(
+            nameof(IntegrityReportFileStatus.FileId),
+            nameof(IntegrityReportFileStatus.ExpectedFullPath),
+            nameof(IntegrityReportFileStatus.FileName),
+            nameof(IntegrityReportFileStatus.IsPresent),
+            nameof(IntegrityReportFileStatus.ExpectedHash),
+            nameof(IntegrityReportFileStatus.ActualHash),
+            nameof(IntegrityReportFileStatus.ReadingProblem),
+            nameof(IntegrityReportFileStatus.Status));
+
+        foreach (var file in report.CalculatedFileStatuses)
+        {
+            csv.WriteField(file.FileId.ToString());
+            csv.WriteField(file.ExpectedFullPath);
+            csv.WriteField(file.FileName);
+            csv.WriteField(file.IsPresent.ToString());
+            csv.WriteField(file.ExpectedHash);
+            csv.WriteField(file.ActualHash);
+            csv.WriteField(file.ReadingProblem);
+            csv.WriteField(file.Status.ToString());
+            await csv.EndRecordAsync();
+        }
 
         return reportPath;
     }

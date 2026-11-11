@@ -35,7 +35,7 @@ internal class FrameworkElementDragBehavior : Behavior<FrameworkElement>
         {
             try
             {
-                DragDrop.DoDragDrop(AssociatedObject, dragObject.Data, dragObject.AllowDragDropEffects);
+                DragDrop.DoDragDrop(AssociatedObject, dragObject.CreateDragData(), dragObject.AllowDragDropEffects);
             }
             catch (Exception ex)
             {

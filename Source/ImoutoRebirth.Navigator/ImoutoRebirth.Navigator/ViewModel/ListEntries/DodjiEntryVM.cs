@@ -39,8 +39,6 @@ internal partial class DodjiEntryVM : BaseEntryVM, INavigatorListEntry, IPixelSi
 
     public Size? PixelSize => Image != null ? new Size(Image.PixelWidth, Image.PixelHeight) : null;
 
-    public object Data => new DataObject(DataFormats.FileDrop, new[] { Path });
-
     public DragDropEffects AllowDragDropEffects => DragDropEffects.Copy;
 
     public async void Load()

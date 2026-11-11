@@ -8,12 +8,13 @@ namespace ImoutoRebirth.Navigator.ViewModel;
 internal class SearchTagVM : ObservableObject
 {
     private readonly SearchTag _model;
+    private Brush? _typeBrush;
 
     public SearchTagVM(SearchTag model) => _model = model;
 
     public Tag Tag => _model.Tag;
         
-    public Brush TypeBrush => new SolidColorBrush(Tag.Type.Color.ToColor());
+    public Brush TypeBrush => _typeBrush ??= new SolidColorBrush(Tag.Type.Color.ToColor());
 
     public string? Value
     {

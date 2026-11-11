@@ -29,8 +29,8 @@ public class DependencyManagerTests
         var isPostgresPortInUse = manager.IsPostgresPortInUse();
         var isPostgresInstalled = manager.IsPostgresInstalled();
 
-        var isDotnetAspNetRuntimeInstalled = await manager.IsDotnetAspNetRuntimeInstalled("9.0.6");
-        var isDotnetDesktopRuntimeInstalled = await manager.IsDotnetDesktopRuntimeInstalled("9.0.6");
+        var isDotnetAspNetRuntimeInstalled = await manager.IsDotnetAspNetRuntimeInstalled("11.0.0");
+        var isDotnetDesktopRuntimeInstalled = await manager.IsDotnetDesktopRuntimeInstalled("11.0.0");
         var dotnetRuntimes = await manager.GetDotnetRuntimes();
 
         postgresServices.Should().NotBeEmpty();

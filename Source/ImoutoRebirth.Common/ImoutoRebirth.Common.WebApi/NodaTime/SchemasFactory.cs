@@ -1,4 +1,5 @@
-﻿using Microsoft.OpenApi;
+﻿using System.Text.Json.Nodes;
+using Microsoft.OpenApi;
 using NodaTime;
 
 namespace ImoutoRebirth.Common.WebApi.NodaTime;
@@ -54,8 +55,8 @@ public class SchemasFactory
         return new OpenApiSchema
         {
             Type = JsonSchemaType.String,
-            Example = _settings.ShouldGenerateExamples
-                ? FormatToJson(exampleObject)
+            Examples = _settings.ShouldGenerateExamples
+                ? FormatToJsonNodes(exampleObject)
                 : null,
             Format = format
         };
@@ -63,5 +64,5 @@ public class SchemasFactory
 
     private string ResolvePropertyName(string propertyName) => _settings.ResolvePropertyName(propertyName);
 
-    private string FormatToJson(object value) => _settings.FormatToJson(value);
+    private IList<JsonNode> FormatToJsonNodes(object value) => _settings.FormatToJsonNodes(value);
 }
