@@ -1,6 +1,7 @@
 # Unreleased
 
 * Fix various bugs and improve performance
+* Open some damaged JPEG files in Viewer and Navigator using a fallback decoder.
 
 ### Navigator
 * **new!** Tag aliases: mark tags as aliases of each other in the merge flyout (press M), searching by any of them finds files tagged with any other. Middle click a found tag to pick the anchor tag and see its aliases, middle click other tags to add them, then Save
@@ -10,10 +11,14 @@
 * Speed up startup by binding the completed file list, running the initial search once, and loading only file IDs and paths from Room into the existing cache
 * Prepare VLC library images in parallel while loading startup data to avoid a long delay when opening the first video
 * Fix freezes when switching videos quickly, keep the playback controls at the bottom while loading, and restore dragging the seek slider
+* Improve GIF playback in the gallery by animating visible previews and pausing playback during scrolling.
+* Make fullscreen image switching more responsive by decoding previews, including WebP, in the background and preventing stale previews or notes from replacing the current selection.
 
 ### Viewer
 * Click a tag source name in the tags panel to copy its tags as text. The menu offers "Copy tags as text" (grouped by tag type, one type per line) and "Copy general tags as text" (general tags only, shown only when the source has any)
 * Add alphanumeric sorting for file enumeration
+* Show the tags panel automatically when an image has displayable tags. Press T to force it open or closed. The choice persists across restarts. Select Automatic in Settings to restore automatic visibility.
+* Carry forward Viewer settings when upgrading from previous versions, including from an earlier installation path.
 
 ### Lamia
 * **new!** Detect BPM of the music in videos (`bpm` meta tag). Audio is analyzed in 30 second windows, so a video with several songs gets a `bpm` tag for each tempo. Run "update file metadata" in Room to fill it for existing files
@@ -33,6 +38,8 @@
 * During installation and updates, the installer now makes up to 10 attempts to start a service if Windows reports a startup timeout. If the service is still starting, the installer waits up to two minutes for it to finish.
 * Updated all dependencies
 * Migrate to NET11, enable async runtime
+* Make the installer derive the required .NET Desktop and ASP.NET Core runtime versions from the runtime it is running on.
+* Replace AutoMapper with explicit mappings in Navigator and Viewer.
 
 # v4.30.0
 
