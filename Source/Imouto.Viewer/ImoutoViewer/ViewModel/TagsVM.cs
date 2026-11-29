@@ -2,6 +2,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
+using System.Windows.Threading;
 using ImoutoRebirth.Common.WPF;
 using ImoutoViewer.ImoutoRebirth.Services;
 using ImoutoViewer.ImoutoRebirth.Services.Tags;
@@ -18,13 +19,13 @@ internal class TagsVM : VMBase
 
     private string? _currentPath;
     private CancellationTokenSource? _metadataRequest;
-    private bool _showTags;
+    private TagVisibilityMode _tagVisibilityMode;
     private bool _isLastSuccessConnected;
     private bool _showNotes;
 
-    private readonly IFileTagService _fileTagService;
-    private readonly ITagService _tagService;
-    private readonly IFileService _fileService;
+    private readonly Lazy<IFileTagService> _fileTagService = new(() => ServiceLocator.GetRequiredService<IFileTagService>());
+    private readonly Lazy<ITagService> _tagService = new(() => ServiceLocator.GetRequiredService<ITagService>());
+    private readonly Lazy<IFileService> _fileService = new(() => ServiceLocator.GetRequiredService<IFileService>());
 
     #endregion Fields
 
@@ -33,9 +34,6 @@ internal class TagsVM : VMBase
     public TagsVM(MainWindowVM mainVM)
     {
         _parent = mainVM;
-        _fileTagService = ServiceLocator.GetRequiredService<IFileTagService>();
-        _fileService = ServiceLocator.GetRequiredService<IFileService>();
-        _tagService = ServiceLocator.GetRequiredService<ITagService>();
     }
 
     #endregion Constructors
@@ -48,17 +46,12 @@ internal class TagsVM : VMBase
 
     public ObservableCollection<NoteM> NotesCollection { get; } = new ObservableCollection<NoteM>();
 
-    public bool ShowTags
+    public bool ShowTags => _tagVisibilityMode switch
     {
-        get
-        {
-            return _showTags && _isLastSuccessConnected;
-        }
-        set
-        {
-            OnPropertyChanged(ref _showTags, value, () => ShowTags);
-        }
-    }
+        TagVisibilityMode.Shown => true,
+        TagVisibilityMode.Hidden => false,
+        _ => _isLastSuccessConnected && TagsCollection.Count > 0
+    };
 
     public bool ShowNotes
     {
@@ -78,6 +71,15 @@ internal class TagsVM : VMBase
 
     #region Public methods
 
+    public void SetTagVisibility(TagVisibilityMode mode)
+    {
+        if (_tagVisibilityMode == mode)
+            return;
+
+        _tagVisibilityMode = mode;
+        OnPropertyChanged(nameof(ShowTags));
+    }
+
     public async void ReloadAsync(bool fullReload = false)
     {
         var path = _parent.CurrentLocalImage?.Path;
@@ -93,6 +95,7 @@ internal class TagsVM : VMBase
             NotesCollection.Clear();
             TagsCollection.Clear();
             SourcesCollection.Clear();
+            OnPropertyChanged(nameof(ShowTags));
         }
 
         if (path == null)
@@ -100,9 +103,13 @@ internal class TagsVM : VMBase
 
         using var request = new CancellationTokenSource();
         _metadataRequest = request;
+        var ct = request.Token;
         try
         {
-            var result = await Task.Run(() => LoadTagsTask(path, request.Token), request.Token);
+            await Dispatcher.Yield(DispatcherPriority.Background);
+            ct.ThrowIfCancellationRequested();
+
+            var result = await Task.Run(() => LoadTagsTask(path, ct), ct);
             if (request.IsCancellationRequested)
                 return;
 
@@ -154,7 +161,7 @@ internal class TagsVM : VMBase
         try
         {
             var tag = bindedTagVM.Model;
-            await _fileTagService.UnbindTags(new UnbindTagRequest(tag.FileId, tag.Tag.Id, tag.Value, tag.Source));
+            await _fileTagService.Value.UnbindTags(new UnbindTagRequest(tag.FileId, tag.Tag.Id, tag.Value, tag.Source));
 
             _parent.View.ShowMessageDialog("Removing tag from current image", "Tag successfully removed");
         }
@@ -181,7 +188,7 @@ internal class TagsVM : VMBase
 
         try
         {
-            await _fileTagService.BindTags([new FileTag(fileId, tag, tag.HasValue ? addTagVM.Value : null, FileTagSource.Manual)]);
+            await _fileTagService.Value.BindTags([new FileTag(fileId, tag, tag.HasValue ? addTagVM.Value : null, FileTagSource.Manual)]);
 
             _parent.View.ShowMessageDialog("Adding tag to current image", "Tag successfully added");
             _parent.View.CloseAllFlyouts();
@@ -205,7 +212,7 @@ internal class TagsVM : VMBase
         if (createTagVm.SelectedType == null || createTagVm.Title == null)
             throw new ArgumentException("Tag type or title is null");
         
-        return _tagService.CreateTag(
+        return _tagService.Value.CreateTag(
             createTagVm.SelectedType.Id,
             createTagVm.Title,
             createTagVm.HasValue,
@@ -223,12 +230,12 @@ internal class TagsVM : VMBase
             md5Hash = Convert.ToHexStringLower(hash);
         }
 
-        var files = await _fileService.SearchFiles(md5Hash, ct);
+        var files = await _fileService.Value.SearchFiles(md5Hash, ct);
         if (files.Count == 0)
             return (null, [], []);
 
         var file = files.First();
-        var (tags, notes) = await _fileTagService.GetFileMetadata(file.Id, ct);
+        var (tags, notes) = await _fileTagService.Value.GetFileMetadata(file.Id, ct);
         var notesModels = notes.Select(x => new NoteM(x.Label!, x.PositionFromLeft,
             x.PositionFromTop, x.Width, x.Height, x.Source)).ToList();
 

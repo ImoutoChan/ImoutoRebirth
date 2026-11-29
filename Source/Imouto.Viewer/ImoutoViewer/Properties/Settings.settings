@@ -32,6 +32,9 @@
     <Setting Name="ShowTags" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>
+    <Setting Name="TagsVisibility" Type="ImoutoViewer.Model.TagVisibilityMode" Scope="User">
+      <Value Profile="(Default)">Automatic</Value>
+    </Setting>
     <Setting Name="ShowNotes" Type="System.Boolean" Scope="User">
       <Value Profile="(Default)">True</Value>
     </Setting>

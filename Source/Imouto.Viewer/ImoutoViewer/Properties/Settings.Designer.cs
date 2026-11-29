@@ -148,6 +148,18 @@ namespace ImoutoViewer.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("Automatic")]
+        public global::ImoutoViewer.Model.TagVisibilityMode TagsVisibility {
+            get {
+                return ((global::ImoutoViewer.Model.TagVisibilityMode)(this["TagsVisibility"]));
+            }
+            set {
+                this["TagsVisibility"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("True")]
         public bool ShowNotes {
             get {

@@ -7,8 +7,8 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using AutoMapper;
 using ImoutoRebirth.Common.WPF;
-using ImoutoViewer.Behavior;
 using ImoutoRebirth.Common.WPF.Commands;
+using ImoutoViewer.Behavior;
 using ImoutoViewer.ImoutoRebirth.NavigatorArgs;
 using ImoutoViewer.ImoutoRebirth.Services;
 using ImoutoViewer.ImoutoRebirth.Services.Tags.Model;
@@ -28,6 +28,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
     private readonly MainWindow _mainWindowView;
     private ILocalImageList? _imageList;
+    private LocalImage? _startupImage;
     private CancellationTokenSource? _opening;
     private string? _openError;
     private bool _isSlideShowActive;
@@ -35,8 +36,8 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
     private readonly TagsVM _tagsVM;
     private readonly AddTagVM _addTagVM;
     private readonly CreateTagVM _createTagVM;
-    private readonly IFileLoadingService _fileLoadingService;
-    private readonly IMapper _mapper;
+    private readonly Lazy<IFileLoadingService> _fileLoadingService = new(() => ServiceLocator.GetRequiredService<IFileLoadingService>());
+    private readonly Lazy<IMapper> _mapper = new(() => ServiceLocator.GetRequiredService<IMapper>());
 
     #endregion Fields
 
@@ -44,13 +45,13 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
     public MainWindowVM()
     {
-        _fileLoadingService = ServiceLocator.GetRequiredService<IFileLoadingService>();
-        _mapper = ServiceLocator.GetRequiredService<IMapper>();
-
         OpenWith = new OpenWithVM();
         IsSimpleWheelNavigationEnable = true;
 
         _mainWindowView = new MainWindow { DataContext = this };
+        if (ApplicationProperties.FileNamesToOpen is { Count: > 0 })
+            _mainWindowView.WindowTransitionsEnabled = false;
+
         _mainWindowView.SizeChanged += _mainWindowView_SizeChanged;
         _mainWindowView.Closed += (_, _) =>
         {
@@ -107,16 +108,14 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         }
     }
 
+    private LocalImage? DisplayedImage => _startupImage ?? _imageList?.CurrentImage;
+
     public LocalImage? CurrentLocalImage
     {
         get
         {
-            var bs = _imageList?.CurrentImage?.Image;
-            if (IsError || bs == null)
-            {
-                return null;
-            }
-            return _imageList?.CurrentImage;
+            var image = DisplayedImage;
+            return image?.Image != null && !IsError ? image : null;
         }
     }
 
@@ -126,10 +125,8 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         {
             string title = "";
 
-            if (CurrentLocalImage != null && _imageList != null && !_imageList.IsEmpty)
-            {
-                title += CurrentLocalImage.Name + " - ";
-            }
+            if (CurrentLocalImage is { } image && _imageList?.IsEmpty != true)
+                title += image.Name + " - ";
 
             title += System.Reflection.Assembly.GetExecutingAssembly().GetName().Name?.Replace('.', ' ');
 
@@ -201,6 +198,8 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
     public bool IsLoading { get; private set; }
 
+    public bool IsLoadingImage => IsLoading && _startupImage == null;
+
     public int LoadingProgress { get; private set; } = 100;
 
     public double ViewportHeight => CurrentLocalImage?.ResizedSize.Height ?? 0;
@@ -213,9 +212,9 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
     public OpenWithVM OpenWith { get; private set; }
 
-    public bool IsError => _openError != null || _imageList?.CurrentImage is { IsError: true };
+    public bool IsError => _openError != null || DisplayedImage is { IsError: true };
 
-    public string? ErrorMessage => _openError ?? _imageList?.CurrentImage?.ErrorMessage;
+    public string? ErrorMessage => _openError ?? DisplayedImage?.ErrorMessage;
 
     public string ImagePath => CurrentLocalImage?.Path ?? "";
 
@@ -241,7 +240,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         LocalImageList.IsFilesSortMethodDescending = Settings.IsSelectedFilesSortingDescending;
         LocalImageList.FoldersSortMethod = Settings.SelectedFoldersSorting.Method;
         LocalImageList.IsFoldersSortMethodDescending = Settings.IsSelectedFoldersSortingDescending;
-        Tags.ShowTags = Settings.ShowTags;
+        Tags.SetTagVisibility(Settings.TagsMode);
         Tags.ShowNotes = Settings.ShowNotes;
     }
 
@@ -252,7 +251,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
     private void Settings_SelectedTagsModeChanged(object? sender, EventArgs e)
     {
-        Tags.ShowTags = Settings.ShowTags;
+        Tags.SetTagVisibility(Settings.TagsMode);
     }
 
     private async Task<ILocalImageList> LoadImageList(
@@ -261,29 +260,41 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         IProgress<ProgressReport> progress,
         CancellationToken ct)
     {
-        await _archiveCleanup;
         ct.ThrowIfCancellationRequested();
 
         if (search != null)
         {
-            var files = await _fileLoadingService.LoadFiles(
-                search.CollectionId,
-                _mapper.Map<IReadOnlyCollection<SearchTag>>(search.SearchTags),
-                ct);
+            var files = await LoadNavigatorFiles(search, ct);
             return new LocalImageList(files, selectedFilePath: paths.FirstOrDefault(), fromNavigator: true);
         }
 
         if (paths.Count == 1 && ArchiveImageList.IsSupportedArchive(paths.First()))
+        {
+            await _archiveCleanup.WaitAsync(ct);
             return await ArchiveImageList.OpenAsync(paths.First(), progress, ct);
+        }
 
         return new LocalImageList(paths);
+    }
+
+    private Task<IReadOnlyCollection<string>> LoadNavigatorFiles(ImoutoViewerArgs search, CancellationToken ct)
+        => _fileLoadingService.Value.LoadFiles(
+            search.CollectionId,
+            _mapper.Value.Map<IReadOnlyCollection<SearchTag>>(search.SearchTags),
+            ct);
+
+    private static LocalImage? LoadStartupImage(string path)
+    {
+        var image = new LocalImage(Path.GetFullPath(path));
+        image.Preload();
+        return image.IsError ? null : image;
     }
 
     private void UpdateView()
     {
         try
         {
-            _imageList?.CurrentImage?.Resize(_mainWindowView.Client.RenderSize, Settings.SelectedResizeType.Type);
+            DisplayedImage?.Resize(_mainWindowView.Client.RenderSize, Settings.SelectedResizeType.Type);
 
             OnPropertyChanged("Title");
             OnPropertyChanged("ViewportHeight");
@@ -297,6 +308,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
             OnPropertyChanged("DirStatusToolTip");
             OnPropertyChanged("Status");
             OnPropertyChanged("IsLoading");
+            OnPropertyChanged(nameof(IsLoadingImage));
             OnPropertyChanged("ZoomString");
             OnPropertyChanged("ImagePath");
             OnPropertyChanged("Zoom");
@@ -339,10 +351,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
             {
                 await list.LoadPlaylist(
                     playlistId,
-                    ct => _fileLoadingService.LoadFiles(
-                        search.CollectionId,
-                        _mapper.Map<IReadOnlyCollection<SearchTag>>(search.SearchTags),
-                        ct));
+                    ct => LoadNavigatorFiles(search, ct));
                 if (ReferenceEquals(list, _imageList))
                     OnPropertyChanged(nameof(FileStatus));
             }
@@ -356,10 +365,12 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
         using var opening = new CancellationTokenSource();
         _opening = opening;
+        var ct = opening.Token;
         IsLoading = true;
         LoadingProgress = 0;
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(IsLoading));
+        OnPropertyChanged(nameof(IsLoadingImage));
         OnPropertyChanged(nameof(LoadingProgress));
 
         var progress = new Progress<ProgressReport>(report =>
@@ -374,12 +385,34 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
         try
         {
-            var loaded = await Task.Run(() => LoadImageList(paths, search, progress, opening.Token), opening.Token);
+            if (images == null
+                && search == null
+                && Settings.DirectorySearchFlags.HasFlag(DirectorySearchFlags.Folder)
+                && paths.Count == 1
+                && paths.First() is { } path
+                && Extensions.ImageExtensions.IsImage(path))
+            {
+                var image = await Task.Run(() => LoadStartupImage(path), ct);
+                ct.ThrowIfCancellationRequested();
+
+                if (image != null)
+                {
+                    _startupImage = image;
+                    OnPropertyChanged(nameof(CurrentLocalImage));
+                    UpdateView();
+                    _tagsVM.ReloadAsync();
+                }
+            }
+
+            var loaded = await Task.Run(() => LoadImageList(paths, search, progress, ct), ct);
             if (opening.IsCancellationRequested)
             {
                 loaded.Dispose();
                 return;
             }
+
+            if (loaded is LocalImageList localList && _startupImage is { } startupImage)
+                localList.ReuseCurrentImage(startupImage);
 
             ReplaceImageList(loaded);
         }
@@ -391,7 +424,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
             if (opening.IsCancellationRequested)
                 return;
 
-            if (_imageList == null)
+            if (DisplayedImage == null)
             {
                 _openError = error.Message;
             }
@@ -419,6 +452,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         if (previous != null)
             previous.CurrentImageChanged -= _imageList_CurrentImageChanged;
 
+        _startupImage = null;
         _imageList = list;
         if (list != null)
             list.CurrentImageChanged += _imageList_CurrentImageChanged;
@@ -513,8 +547,8 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
     private void ToggleTags()
     {
-        Settings.ShowTags = !Settings.ShowTags;
-        Settings.SaveCommand.Execute(new object());
+        Settings.TagsMode = Tags.ShowTags ? TagVisibilityMode.Hidden : TagVisibilityMode.Shown;
+        Settings.SaveCommand.Execute(null);
     }
 
     private void ToggleSlideshow(object? param)
@@ -630,6 +664,13 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
     {
         LocalImageList.FilesSortMethod = Settings.SelectedFilesSorting.Method;
         LocalImageList.IsFilesSortMethodDescending = Settings.IsSelectedFilesSortingDescending;
+
+        if (_startupImage is { } image)
+        {
+            InitializeImageListAsync([image.Path]);
+            return;
+        }
+
         _imageList?.ResortFiles();
         UpdateView();
     }

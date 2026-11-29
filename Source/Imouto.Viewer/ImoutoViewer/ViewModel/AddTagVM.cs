@@ -20,12 +20,11 @@ internal class AddTagVM : VMBase
     private Tag? _selectedTag;
     private string _value = "";
     private readonly ObservableCollection<Tag> _foundTags = new();
-    private readonly ITagService _tagService;
+    private readonly Lazy<ITagService> _tagService = new(() => ServiceLocator.GetRequiredService<ITagService>());
 
     public AddTagVM(MainWindowVM _mainWindow)
     {
         _parent = _mainWindow;
-        _tagService = ServiceLocator.GetRequiredService<ITagService>();
     }
 
     public bool IsEnabled
@@ -124,5 +123,5 @@ internal class AddTagVM : VMBase
         }
     }
 
-    private async Task<List<Tag>> LoadTagsTask(string searchPattern) => (await _tagService.SearchTags(searchPattern, 10)).ToList();
+    private async Task<List<Tag>> LoadTagsTask(string searchPattern) => (await _tagService.Value.SearchTags(searchPattern, 10)).ToList();
 }

@@ -198,13 +198,9 @@ internal class LocalImageList : IEnumerable, ILocalImageList
             LoadImages(_currentDirectory);
 
             // Detect current image
-            var file =
-                from i in _imageList
-                where i.Path == image.FullName
-                select i;
-
-            var localImages = file as IList<LocalImage> ?? file.ToList();
-            CurrentImage = (localImages.Any()) ? localImages.First() : _imageList.First();
+            CurrentImage = _imageList.Find(x => x.Path == image.FullName)
+                ?? _imageList.Find(x => string.Equals(x.Path, image.FullName, StringComparison.OrdinalIgnoreCase))
+                ?? _imageList.First();
             IsDirectoryActive = true;
         }
         else
@@ -323,6 +319,15 @@ internal class LocalImageList : IEnumerable, ILocalImageList
 
     internal static IEnumerable<T> SortFiles<T>(IEnumerable<T> files, Func<T, string> path)
         => files.OrderByWithDirection(x => GetFilesOrderProperty(new FileInfo(path(x))), IsFilesSortMethodDescending);
+
+    public void ReuseCurrentImage(LocalImage image)
+    {
+        if (CurrentImage is not { } current || !string.Equals(current.Path, image.Path, StringComparison.OrdinalIgnoreCase))
+            return;
+
+        _imageList[_imageList.IndexOf(current)] = image;
+        _currentImage = image;
+    }
 
     public void ResortFiles()
     {
@@ -448,12 +453,7 @@ internal class LocalImageList : IEnumerable, ILocalImageList
 
         try
         {
-            var files =
-                from file in Directory.GetFiles(sourceFolder.FullName, "*.*")
-                where file.IsImage()
-                select file;
-
-            if (files.Any())
+            if (Directory.EnumerateFiles(sourceFolder.FullName, "*.*").Any(file => file.IsImage()))
             {
                 _directoriesList.Add(sourceFolder);
             }

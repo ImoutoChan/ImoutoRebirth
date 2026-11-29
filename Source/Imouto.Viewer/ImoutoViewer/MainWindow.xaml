@@ -284,9 +284,13 @@
                                      Text="{Binding SlideshowDelay}"
                                      />
 
-                            <CheckBox Margin="0,25,0,0"
-                                      Content="Show tags"
-                                      IsChecked="{Binding ShowTags}" />
+                            <TextBlock Margin="0,25,0,0" Text="Tags" />
+                            <ComboBox SelectedValue="{Binding TagsMode, Mode=TwoWay}"
+                                      SelectedValuePath="Tag">
+                                <ComboBoxItem Content="Automatic" Tag="{x:Static model:TagVisibilityMode.Automatic}" />
+                                <ComboBoxItem Content="Always show" Tag="{x:Static model:TagVisibilityMode.Shown}" />
+                                <ComboBoxItem Content="Always hide" Tag="{x:Static model:TagVisibilityMode.Hidden}" />
+                            </ComboBox>
 
                             <CheckBox Margin="0,25,0,0"
                                       Content="Show notes"
@@ -429,7 +433,7 @@
                         </b:Interaction.Behaviors>
                     </Image>
 
-                    <metroControl:ProgressRing IsActive="{Binding IsLoading, Mode=OneWay}" />
+                    <metroControl:ProgressRing IsActive="{Binding IsLoadingImage, Mode=OneWay}" />
 
                     <ItemsControl ItemsSource="{Binding Tags.NotesCollection}"
                                   Visibility="{Binding Path=Tags.ShowNotes, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=true}">

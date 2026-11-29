@@ -25,7 +25,7 @@ internal class SettingsVM : VMBase
     private bool _isSelectedFilesSortingDescending;
     private AccentColorMenuData _selectedAccentColor;
     private int _selectedTheme;
-    private bool _showTags;
+    private TagVisibilityMode _tagsMode;
     private bool _showNotes;
 
     #endregion Fileds
@@ -65,7 +65,9 @@ internal class SettingsVM : VMBase
 
         SaveCommand = new RelayCommand(_ => Save());
 
-        ShowTags = Settings.Default.ShowTags;
+        TagsMode = Settings.Default.ShowTags
+            ? Settings.Default.TagsVisibility
+            : TagVisibilityMode.Hidden;
 
         ShowNotes = Settings.Default.ShowNotes;
 
@@ -191,13 +193,14 @@ internal class SettingsVM : VMBase
         }
     }
 
-    public bool ShowTags
+    public TagVisibilityMode TagsMode
     {
-        get => _showTags;
+        get => _tagsMode;
         set
         {
-            OnPropertyChanged(ref _showTags, value, () => ShowTags);
-            Settings.Default.ShowTags = _showTags;
+            OnPropertyChanged(ref _tagsMode, value, () => TagsMode);
+            Settings.Default.TagsVisibility = _tagsMode;
+            Settings.Default.ShowTags = _tagsMode != TagVisibilityMode.Hidden;
             OnSelectedTagsModeChanged();
         }
     }
