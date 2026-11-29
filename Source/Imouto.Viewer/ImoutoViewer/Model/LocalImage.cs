@@ -1,9 +1,10 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.IO;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ImoutoRebirth.Common.WebP;
+using ImoutoRebirth.Common.WPF;
 using ImoutoViewer.ViewModel.SettingsModels;
 using Gdi = System.Drawing.Imaging;
 using Size = System.Windows.Size;
@@ -16,6 +17,7 @@ internal class LocalImage
 
     #region Static members
 
+    private static readonly BitmapFileCache ImageCache = new();
     private static double _constZoom;
 
     public static bool IsZoomFixed { get; set; }
@@ -349,27 +351,35 @@ internal class LocalImage
         if (IsError)
             return;
 
-        Load(BitmapCacheOption.OnLoad);
+        Load();
         _image?.Freeze();
     }
 
-    private void Load(BitmapCacheOption cacheOption = BitmapCacheOption.OnDemand)
+    private void Load()
     {
         try
         {
-            try
-            {
-                _image = LoadImage(_filePath, cacheOption);
-            }
-            catch (ArgumentException)
-            {
-                //Process fail in color reading exception.
-                _image = LoadImage(_filePath, cacheOption, BitmapCreateOptions.IgnoreColorProfile);
-            }
+            _image = _filePath.StartsWith("pack:", StringComparison.OrdinalIgnoreCase)
+                ? LoadWithColorProfileFallback(BitmapCacheOption.OnDemand)
+                : ImageCache.GetOrLoad(
+                    _filePath,
+                    () => TolerantImageLoader.Load(_filePath, () => LoadWithColorProfileFallback(BitmapCacheOption.OnLoad)));
         }
         catch (Exception e)
         {
             SetError(e);
+        }
+    }
+
+    private BitmapSource LoadWithColorProfileFallback(BitmapCacheOption cacheOption)
+    {
+        try
+        {
+            return LoadImage(_filePath, cacheOption);
+        }
+        catch (ArgumentException)
+        {
+            return LoadImage(_filePath, cacheOption, BitmapCreateOptions.IgnoreColorProfile);
         }
     }
 

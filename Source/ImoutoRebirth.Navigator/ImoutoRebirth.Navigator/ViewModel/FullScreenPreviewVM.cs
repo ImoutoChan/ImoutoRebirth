@@ -1,8 +1,10 @@
 ﻿using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using ImoutoRebirth.Common.WPF;
 using ImoutoRebirth.Navigator.Behaviors;
 using ImoutoRebirth.Navigator.Model;
 using ImoutoRebirth.Navigator.Services.Tags.Model;
@@ -14,17 +16,20 @@ namespace ImoutoRebirth.Navigator.ViewModel;
 
 internal partial class FullScreenPreviewVM : ObservableObject, IDragable
 {
+    private static readonly BitmapFileCache PreviewCache = new();
     private readonly Func<INavigatorListEntry, Task<List<DelayItem>?>> _ugoiraDelaysGetter;
     private readonly Func<INavigatorListEntry, Task<IReadOnlyCollection<FileNote>>> _notesGetter;
     private IList<INavigatorListEntry>? _list;
-    private BitmapImage? _bitmapImage;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Zoom))]
+    private BitmapSource? _previewImage;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PngPath))]
     [NotifyPropertyChangedFor(nameof(GifSourceUri))]
     [NotifyPropertyChangedFor(nameof(VideoPath))]
     [NotifyPropertyChangedFor(nameof(UgoiraPath))]
-    [NotifyPropertyChangedFor(nameof(ImagePath))]
     [NotifyPropertyChangedFor(nameof(WebPPath))]
     public partial string? Path { get; set; }
 
@@ -36,7 +41,6 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
     [NotifyPropertyChangedFor(nameof(GifSourceUri))]
     [NotifyPropertyChangedFor(nameof(VideoPath))]
     [NotifyPropertyChangedFor(nameof(UgoiraPath))]
-    [NotifyPropertyChangedFor(nameof(ImagePath))]
     [NotifyPropertyChangedFor(nameof(WebPPath))]
     public partial ListEntryType? Type { get; set; }
 
@@ -66,10 +70,9 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
 
     public string? VideoPath => Type == ListEntryType.Video ? Path : null;
     public string? UgoiraPath => Type == ListEntryType.Ugoira ? Path : null;
-    public string? ImagePath => Type == ListEntryType.Image ? Path : null;
     public string? WebPPath => Type == ListEntryType.WebP ? Path : null;
 
-    public double Zoom => ViewPortSize.Width / _bitmapImage?.PixelWidth ?? 1;
+    public double Zoom => ViewPortSize.Width / PreviewImage?.PixelWidth ?? 1;
 
     public object Data => CurrentEntry?.Data ?? new DataObject();
     public DragDropEffects AllowDragDropEffects => DragDropEffects.Copy;
@@ -78,7 +81,7 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
     {
         var type = forEntry.Type;
         string? path = forEntry.Path;
-        _bitmapImage = null;
+        BitmapSource? previewImage = null;
         if (type is ListEntryType.Image or ListEntryType.Png)
         {
             try
@@ -86,15 +89,19 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
                 if (type == ListEntryType.Png && !PngAnimation.IsAnimated(path))
                     type = ListEntryType.Image;
 
-                _bitmapImage = new BitmapImage(new Uri(path));
+                previewImage = PreviewCache.GetOrLoad(
+                    path,
+                    () => TolerantImageLoader.Load(path, () => LoadPreviewImage(path)));
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException or NotSupportedException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException
+                or ArgumentException or NotSupportedException or InvalidDataException or ExternalException)
             {
                 Log.Warning(e, "Unable to read fullscreen preview {Path}", path);
                 path = null;
             }
         }
 
+        PreviewImage = previewImage;
         if (Type != type)
         {
             Type = null;
@@ -130,6 +137,17 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
         CurrentEntryNameChanged?.Invoke(this, System.IO.Path.GetFileName(forEntry.Path));
     }
     
+    private static BitmapImage LoadPreviewImage(string path)
+    {
+        using var stream = System.IO.File.OpenRead(path);
+        var image = new BitmapImage();
+        image.BeginInit();
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = stream;
+        image.EndInit();
+        return image;
+    }
+
     [RelayCommand]
     private void NextPreview(bool isNext)
     {

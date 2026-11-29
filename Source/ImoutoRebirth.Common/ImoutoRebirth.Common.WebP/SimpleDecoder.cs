@@ -37,7 +37,7 @@ public class SimpleDecoder
         int w = 0, h = 0;
         //Validate header and determine size
         if (NativeMethods.WebPGetInfo(data, (UIntPtr)length, ref w, ref h) == 0)
-            throw new Exception("Invalid WebP header detected");
+            throw new InvalidDataException("Invalid WebP header detected");
 
         var success = false;
         Bitmap? b = null;
@@ -51,7 +51,7 @@ public class SimpleDecoder
             //Decode to surface
             var result = NativeMethods.WebPDecodeBGRAInto(data, (UIntPtr)length, bd.Scan0,
                 (UIntPtr)(bd.Stride * bd.Height), bd.Stride);
-            if (bd.Scan0 != result) throw new Exception("Failed to decode WebP image with error " + (long)result);
+            if (bd.Scan0 != result) throw new InvalidDataException("Failed to decode WebP image with error " + (long)result);
             success = true;
         }
         finally

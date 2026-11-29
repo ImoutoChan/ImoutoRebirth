@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -9,6 +9,8 @@ namespace ImoutoRebirth.Common.WPF.AttachedProperties;
 
 public static class WebPTools
 {
+    private static readonly BitmapFileCache ImageCache = new();
+
     public static readonly DependencyProperty ImagePathProperty = DependencyProperty.RegisterAttached(
         "ImagePath",
         typeof(string),
@@ -25,7 +27,7 @@ public static class WebPTools
         {
             try
             {
-                LoadAndSetWebPImage(image, path);
+                image.Source = ImageCache.GetOrLoad(path, () => TolerantImageLoader.Load(path, () => LoadWebPImage(path)));
             }
             catch (Exception exception)
             {
@@ -34,13 +36,13 @@ public static class WebPTools
         }
     }
 
-    private static void LoadAndSetWebPImage(Image imageControl, string path)
+    private static BitmapSource LoadWebPImage(string path)
     {
         using var memoryStream = new MemoryStream();
         
         var decoder = new SimpleDecoder();
         var bytes = File.ReadAllBytes(path);
-        var bitmap = decoder.DecodeFromBytes(bytes, bytes.Length);
+        using var bitmap = decoder.DecodeFromBytes(bytes, bytes.Length);
         bitmap.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Png);
         memoryStream.Seek(0, SeekOrigin.Begin);
         
@@ -51,6 +53,6 @@ public static class WebPTools
         bitmapImage.EndInit();
         bitmapImage.Freeze();
 
-        imageControl.Source = bitmapImage;
+        return bitmapImage;
     }
 }

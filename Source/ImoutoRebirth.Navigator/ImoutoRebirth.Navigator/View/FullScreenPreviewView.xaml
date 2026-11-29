@@ -39,7 +39,7 @@
             
             <Image
                 SizeChanged="ViewPort_OnSizeChanged"
-                Source="{Binding Path=ImagePath, TargetNullValue={x:Null}}"
+                Source="{Binding Path=PreviewImage, TargetNullValue={x:Null}}"
                 Visibility="{Binding Path=Type, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=Image}"
                 IsVisibleChanged="OnIsVisibleChanged" />
 

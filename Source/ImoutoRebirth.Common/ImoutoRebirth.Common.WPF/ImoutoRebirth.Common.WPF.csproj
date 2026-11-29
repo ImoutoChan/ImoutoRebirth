@@ -15,6 +15,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" />
+        <PackageReference Include="SixLabors.ImageSharp" ExcludeAssets="build;buildTransitive" />
     </ItemGroup>
 
 </Project>

@@ -1,7 +1,8 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using ImoutoRebirth.Common.WebP;
+using ImoutoRebirth.Common.WPF;
 using ImoutoRebirth.Navigator.Utils;
 
 namespace ImoutoRebirth.Navigator.Model;
@@ -10,6 +11,7 @@ internal class ImageEntry
 {
     public static readonly AsyncThreadQueue PreviewLoadingThreadQueue = new AsyncThreadQueue();
     private const ResizeType DefaultResizeType = ResizeType.FitToViewPort;
+    private static readonly BitmapFileCache PreviewCache = new();
     private Size? _frameSize;
     private readonly string _path;
     private readonly FileInfo _imageFileInfo;
@@ -114,50 +116,14 @@ internal class ImageEntry
                 return;
             }
 
-            var resizedSize = new Size();
+            var viewPort = _viewPort;
+            var preview = await Task.Run(() => PreviewCache.GetOrLoad(_path, viewPort, () => DecodePreview(viewPort)));
+            if (viewPort != _viewPort)
+                return;
 
-            if (!_viewPort.IsEmpty)
-            {
-                if (_viewPort.Width != 0 && _viewPort.Height != 0)
-                {
-                    if (_frameSize == null && ImageFormat is not ImageFormat.WEBP)
-                    {
-                        var decoder =
-                            BitmapDecoder.Create(
-                                new Uri(_path),
-                                BitmapCreateOptions.None,
-                                BitmapCacheOption.None);
-                        var frame = decoder.Frames[0];
-
-                        _frameSize = new Size(frame.PixelWidth, frame.PixelHeight);
-                    }
-                    else if (_frameSize == null)
-                    {
-                        var decoder = new SimpleDecoder();
-                        var bytes = await File.ReadAllBytesAsync(_path);
-                        var bitmap = decoder.DecodeFromBytes(bytes, bytes.Length);
-
-                        _frameSize = new Size(bitmap.Width, bitmap.Height);
-                    }
-
-
-                    resizedSize
-                        = ResizeImage(
-                            _frameSize.Value,
-                            new Size(_viewPort.Width, _viewPort.Height),
-                            DefaultResizeType);
-                }
-            }
-
-            var bi = await LoadBitmapImage(resizedSize);
-
-            _image = bi;
-
-            if (_isLoading)
-            {
-                _isLoading = false;
-                _isLoaded = true;
-            }
+            _image = preview.Bitmap;
+            _frameSize = preview.OriginalSize ?? _frameSize;
+            _isLoaded = true;
         }
         catch (Exception e)
         {
@@ -166,53 +132,72 @@ internal class ImageEntry
         }
         finally
         {
+            _isLoading = false;
             OnImageChanged();
         }
     }
 
-    private async Task<BitmapImage> LoadBitmapImage(
-        Size resizedSize,
-        CancellationToken ct = default)
+    private (BitmapSource Bitmap, Size? OriginalSize) DecodePreview(Size viewPort)
     {
-        return await Task.Run(
-            async () =>
-            {
-                using var stream = new MemoryStream();
-                var useStream = false;
-                if (ImageFormat is ImageFormat.WEBP)
-                {
-                    var decoder = new SimpleDecoder();
-                    var bytes = await File.ReadAllBytesAsync(_path, ct);
-                    var bitmap = decoder.DecodeFromBytes(bytes, bytes.Length);
-                    bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
-                    stream.Seek(0, SeekOrigin.Begin);
-                    useStream = true;
-                }
+        Size? originalSize = null;
 
-                var bi = new BitmapImage();
-                bi.BeginInit();
+        Size GetPreviewSize(Size frameSize)
+        {
+            originalSize = frameSize;
+            return ResizeImage(frameSize, viewPort, DefaultResizeType);
+        }
 
-                if (!resizedSize.IsEmpty
-                    && resizedSize.Width != 0
-                    && resizedSize.Height != 0)
-                {
-                    bi.DecodePixelWidth = Convert.ToInt32(resizedSize.Width);
-                    bi.DecodePixelHeight = Convert.ToInt32(resizedSize.Height);
-                }
+        Func<Size, Size>? getPreviewSize = !viewPort.IsEmpty && viewPort.Width != 0 && viewPort.Height != 0
+            ? GetPreviewSize
+            : null;
+        var bitmap = TolerantImageLoader.Load(_path, () => LoadBitmapImage(getPreviewSize), getPreviewSize);
+        return (bitmap, originalSize);
+    }
 
-                bi.CacheOption = BitmapCacheOption.OnLoad;
+    private BitmapImage LoadBitmapImage(Func<Size, Size>? getPreviewSize)
+    {
+        if (ImageFormat is ImageFormat.WEBP)
+        {
+            var bytes = File.ReadAllBytes(_path);
+            using var bitmap = new SimpleDecoder().DecodeFromBytes(bytes, bytes.Length);
+            using var stream = new MemoryStream();
+            bitmap.Save(stream, System.Drawing.Imaging.ImageFormat.Png);
+            stream.Position = 0;
 
-                if (useStream)
-                    bi.StreamSource = stream;
-                else
-                    bi.UriSource = new Uri(_path);
+            var previewSize = getPreviewSize?.Invoke(new Size(bitmap.Width, bitmap.Height)) ?? Size.Empty;
+            return CreateBitmapImage(previewSize, stream);
+        }
 
-                bi.EndInit();
-                bi.Freeze();
+        using var input = File.OpenRead(_path);
+        var resizedSize = Size.Empty;
+        if (getPreviewSize is not null)
+        {
+            var decoder = BitmapDecoder.Create(input, BitmapCreateOptions.None, BitmapCacheOption.None);
+            var frame = decoder.Frames[0];
+            resizedSize = getPreviewSize(new Size(frame.PixelWidth, frame.PixelHeight));
+            input.Position = 0;
+        }
 
-                return bi;
-            },
-            ct);
+        return CreateBitmapImage(resizedSize, input);
+    }
+
+    private static BitmapImage CreateBitmapImage(Size resizedSize, Stream stream)
+    {
+        var image = new BitmapImage();
+        image.BeginInit();
+
+        if (!resizedSize.IsEmpty && resizedSize.Width != 0 && resizedSize.Height != 0)
+        {
+            image.DecodePixelWidth = Convert.ToInt32(resizedSize.Width);
+            image.DecodePixelHeight = Convert.ToInt32(resizedSize.Height);
+        }
+
+        image.CacheOption = BitmapCacheOption.OnLoad;
+        image.StreamSource = stream;
+
+        image.EndInit();
+        image.Freeze();
+        return image;
     }
 
     public event EventHandler? ImageChanged;

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media.Imaging;
 using ImoutoRebirth.Navigator.Model;
 
@@ -35,8 +35,8 @@ internal class ImageEntryVM : BaseEntryVM, INavigatorListEntry, IPixelSizable
 
     public BitmapSource? Image => ImageEntry.Image;
 
-    public Uri? GifSourceUri => _gifPreviewVisible && Type == ListEntryType.Gif && Image is BitmapImage bitmap
-        ? bitmap.UriSource
+    public Uri? GifSourceUri => _gifPreviewVisible && Type == ListEntryType.Gif && Image is BitmapImage
+        ? new Uri(Path)
         : null;
 
     public bool IsGifPlaybackSuspended
