@@ -20,7 +20,7 @@ jobs:
 
       - uses: actions/setup-dotnet@3447fd6a9f9e57506b15f895c5b76d3b197dc7c2 # v3.2.0
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: Source/global.json
 
       - name: Cache .nuke/temp, ~/.nuget/packages
         uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
