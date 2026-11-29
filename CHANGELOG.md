@@ -32,6 +32,7 @@
 ### Infrastructure
 * During installation and updates, the installer now makes up to 10 attempts to start a service if Windows reports a startup timeout. If the service is still starting, the installer waits up to two minutes for it to finish.
 * Updated all dependencies
+* Migrate to NET11, enable async runtime
 
 # v4.30.0
 
