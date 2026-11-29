@@ -27,7 +27,11 @@ public static class WebPTools
         {
             try
             {
-                image.Source = ImageCache.GetOrLoad(path, () => TolerantImageLoader.Load(path, () => LoadWebPImage(path)));
+                image.Source = ImageCache.GetOrLoad(
+                    path,
+                    () => TolerantImageLoader.Load(
+                        path,
+                        () => DecodeWebPImage(File.ReadAllBytes(path), CancellationToken.None)));
             }
             catch (Exception exception)
             {
@@ -36,16 +40,18 @@ public static class WebPTools
         }
     }
 
-    private static BitmapSource LoadWebPImage(string path)
+    public static BitmapSource DecodeWebPImage(byte[] bytes, CancellationToken ct)
     {
-        using var memoryStream = new MemoryStream();
-        
+        ct.ThrowIfCancellationRequested();
         var decoder = new SimpleDecoder();
-        var bytes = File.ReadAllBytes(path);
         using var bitmap = decoder.DecodeFromBytes(bytes, bytes.Length);
+        ct.ThrowIfCancellationRequested();
+
+        using var memoryStream = new MemoryStream();
         bitmap.Save(memoryStream, System.Drawing.Imaging.ImageFormat.Png);
         memoryStream.Seek(0, SeekOrigin.Begin);
-        
+        ct.ThrowIfCancellationRequested();
+
         var bitmapImage = new BitmapImage();
         bitmapImage.BeginInit();
         bitmapImage.CacheOption = BitmapCacheOption.OnLoad;

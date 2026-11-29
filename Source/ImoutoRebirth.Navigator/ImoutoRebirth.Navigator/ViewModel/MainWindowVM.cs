@@ -281,8 +281,8 @@ internal partial class MainWindowVM : ObservableObject
         }
     }
     
-    [RelayCommand]
-    private void OpenFullScreenPreview(INavigatorListEntry? navigatorListEntry)
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task OpenFullScreenPreviewAsync(INavigatorListEntry? navigatorListEntry)
     {
         if (navigatorListEntry == null)
             return;
@@ -307,10 +307,8 @@ internal partial class MainWindowVM : ObservableObject
         vm.CurrentEntryNameChanged += OnCurrentEntryNameChanged;
         vm.CloseRequested += OnFullScreenPreviewVMCloseRequested;
 
-        vm.SetCurrentEntry(navigatorListEntry, NavigatorListInternal);
-
         FullScreenPreviewVM = vm;
-        Title = Path.GetFileName(navigatorListEntry.Path);
+        await vm.SetCurrentEntryAsync(navigatorListEntry, NavigatorListInternal);
     }
 
     private void OpenCreateCollectionWizard()

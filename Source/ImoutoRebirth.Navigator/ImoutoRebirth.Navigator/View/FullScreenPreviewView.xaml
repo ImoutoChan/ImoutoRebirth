@@ -9,7 +9,6 @@
     xmlns:apngPlayer="clr-namespace:ImoutoRebirth.Navigator.ApngWpfPlayer.ApngPlayer;assembly=ImoutoRebirth.Navigator.ApngWpfPlayer"
     xmlns:gif="https://github.com/XamlAnimatedGif/XamlAnimatedGif"
     xmlns:userControls="clr-namespace:ImoutoRebirth.Navigator.UserControls"
-    xmlns:attachedProperties="clr-namespace:ImoutoRebirth.Common.WPF.AttachedProperties;assembly=ImoutoRebirth.Common.WPF"
     xmlns:view="clr-namespace:ImoutoRebirth.Navigator.View"
     xmlns:b="http://schemas.microsoft.com/xaml/behaviors"
     xmlns:model="clr-namespace:ImoutoRebirth.Navigator.Services.Tags.Model"
@@ -62,7 +61,8 @@
                 IsVisibleChanged="OnIsVisibleChanged" />
 
             <Image
-                attachedProperties:WebPTools.ImagePath="{Binding WebPPath, TargetNullValue={x:Null}}"
+                SizeChanged="ViewPort_OnSizeChanged"
+                Source="{Binding Path=PreviewImage, TargetNullValue={x:Null}}"
                 Visibility="{Binding Path=Type, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=WebP}" 
                 IsVisibleChanged="OnIsVisibleChanged" />
 

@@ -12,21 +12,48 @@ public class BitmapFileCache
     public BitmapSource GetOrLoad(string path, Func<BitmapSource> load)
         => GetOrLoad(path, Size.Empty, () => (load(), null)).Bitmap;
 
+    public async Task<BitmapSource> GetOrLoadAsync(string path, Func<Task<BitmapSource>> load, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var key = GetFileVersion(path, Size.Empty);
+        if (Find(key) is { } cached)
+            return cached.Bitmap;
+
+        var bitmap = await load().ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        return Store(key, (bitmap, null)).Bitmap;
+    }
+
     public (BitmapSource Bitmap, Size? OriginalSize) GetOrLoad(
         string path,
         Size viewPort,
         Func<(BitmapSource Bitmap, Size? OriginalSize)> load)
     {
-        var file = new FileInfo(path);
-        var key = new FileVersion(file.FullName, file.Length, file.LastWriteTimeUtc, file.CreationTimeUtc, viewPort);
+        var key = GetFileVersion(path, viewPort);
+        return Find(key) ?? Store(key, load());
+    }
 
+    private static FileVersion GetFileVersion(string path, Size viewPort)
+    {
+        var file = new FileInfo(path);
+        return new FileVersion(file.FullName, file.Length, file.LastWriteTimeUtc, file.CreationTimeUtc, viewPort);
+    }
+
+    private (BitmapSource Bitmap, Size? OriginalSize)? Find(FileVersion key)
+    {
         lock (_entries)
         {
             if (_entries.TryGetValue(key, out var cached) && cached.Bitmap.TryGetTarget(out var bitmap))
                 return (bitmap, cached.OriginalSize);
         }
 
-        var loaded = load();
+        return null;
+    }
+
+    private (BitmapSource Bitmap, Size? OriginalSize) Store(
+        FileVersion key,
+        (BitmapSource Bitmap, Size? OriginalSize) loaded)
+    {
         if (!loaded.Bitmap.IsFrozen)
             loaded.Bitmap.Freeze();
 

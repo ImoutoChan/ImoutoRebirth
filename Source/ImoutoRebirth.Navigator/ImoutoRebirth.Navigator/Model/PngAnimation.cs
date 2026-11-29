@@ -5,8 +5,9 @@ namespace ImoutoRebirth.Navigator.Model;
 
 internal static class PngAnimation
 {
-    public static bool IsAnimated(string path)
+    public static bool IsAnimated(string path, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         using var stream = File.OpenRead(path);
         Span<byte> header = stackalloc byte[8];
 
@@ -19,6 +20,7 @@ internal static class PngAnimation
 
         while (stream.Length - stream.Position >= header.Length)
         {
+            ct.ThrowIfCancellationRequested();
             stream.ReadExactly(header);
             var chunkLength = BinaryPrimitives.ReadUInt32BigEndian(header);
             var chunkType = header[4..];

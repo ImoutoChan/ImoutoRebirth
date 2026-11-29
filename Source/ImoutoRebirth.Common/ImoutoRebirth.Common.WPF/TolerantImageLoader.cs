@@ -24,14 +24,27 @@ public static class TolerantImageLoader
         string path,
         Func<BitmapSource> load,
         Func<Size, Size>? getPreviewSize = null)
+        => Load(load, () => Image.Load<Bgra32>(RecoveryOptions, path), getPreviewSize, CancellationToken.None);
+
+    public static BitmapSource Load(ReadOnlyMemory<byte> bytes, Func<BitmapSource> load, CancellationToken ct)
+        => Load(load, () => Image.Load<Bgra32>(RecoveryOptions, bytes.Span), null, ct);
+
+    private static BitmapSource Load(
+        Func<BitmapSource> load,
+        Func<Image<Bgra32>> recover,
+        Func<Size, Size>? getPreviewSize,
+        CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+
         try
         {
             return load();
         }
         catch (Exception e) when (IsDecodeError(e))
         {
-            var recovered = TryRecover(path, getPreviewSize);
+            ct.ThrowIfCancellationRequested();
+            var recovered = TryRecover(recover, getPreviewSize, ct);
             if (recovered is null)
                 throw;
 
@@ -39,11 +52,15 @@ public static class TolerantImageLoader
         }
     }
 
-    private static BitmapSource? TryRecover(string path, Func<Size, Size>? getPreviewSize)
+    private static BitmapSource? TryRecover(
+        Func<Image<Bgra32>> recover,
+        Func<Size, Size>? getPreviewSize,
+        CancellationToken ct)
     {
         try
         {
-            using var image = Image.Load<Bgra32>(RecoveryOptions, path);
+            using var image = recover();
+            ct.ThrowIfCancellationRequested();
             var size = getPreviewSize?.Invoke(new Size(image.Width, image.Height));
             if (size is { IsEmpty: false } previewSize)
             {

@@ -4,6 +4,8 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ImoutoRebirth.Navigator.ViewModel;
 using ImoutoRebirth.Navigator.ViewModel.ListEntries;
+using SixLabors.ImageSharp.Formats.Webp;
+using SixLabors.ImageSharp.PixelFormats;
 using Xunit;
 
 namespace ImoutoRebirth.Navigator.Tests;
@@ -11,29 +13,135 @@ namespace ImoutoRebirth.Navigator.Tests;
 public class FullScreenPreviewVMTests
 {
     [Fact]
-    public void NextPreview_ShouldRouteOnlyAnimatedPngToAnimationPlayerInBothDirections()
+    public async Task NextPreview_ShouldCancelPendingImageAndIgnoreItsLateResult()
+    {
+        var first = new ImageEntryVM("first.jpg", new Size(128, 128), null);
+        var second = new ImageEntryVM("second.jpg", new Size(128, 128), null);
+        var third = new ImageEntryVM("third.jpg", new Size(128, 128), null);
+        var timeout = TimeSpan.FromSeconds(10);
+        var secondStarted = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var secondResult = new TaskCompletionSource<BitmapSource>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstImage = CreateBitmap(1);
+        var secondImage = CreateBitmap(2);
+        var thirdImage = CreateBitmap(3);
+        var vm = new FullScreenPreviewVM(
+            _ => throw new InvalidOperationException(),
+            _ => Task.FromResult<IReadOnlyCollection<Services.Tags.Model.FileNote>>([]),
+            (path, _, ct) =>
+            {
+                if (path == second.Path)
+                {
+                    secondStarted.SetResult(ct);
+                    return secondResult.Task;
+                }
+
+                return Task.FromResult(path == first.Path ? firstImage : thirdImage);
+            });
+
+        await vm.SetCurrentEntryAsync(first, [first, second, third]);
+        var pending = vm.NextPreviewCommand.ExecuteAsync(true);
+        var ct = await secondStarted.Task.WaitAsync(timeout);
+
+        try
+        {
+            Assert.Same(second, vm.CurrentEntry);
+            Assert.True(vm.NextPreviewCommand.CanExecute(true));
+
+            await vm.NextPreviewCommand.ExecuteAsync(true).WaitAsync(timeout);
+            Assert.True(ct.IsCancellationRequested);
+            Assert.Same(third, vm.CurrentEntry);
+            Assert.Same(thirdImage, vm.PreviewImage);
+        }
+        finally
+        {
+            secondResult.SetResult(secondImage);
+            await pending.WaitAsync(timeout);
+        }
+
+        Assert.Equal(third.Path, vm.Path);
+        Assert.Same(thirdImage, vm.PreviewImage);
+    }
+
+    [Fact]
+    public async Task Close_ShouldCancelPendingImage()
+    {
+        var entry = new ImageEntryVM("pending.jpg", new Size(128, 128), null);
+        var timeout = TimeSpan.FromSeconds(10);
+        var started = new TaskCompletionSource<CancellationToken>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var image = CreateBitmap(1);
+        var vm = new FullScreenPreviewVM(
+            _ => throw new InvalidOperationException(),
+            _ => Task.FromResult<IReadOnlyCollection<Services.Tags.Model.FileNote>>([]),
+            async (_, _, ct) =>
+            {
+                started.SetResult(ct);
+                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+                return image;
+            });
+
+        var pending = vm.SetCurrentEntryAsync(entry, [entry]);
+        var ct = await started.Task.WaitAsync(timeout);
+        vm.CloseCommand.Execute(null);
+        await pending.WaitAsync(timeout);
+
+        Assert.True(ct.IsCancellationRequested);
+        Assert.Null(vm.PreviewImage);
+    }
+
+    [Fact]
+    public async Task SetCurrentEntry_ShouldLoadWebPIntoFullscreenPreview()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.webp");
+        try
+        {
+            using var image = new SixLabors.ImageSharp.Image<Rgba32>(16, 8);
+            await using (var stream = File.Create(path))
+            {
+                await image.SaveAsync(stream, new WebpEncoder());
+            }
+
+            var entry = new ImageEntryVM(path, new Size(128, 128), null);
+            var vm = new FullScreenPreviewVM(
+                _ => throw new InvalidOperationException(),
+                _ => Task.FromResult<IReadOnlyCollection<Services.Tags.Model.FileNote>>([]));
+            await vm.SetCurrentEntryAsync(entry, [entry]);
+
+            Assert.Equal(ListEntryType.WebP, vm.Type);
+            Assert.Equal(16, vm.PreviewImage?.PixelWidth);
+            Assert.Equal(8, vm.PreviewImage?.PixelHeight);
+            Assert.True(vm.PreviewImage?.IsFrozen);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task NextPreview_ShouldRouteOnlyAnimatedPngToAnimationPlayerInBothDirections()
     {
         var still = new ImageEntryVM(Path.Combine(AppContext.BaseDirectory, "Resources", "Icon", "appicon.png"), new Size(128, 128), null);
         var animated = new ImageEntryVM(Path.Combine(AppContext.BaseDirectory, "Resources", "animated_png.png"), new Size(128, 128), null);
         var vm = new FullScreenPreviewVM(_ => throw new InvalidOperationException(), _ => Task.FromResult<IReadOnlyCollection<Services.Tags.Model.FileNote>>([]));
 
-        vm.SetCurrentEntry(still, [still, animated]);
+        await vm.SetCurrentEntryAsync(still, [still, animated]);
         Assert.Equal(still.Path, vm.Path);
         var firstPreview = vm.PreviewImage;
         Assert.NotNull(firstPreview);
+        Assert.True(firstPreview.IsFrozen);
         Assert.Null(vm.PngPath);
 
-        vm.NextPreviewCommand.Execute(true);
+        await vm.NextPreviewCommand.ExecuteAsync(true);
         Assert.Equal(animated.Path, vm.PngPath);
 
-        vm.NextPreviewCommand.Execute(false);
+        await vm.NextPreviewCommand.ExecuteAsync(false);
         Assert.Equal(still.Path, vm.Path);
         Assert.Same(firstPreview, vm.PreviewImage);
         Assert.Null(vm.PngPath);
     }
 
     [Fact]
-    public void NextPreview_ShouldSetAndClearGifSourceUri()
+    public async Task NextPreview_ShouldSetAndClearGifSourceUri()
     {
         var gifPath = Path.Combine(Path.GetTempPath(), "animated # preview.gif");
         var gif = new ImageEntryVM(gifPath, new Size(128, 128), null);
@@ -45,13 +153,13 @@ public class FullScreenPreviewVMTests
             _ => throw new InvalidOperationException(),
             _ => Task.FromResult<IReadOnlyCollection<Services.Tags.Model.FileNote>>([]));
 
-        vm.SetCurrentEntry(gif, [gif, still]);
+        await vm.SetCurrentEntryAsync(gif, [gif, still]);
         Assert.Equal(new Uri(gifPath), vm.GifSourceUri);
 
-        vm.NextPreviewCommand.Execute(true);
+        await vm.NextPreviewCommand.ExecuteAsync(true);
         Assert.Null(vm.GifSourceUri);
 
-        vm.NextPreviewCommand.Execute(false);
+        await vm.NextPreviewCommand.ExecuteAsync(false);
         Assert.Equal(new Uri(gifPath), vm.GifSourceUri);
     }
 
@@ -87,7 +195,7 @@ public class FullScreenPreviewVMTests
             var vm = new FullScreenPreviewVM(
                 _ => throw new InvalidOperationException(),
                 _ => Task.FromResult<IReadOnlyCollection<Services.Tags.Model.FileNote>>([]));
-            vm.SetCurrentEntry(entry, [entry]);
+            await vm.SetCurrentEntryAsync(entry, [entry]);
 
             Assert.Equal(ListEntryType.Image, vm.Type);
             Assert.Equal(16, vm.PreviewImage?.PixelWidth);
@@ -116,7 +224,7 @@ public class FullScreenPreviewVMTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void SetCurrentEntry_ShouldKeepNavigationAvailableForMissingOrCorruptPng(bool corrupt)
+    public async Task SetCurrentEntry_ShouldKeepNavigationAvailableForMissingOrCorruptPng(bool corrupt)
     {
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.png");
         try
@@ -126,7 +234,7 @@ public class FullScreenPreviewVMTests
 
             var entry = new ImageEntryVM(path, new Size(128, 128), null);
             var vm = new FullScreenPreviewVM(_ => throw new InvalidOperationException(), _ => Task.FromResult<IReadOnlyCollection<Services.Tags.Model.FileNote>>([]));
-            vm.SetCurrentEntry(entry, [entry]);
+            await vm.SetCurrentEntryAsync(entry, [entry]);
             Assert.Same(entry, vm.CurrentEntry);
             Assert.Null(vm.PngPath);
             Assert.Null(vm.PreviewImage);
@@ -135,5 +243,12 @@ public class FullScreenPreviewVMTests
         {
             File.Delete(path);
         }
+    }
+
+    private static BitmapSource CreateBitmap(byte value)
+    {
+        var bitmap = BitmapSource.Create(1, 1, 96, 96, PixelFormats.Gray8, null, new[] { value }, 1);
+        bitmap.Freeze();
+        return bitmap;
     }
 }
