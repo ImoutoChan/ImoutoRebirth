@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using ImoutoViewer.ImoutoRebirth.NavigatorArgs;
+using ImoutoViewer.ImoutoRebirth.Services;
 using ImoutoViewer.ViewModel;
 
 namespace ImoutoViewer;
@@ -28,6 +29,8 @@ partial class App
             var fileList = e.Args.Where(x => !x.StartsWith(NavSearchParam)).ToList();
             ApplicationProperties.FileNamesToOpen = fileList;
         }
+
+        SettingsUpgradeService.UpgradeSettingsIfRequired();
 
         //Start the main window
         _mainWindowVm = new MainWindowVM();
