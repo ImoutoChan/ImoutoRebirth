@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using System.Text.Json;
-using ImoutoRebirth.Common.AutoMapper;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Room.WebApi.Client;
 using ImoutoViewer.ImoutoRebirth.Services.Collections;
@@ -35,9 +34,6 @@ public static class ServiceLocator
 
         sc.AddLilinWebApiClients(endpoints?.LilinUrl ?? "http://localhost:11302/");
         sc.AddRoomWebApiClients(endpoints?.RoomUrl ?? "http://localhost:11301/");
-
-        AutoMapperIssue.Fix();
-        sc.AddAutoMapper(x => x.AddProfile<AutoMapperProfile>());
 
         ServiceProvider = sc.BuildServiceProvider();
     }

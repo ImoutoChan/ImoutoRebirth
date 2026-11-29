@@ -12,7 +12,6 @@
   </Folder>
   <Folder Name="/ImoutoRebirth.Common/">
     <Project Path="ImoutoRebirth.Common/ImoutoRebirth.Common.Application/ImoutoRebirth.Common.Application.csproj" />
-    <Project Path="ImoutoRebirth.Common/ImoutoRebirth.Common.AutoMapper/ImoutoRebirth.Common.AutoMapper.csproj" />
     <Project Path="ImoutoRebirth.Common/ImoutoRebirth.Common.Cqrs/ImoutoRebirth.Common.Cqrs.csproj" />
     <Project Path="ImoutoRebirth.Common/ImoutoRebirth.Common.Domain.EntityFrameworkCore/ImoutoRebirth.Common.Domain.EntityFrameworkCore.csproj" />
     <Project Path="ImoutoRebirth.Common/ImoutoRebirth.Common.Domain/ImoutoRebirth.Common.Domain.csproj" />

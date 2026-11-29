@@ -5,13 +5,12 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
-using AutoMapper;
 using ImoutoRebirth.Common.WPF;
 using ImoutoRebirth.Common.WPF.Commands;
 using ImoutoViewer.Behavior;
 using ImoutoViewer.ImoutoRebirth.NavigatorArgs;
 using ImoutoViewer.ImoutoRebirth.Services;
-using ImoutoViewer.ImoutoRebirth.Services.Tags.Model;
+using ImoutoViewer.ImoutoRebirth.Services.Tags;
 using ImoutoViewer.Model;
 using ImoutoViewer.Model.ArchiveSupport;
 using ImoutoViewer.ViewModel.SettingsModels;
@@ -37,7 +36,6 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
     private readonly AddTagVM _addTagVM;
     private readonly CreateTagVM _createTagVM;
     private readonly Lazy<IFileLoadingService> _fileLoadingService = new(() => ServiceLocator.GetRequiredService<IFileLoadingService>());
-    private readonly Lazy<IMapper> _mapper = new(() => ServiceLocator.GetRequiredService<IMapper>());
 
     #endregion Fields
 
@@ -280,7 +278,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
     private Task<IReadOnlyCollection<string>> LoadNavigatorFiles(ImoutoViewerArgs search, CancellationToken ct)
         => _fileLoadingService.Value.LoadFiles(
             search.CollectionId,
-            _mapper.Value.Map<IReadOnlyCollection<SearchTag>>(search.SearchTags),
+            search.SearchTags.MapToModel(),
             ct);
 
     private static LocalImage? LoadStartupImage(string path)

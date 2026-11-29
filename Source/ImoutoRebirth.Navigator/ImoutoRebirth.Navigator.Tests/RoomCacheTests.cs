@@ -1,5 +1,4 @@
 using System.Net.Http;
-using AutoMapper;
 using AwesomeAssertions;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Navigator.Services.Tags;
@@ -131,7 +130,6 @@ public class RoomCacheTests : IDisposable
         _client.Summaries = (_, _) => Task.FromResult<IReadOnlyCollection<CollectionFileSummary>>([new(_firstFileId, "first.jpg")]);
         _client.Count = 4;
         var service = new FileService(
-            new Mock<IMapper>().Object,
             new FilesClient(new HttpClient()),
             _client,
             _cache);
@@ -155,15 +153,17 @@ public class RoomCacheTests : IDisposable
         ]);
         var loaded = await _cache.GetFilesFromCollection(null, 0, int.MaxValue);
         _client.Ids = query => query.Skip.GetValueOrDefault() == 0 ? [_secondFileId, _firstFileId] : [];
+        var tag = CreateSearchTag(SearchType.Include, "tag-value");
         var lilin = new Mock<FilesClient>(new HttpClient());
-        lilin.Setup(x => x.SearchFilesFastAsync(It.IsAny<SearchFilesFastQuery>(), It.IsAny<CancellationToken>()))
+        lilin.Setup(x => x.SearchFilesFastAsync(
+                It.Is<SearchFilesFastQuery>(query => MatchesTag(query.TagSearchEntries, tag, TagSearchScope.Included)),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync([_firstFileId, Guid.NewGuid()]);
-        var service = new FileService(CreateMapper(), lilin.Object, _client, _cache);
+        var service = new FileService(lilin.Object, _client, _cache);
         var collectionId = Guid.NewGuid();
-        SearchTag[] tags = [CreateSearchTag(SearchType.Include)];
 
-        var result = await service.SearchFiles(collectionId, tags, int.MaxValue, 0, default);
-        var count = await service.CountFiles(collectionId, tags, default);
+        var result = await service.SearchFiles(collectionId, [tag], int.MaxValue, 0, default);
+        var count = await service.CountFiles(collectionId, [tag], default);
 
         result.Files.Should().ContainSingle().Which.Should().BeSameAs(loaded.First());
         count.Should().Be(1);
@@ -179,33 +179,34 @@ public class RoomCacheTests : IDisposable
             new(_secondFileId, "second.jpg")
         ]);
         var loaded = await _cache.GetFilesFromCollection(null, 0, int.MaxValue);
+        var tag = CreateSearchTag(SearchType.Exclude, null);
         var lilin = new Mock<FilesClient>(new HttpClient());
-        lilin.Setup(x => x.FilterFilesAsync(It.IsAny<FilterFilesQuery>(), It.IsAny<CancellationToken>()))
+        lilin.Setup(x => x.FilterFilesAsync(
+                It.Is<FilterFilesQuery>(query => MatchesTag(query.TagSearchEntries, tag, TagSearchScope.Excluded)),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync([_secondFileId]);
-        lilin.Setup(x => x.CountFilterFilesAsync(It.IsAny<FilterFilesCountQuery>(), It.IsAny<CancellationToken>()))
+        lilin.Setup(x => x.CountFilterFilesAsync(
+                It.Is<FilterFilesCountQuery>(query => MatchesTag(query.TagSearchEntries, tag, TagSearchScope.Excluded)),
+                It.IsAny<CancellationToken>()))
             .ReturnsAsync(1);
-        var service = new FileService(CreateMapper(), lilin.Object, _client, _cache);
-        SearchTag[] tags = [CreateSearchTag(SearchType.Exclude)];
+        var service = new FileService(lilin.Object, _client, _cache);
 
-        var result = await service.SearchFiles(null, tags, int.MaxValue, 0, default);
-        var count = await service.CountFiles(null, tags, default);
+        var result = await service.SearchFiles(null, [tag], int.MaxValue, 0, default);
+        var count = await service.CountFiles(null, [tag], default);
 
         result.Files.Should().ContainSingle().Which.Should().BeSameAs(loaded.Last());
         count.Should().Be(1);
         _client.SummaryQueries.Should().ContainSingle();
     }
 
-    private static IMapper CreateMapper()
-    {
-        var mapper = new Mock<IMapper>();
-        mapper.Setup(x => x.Map<List<TagSearchEntry>>(It.IsAny<object>())).Returns([]);
-        return mapper.Object;
-    }
+    private static bool MatchesTag(IReadOnlyCollection<TagSearchEntry> entries, SearchTag tag, TagSearchScope scope)
+        => entries.Count == 1
+           && entries.Any(entry => entry.TagId == tag.Tag.Id && entry.Value == tag.Value && entry.TagSearchScope == scope);
 
-    private static SearchTag CreateSearchTag(SearchType searchType)
+    private static SearchTag CreateSearchTag(SearchType searchType, string? value)
         => new(
-            new(Guid.NewGuid(), "tag", new(Guid.NewGuid(), "type", 0), [], false, false, 0),
-            null,
+            new(Guid.NewGuid(), "tag", new(Guid.NewGuid(), "type", 0), [], value is not null, false, 0),
+            value,
             searchType);
 
     public void Dispose()

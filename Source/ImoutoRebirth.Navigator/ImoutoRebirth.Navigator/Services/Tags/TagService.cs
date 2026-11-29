@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using ImoutoRebirth.Lilin.WebApi.Client;
+﻿using ImoutoRebirth.Lilin.WebApi.Client;
 using Tag = ImoutoRebirth.Navigator.Services.Tags.Model.Tag;
 using TagType = ImoutoRebirth.Navigator.Services.Tags.Model.TagType;
 
@@ -8,11 +7,9 @@ namespace ImoutoRebirth.Navigator.Services.Tags;
 internal class TagService : ITagService
 {
     private readonly TagsClient _tagsClient;
-    private readonly IMapper _mapper;
 
-    public TagService(IMapper mapper, TagsClient tagsClient)
+    public TagService(TagsClient tagsClient)
     {
-        _mapper = mapper;
         _tagsClient = tagsClient;
     }
 
@@ -20,7 +17,7 @@ internal class TagService : ITagService
     {
         
         var types = await _tagsClient.GetTagTypesAsync();
-        return _mapper.Map<IReadOnlyCollection<TagType>>(types);
+        return types.MapToModel();
     }
 
     public Task CreateTag(Guid typeId, string name, bool hasValue, IReadOnlyCollection<string> synonyms, bool isCounter)
@@ -32,7 +29,7 @@ internal class TagService : ITagService
     public async Task<IReadOnlyCollection<Tag>> SearchTags(string name, int count, CancellationToken ct)
     {
         var results = await _tagsClient.SearchTagsAsync(new TagsSearchQuery(count, name), ct);
-        return _mapper.Map<IReadOnlyCollection<Tag>>(results);
+        return results.MapToModel();
     }
 
     public async Task<IReadOnlyCollection<string>> SearchTagValues(Guid tagId, string? value, int count, CancellationToken ct)
@@ -43,13 +40,13 @@ internal class TagService : ITagService
     public async Task<IReadOnlyCollection<Tag>> GetPopularUserTags(int count)
     {
         var results = await _tagsClient.GetPopularTagsAsync(count);
-        return _mapper.Map<IReadOnlyCollection<Tag>>(results);
+        return results.MapToModel();
     }
 
     public async Task<IReadOnlyCollection<Tag>> GetPopularUserCharacterTags(int count)
     {
         var results = await _tagsClient.GetPopularCharactersTagsAsync(count);
-        return _mapper.Map<IReadOnlyCollection<Tag>>(results);
+        return results.MapToModel();
     }
 
     public async Task MergeTags(Guid tagToCleanId, Guid tagToEnrichId)
@@ -65,7 +62,7 @@ internal class TagService : ITagService
     public async Task<IReadOnlyCollection<Tag>> GetTagAliases(Guid tagId, CancellationToken ct)
     {
         var results = await _tagsClient.GetTagAliasesAsync(tagId, ct);
-        return _mapper.Map<IReadOnlyCollection<Tag>>(results);
+        return results.MapToModel();
     }
 
     public async Task SetTagAliases(Guid tagId, IReadOnlyCollection<Guid> aliasTagIds)

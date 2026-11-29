@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using ImoutoRebirth.Common;
+﻿using ImoutoRebirth.Common;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoViewer.ImoutoRebirth.Services.Tags.Model;
 using FileNote = ImoutoViewer.ImoutoRebirth.Services.Tags.Model.FileNote;
@@ -12,16 +11,13 @@ internal class FileTagService : IFileTagService
 {
     private readonly FilesClient _filesClient;
     private readonly ITagService _tagService;
-    private readonly IMapper _mapper;
 
     public FileTagService(
-        IMapper mapper, 
         ITagService tagService,
         FilesClient filesClient)
     {
         _tagService = tagService;
         _filesClient = filesClient;
-        _mapper = mapper;
     }
 
     public async Task SetRate(Guid fileId, Rate rate)
@@ -61,7 +57,13 @@ internal class FileTagService : IFileTagService
 
     public async Task BindTags(IReadOnlyCollection<FileTag> fileTags)
     {
-        var requests = fileTags.Select(tag => new BindTag(tag.FileId, _mapper.Map<MetadataSource>(tag.Source), tag.Tag.Id, tag.Value)).ToList();
+        var requests = fileTags
+            .Select(tag => new BindTag(
+                tag.FileId,
+                tag.Source.MapToMetadataSource(),
+                tag.Tag.Id,
+                tag.Value))
+            .ToList();
 
         await _filesClient.BindTagsAsync(
             new BindTagsCommand(requests, SameTagHandleStrategy.AddNewFileTag));
@@ -70,7 +72,7 @@ internal class FileTagService : IFileTagService
     public async Task UnbindTags(params UnbindTagRequest[] tagsToUnbind)
     {
         var tags = tagsToUnbind
-            .Select(x => new BindTag(x.FileId, _mapper.Map<MetadataSource>(x.Source), x.TagId, x.Value))
+            .Select(x => new BindTag(x.FileId, x.Source.MapToMetadataSource(), x.TagId, x.Value))
             .ToList();
 
         await _filesClient.UnbindTagsAsync(new UnbindTagsCommand(tags));
@@ -81,8 +83,7 @@ internal class FileTagService : IFileTagService
         CancellationToken ct)
     {
         var info = await _filesClient.GetFileInfoAsync(fileId, ct);
-        return (_mapper.Map<IReadOnlyCollection<FileTag>>(info.Tags),
-            _mapper.Map<IReadOnlyCollection<FileNote>>(info.Notes));
+        return (info.Tags.MapToModel(), info.Notes.MapToModel());
     }
 
     private async Task<Tag> GetOrCreateTag(string name, string typeName, bool hasValue)

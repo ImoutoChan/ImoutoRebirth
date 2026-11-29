@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using ImoutoRebirth.Lilin.WebApi.Client;
+﻿using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Room.WebApi.Client;
 using ImoutoViewer.ImoutoRebirth.Services.Tags.Model;
 
@@ -8,15 +7,12 @@ namespace ImoutoViewer.ImoutoRebirth.Services.Tags;
 internal class FileService : IFileService
 {
     private readonly FilesClient _filesClient;
-    private readonly IMapper _mapper;
     private readonly CollectionFilesClient _collectionFilesClient;
 
     public FileService(
-        IMapper mapper,
         FilesClient filesClient,
         CollectionFilesClient collectionFilesClient)
     {
-        _mapper = mapper;
         _filesClient = filesClient;
         _collectionFilesClient = collectionFilesClient;
     }
@@ -26,7 +22,7 @@ internal class FileService : IFileService
         var files = await _collectionFilesClient.SearchCollectionFilesAsync(
             new(default, default, int.MaxValue, new[] { md5 }, default, default), ct);
         
-        return _mapper.Map<IReadOnlyCollection<File>>(files);
+        return files.MapToModel();
     }
 
     public async Task<IReadOnlyCollection<File>> SearchFiles(
@@ -39,7 +35,7 @@ internal class FileService : IFileService
             var filesOnly = await _collectionFilesClient
                 .SearchCollectionFilesAsync(new(default, collectionId, int.MaxValue, default, default, 0), ct);
 
-            return _mapper.Map<IReadOnlyCollection<File>>(filesOnly);
+            return filesOnly.MapToModel();
         }
 
         var roomFiles = await _collectionFilesClient
@@ -51,14 +47,14 @@ internal class FileService : IFileService
             .FilterFilesAsync(
                 new FilterFilesQuery(
                     roomFilesIds,
-                    _mapper.Map<List<TagSearchEntry>>(tags)),
+                    tags.MapToTagSearchEntries()),
                 ct);
 
         var lilinFilesThatSatisfyConditionsHashSet = lilinFilesThatSatisfyConditions.ToHashSet();
 
         var satisfiedRoomFiles = roomFiles.Where(x => lilinFilesThatSatisfyConditionsHashSet.Contains(x.Id)).ToList();
         
-        return _mapper.Map<IReadOnlyCollection<File>>(satisfiedRoomFiles);
+        return satisfiedRoomFiles.MapToModel();
     }
 
     public async Task<int> CountFiles(
@@ -74,7 +70,8 @@ internal class FileService : IFileService
             return result;
         }
 
-        return await _filesClient
-            .CountSearchFilesFastAsync(new SearchFilesFastCountQuery(_mapper.Map<List<TagSearchEntry>>(tags)), ct);
+        return await _filesClient.CountSearchFilesFastAsync(
+            new SearchFilesFastCountQuery(tags.MapToTagSearchEntries()),
+            ct);
     }
 }

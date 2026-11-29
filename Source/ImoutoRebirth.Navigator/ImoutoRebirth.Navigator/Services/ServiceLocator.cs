@@ -1,5 +1,4 @@
 ﻿using CommunityToolkit.Mvvm.Messaging;
-using ImoutoRebirth.Common.AutoMapper;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Navigator.Services.Collections;
 using ImoutoRebirth.Navigator.Services.ImoutoViewer;
@@ -47,9 +46,6 @@ public static class ServiceLocator
         sc.AddLilinWebApiClients(Settings.Default.LilinHost);
 
         sc.AddSingleton<IMessenger>(new WeakReferenceMessenger());
-
-        AutoMapperIssue.Fix();
-        sc.AddAutoMapper(x => x.AddProfile<AutoMapperProfile>());
 
         ServiceProvider = sc.BuildServiceProvider();
     }

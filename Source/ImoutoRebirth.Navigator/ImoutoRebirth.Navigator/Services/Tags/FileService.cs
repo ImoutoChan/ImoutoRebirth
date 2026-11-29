@@ -1,4 +1,3 @@
-using AutoMapper;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Navigator.Services.Tags.Model;
 using ImoutoRebirth.Room.WebApi.Client;
@@ -8,17 +7,14 @@ namespace ImoutoRebirth.Navigator.Services.Tags;
 internal class FileService : IFileService
 {
     private readonly FilesClient _filesClient;
-    private readonly IMapper _mapper;
     private readonly CollectionFilesClient _collectionFilesClient;
     private readonly IRoomCache _roomCache;
 
     public FileService(
-        IMapper mapper,
         FilesClient filesClient,
         CollectionFilesClient collectionFilesClient,
         IRoomCache roomCache)
     {
-        _mapper = mapper;
         _filesClient = filesClient;
         _collectionFilesClient = collectionFilesClient;
         _roomCache = roomCache;
@@ -29,19 +25,19 @@ internal class FileService : IFileService
         IReadOnlyCollection<SearchTag> tags,
         int take,
         int skip,
-        CancellationToken token)
+        CancellationToken ct)
     {
         if (!tags.Any())
         {
             var filesOnly = await _collectionFilesClient
-                .SearchCollectionFilesAsync(new(default, collectionId, take, default, default, skip), token);
+                .SearchCollectionFilesAsync(new(default, collectionId, take, default, default, skip), ct);
 
-            var filesMapped = _mapper.Map<IReadOnlyCollection<File>>(filesOnly);
+            var filesMapped = filesOnly.MapToModel();
             return (filesMapped, filesOnly.Any());
         }
 
         var roomFiles = await _collectionFilesClient
-            .SearchCollectionFilesAsync(new(default, collectionId, take, default, default, skip), token);
+            .SearchCollectionFilesAsync(new(default, collectionId, take, default, default, skip), ct);
 
         var roomFilesIds = roomFiles.Select(x => x.Id).ToList();
         
@@ -49,15 +45,15 @@ internal class FileService : IFileService
             .FilterFilesAsync(
                 new FilterFilesQuery(
                     roomFilesIds,
-                    _mapper.Map<List<TagSearchEntry>>(tags)),
-                token);
+                    tags.MapToTagSearchEntries()),
+                ct);
 
         var lilinFilesThatSatisfyConditionsHashSet = lilinFilesThatSatisfyConditions.ToHashSet();
 
         var satisfiedRoomFiles =
             roomFiles.Where(x => lilinFilesThatSatisfyConditionsHashSet.Contains(x.Id)).ToList();
 
-        var files = _mapper.Map<IReadOnlyCollection<File>>(satisfiedRoomFiles);
+        var files = satisfiedRoomFiles.MapToModel();
 
         return (files, roomFilesIds.Any());
     }
@@ -67,24 +63,24 @@ internal class FileService : IFileService
         IReadOnlyCollection<SearchTag> tags,
         int take,
         int skip,
-        CancellationToken token)
+        CancellationToken ct)
     {
         if (!tags.Any())
         {
-            var filesMapped = await _roomCache.GetFilesFromCollection(collectionId, skip, take, token);
+            var filesMapped = await _roomCache.GetFilesFromCollection(collectionId, skip, take, ct);
             return (filesMapped, filesMapped.Any());
         }
 
-        var roomFilesIds = await _roomCache.GetIds(collectionId, skip, take, token);
+        var roomFilesIds = await _roomCache.GetIds(collectionId, skip, take, ct);
         
         var lilinFilesThatSatisfyConditions = await _filesClient
             .FilterFilesAsync(
                 new FilterFilesQuery(
                     roomFilesIds,
-                    _mapper.Map<List<TagSearchEntry>>(tags)),
-                token);
+                    tags.MapToTagSearchEntries()),
+                ct);
 
-        var files = await _roomCache.GetFilesByIds(lilinFilesThatSatisfyConditions, token);
+        var files = await _roomCache.GetFilesByIds(lilinFilesThatSatisfyConditions, ct);
 
         return (files, roomFilesIds.Any());
     }
@@ -111,7 +107,7 @@ internal class FileService : IFileService
         {
             var allRoomIds = await _roomCache.GetIds(collectionId, default, default, ct);
             var filteredLilinIds = await _filesClient
-                .FilterFilesAsync(new (allRoomIds, _mapper.Map<List<TagSearchEntry>>(tags)), ct);
+                .FilterFilesAsync(new (allRoomIds, tags.MapToTagSearchEntries()), ct);
             var filteredFiles = await _roomCache.GetFilesByIds(filteredLilinIds, ct);
             return (filteredFiles, filteredFiles.Any() && take != int.MaxValue);
         }
@@ -119,7 +115,7 @@ internal class FileService : IFileService
         // skip and take isn't supported
         var lilinIds = await _filesClient
             .SearchFilesFastAsync(
-                new SearchFilesFastQuery(_mapper.Map<List<TagSearchEntry>>(tags)),
+                new SearchFilesFastQuery(tags.MapToTagSearchEntries()),
                 ct);
         var lilinIdsHashSet = lilinIds.ToHashSet();
 
@@ -145,13 +141,13 @@ internal class FileService : IFileService
         {
             var allRoomIds = await _roomCache.GetIds(collectionId, default, default, ct);
             return await _filesClient
-                .CountFilterFilesAsync(new (allRoomIds, _mapper.Map<List<TagSearchEntry>>(tags)), ct);
+                .CountFilterFilesAsync(new (allRoomIds, tags.MapToTagSearchEntries()), ct);
         }
         
         // skip and take isn't supported
         var lilinIds = await _filesClient
             .SearchFilesFastAsync(
-                new SearchFilesFastQuery(_mapper.Map<List<TagSearchEntry>>(tags)),
+                new SearchFilesFastQuery(tags.MapToTagSearchEntries()),
                 ct);
         var lilinIdsHashSet = lilinIds.ToHashSet();
 
@@ -179,8 +175,9 @@ internal class FileService : IFileService
             return result;
         }
 
-        return await _filesClient
-            .CountSearchFilesFastAsync(new SearchFilesFastCountQuery(_mapper.Map<List<TagSearchEntry>>(tags)), ct);
+        return await _filesClient.CountSearchFilesFastAsync(
+            new SearchFilesFastCountQuery(tags.MapToTagSearchEntries()),
+            ct);
     }
 
     public async Task RemoveFile(Guid fileId)

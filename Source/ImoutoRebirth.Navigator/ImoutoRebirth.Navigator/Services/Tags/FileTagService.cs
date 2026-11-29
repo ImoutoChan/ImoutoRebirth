@@ -1,5 +1,4 @@
-﻿using AutoMapper;
-using ImoutoRebirth.Common;
+﻿using ImoutoRebirth.Common;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Navigator.Services.Tags.Model;
 using FileTag = ImoutoRebirth.Navigator.Services.Tags.Model.FileTag;
@@ -11,16 +10,13 @@ internal class FileTagService : IFileTagService
 {
     private readonly FilesClient _filesClient;
     private readonly ITagService _tagService;
-    private readonly IMapper _mapper;
 
     public FileTagService(
-        IMapper mapper, 
         ITagService tagService,
         FilesClient filesClient)
     {
         _tagService = tagService;
         _filesClient = filesClient;
-        _mapper = mapper;
     }
 
     public async Task SetRate(Guid fileId, Rate rate)
@@ -72,7 +68,7 @@ internal class FileTagService : IFileTagService
         IReadOnlyCollection<FileTag> fileTags,
         SameTagHandleStrategy strategy = SameTagHandleStrategy.AddNewFileTag)
     {
-        var requests = _mapper.Map<IReadOnlyCollection<BindTag>>(fileTags);
+        var requests = fileTags.MapToBindTags();
 
         await _filesClient.BindTagsAsync(
             new BindTagsCommand(requests, strategy));
@@ -81,7 +77,7 @@ internal class FileTagService : IFileTagService
     public async Task UnbindTags(params UnbindTagRequest[] tagsToUnbind)
     {
         var tags = tagsToUnbind
-            .Select(x => new BindTag(x.FileId, _mapper.Map<MetadataSource>(x.Source), x.TagId, x.Value))
+            .Select(x => new BindTag(x.FileId, x.Source.MapToMetadataSource(), x.TagId, x.Value))
             .ToList();
 
         await _filesClient.UnbindTagsAsync(new UnbindTagsCommand(tags));
@@ -91,7 +87,7 @@ internal class FileTagService : IFileTagService
     {
         var info = await _filesClient.GetFileInfoAsync(fileId);
 
-        return _mapper.Map<IReadOnlyCollection<FileTag>>(info.Tags);
+        return info.Tags.MapToModel();
     }
 
     private async Task<Tag> GetOrCreateTag(string name, string typeName, bool hasValue, bool isCounter)
