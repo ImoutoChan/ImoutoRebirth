@@ -46,7 +46,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         OpenWith = new OpenWithVM();
         IsSimpleWheelNavigationEnable = true;
 
-        _mainWindowView = new MainWindow { DataContext = this };
+        _mainWindowView = new MainWindow();
         if (ApplicationProperties.FileNamesToOpen is { Count: > 0 })
             _mainWindowView.WindowTransitionsEnabled = false;
 
@@ -64,9 +64,8 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         InitializeCommands();
         InitializeSettings();
 
+        _mainWindowView.DataContext = this;
         _mainWindowView.Show();
-
-        OnPropertyChanged(() => Settings);
 
         InitializeImageListAsync();
 

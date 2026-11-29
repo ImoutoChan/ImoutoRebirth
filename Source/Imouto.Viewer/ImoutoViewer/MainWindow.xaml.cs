@@ -1,7 +1,9 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ImoutoViewer.ViewModel;
 using MahApps.Metro.Controls;
 using MahApps.Metro.Controls.Dialogs;
@@ -19,6 +21,8 @@ partial class MainWindow
 
     private bool _isFullscreen;
     private WindowState _lastState;
+    private TimeSpan? _firstImageRenderingTime;
+    private DispatcherOperation? _settingsPreparation;
 
     #endregion  Fields
 
@@ -27,6 +31,7 @@ partial class MainWindow
     public MainWindow()
     {
         InitializeComponent();
+        ViewPort.TargetUpdated += ViewPort_TargetUpdated;
 
         RenderOptions.SetBitmapScalingMode(ViewPort, BitmapScalingMode.Fant);
 
@@ -49,6 +54,43 @@ partial class MainWindow
         base.OnPreviewKeyDown(e);
     }
 
+    protected override void OnClosed(EventArgs e)
+    {
+        ViewPort.TargetUpdated -= ViewPort_TargetUpdated;
+        CompositionTarget.Rendering -= PrepareSettingsAfterImageRendering;
+        _settingsPreparation?.Abort();
+
+        base.OnClosed(e);
+    }
+
+    private void ViewPort_TargetUpdated(object? sender, DataTransferEventArgs e)
+    {
+        if (e.Property != Image.SourceProperty || ViewPort.Source == null)
+            return;
+
+        ViewPort.TargetUpdated -= ViewPort_TargetUpdated;
+        if (SettingFlyout.Content == null)
+            CompositionTarget.Rendering += PrepareSettingsAfterImageRendering;
+    }
+
+    private void PrepareSettingsAfterImageRendering(object? sender, EventArgs e)
+    {
+        var renderingTime = ((RenderingEventArgs)e).RenderingTime;
+        if (_firstImageRenderingTime == null)
+        {
+            _firstImageRenderingTime = renderingTime;
+            return;
+        }
+
+        if (_firstImageRenderingTime == renderingTime)
+            return;
+
+        CompositionTarget.Rendering -= PrepareSettingsAfterImageRendering;
+        _settingsPreparation = Dispatcher.InvokeAsync(
+            () => PrepareFlyoutContent(SettingFlyout),
+            DispatcherPriority.ApplicationIdle);
+    }
+
     private void ScrollViewerObject_ScrollChanged(object sender, ScrollChangedEventArgs e)
     {
         //Enable or disable scrolling by mouse wheel (without any modify key)
@@ -62,15 +104,13 @@ partial class MainWindow
     //Open setting flyout
     private void Button_Click(object? sender, RoutedEventArgs? _)
     {
-        CloseAllFlyouts();
-        SettingFlyout.IsOpen = !SettingFlyout.IsOpen;
+        OpenFlyout(SettingFlyout);
     }
 
     //Open OpenWith flyout
     private void ButtonBase_OnClick(object? sender, RoutedEventArgs? e)
     {
-        CloseAllFlyouts();
-        EditWithFlyout.IsOpen = !EditWithFlyout.IsOpen;
+        OpenFlyout(EditWithFlyout);
     }
 
     //Close all flyouts
@@ -125,8 +165,7 @@ partial class MainWindow
     //Show add dialog
     private void ShowAddDialog(object sender, RoutedEventArgs e)
     {
-        CloseAllFlyouts();
-        AddTagFlyout.IsOpen = !AddTagFlyout.IsOpen;
+        OpenFlyout(AddTagFlyout);
     }
 
     #endregion Event handlers
@@ -178,6 +217,19 @@ partial class MainWindow
         }
     }
 
+    private void OpenFlyout(Flyout flyout)
+    {
+        CloseAllFlyouts();
+        PrepareFlyoutContent(flyout);
+        flyout.IsOpen = true;
+    }
+
+    private static void PrepareFlyoutContent(Flyout flyout)
+    {
+        if (flyout.Content == null && flyout.Tag is DataTemplate body)
+            flyout.Content = body.LoadContent();
+    }
+
     public void CloseAllFlyouts()
     {
         foreach (Flyout item in Flyouts.Items)
@@ -201,8 +253,7 @@ partial class MainWindow
 
     public void ShowCreateTagFlyout()
     {
-        CloseAllFlyouts();
-        CreateTagFlyout.IsOpen = !CreateTagFlyout.IsOpen;
+        OpenFlyout(CreateTagFlyout);
     }
     #endregion Methods
 }

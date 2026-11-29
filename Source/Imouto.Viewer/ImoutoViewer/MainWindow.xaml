@@ -130,179 +130,183 @@
                     </b:EventTrigger>
                 </b:Interaction.Triggers>
 
-                <Grid Margin="20">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <Grid Margin="20">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
 
-                    <ScrollViewer Grid.Row="1"
-                                  VerticalScrollBarVisibility="Auto">
-                        <StackPanel Orientation="Vertical">
-                            <TextBlock Text="Resize"
-                                       Margin="0,0,0,5" />
-                            <ComboBox ItemsSource="{Binding Path=ResizeTypes}"
-                                      SelectedItem="{Binding Path=SelectedResizeType}" />
+                            <ScrollViewer Grid.Row="1"
+                                          VerticalScrollBarVisibility="Auto">
+                                <StackPanel Orientation="Vertical">
+                                    <TextBlock Text="Resize"
+                                               Margin="0,0,0,5" />
+                                    <ComboBox ItemsSource="{Binding Path=ResizeTypes}"
+                                              SelectedItem="{Binding Path=SelectedResizeType}" />
 
-                            <TextBlock Text="Folders loading"
-                                       Margin="0,25,0,5" />
-                            <ItemsControl ItemsSource="{Binding Path=DirectorySearchTypes}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
+                                    <TextBlock Text="Folders loading"
+                                               Margin="0,25,0,5" />
+                                    <ItemsControl ItemsSource="{Binding Path=DirectorySearchTypes}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
 
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <ToggleButton Margin="0,0,11,5"
-                                                      Content="{Binding Name}"
-                                                      IsChecked="{Binding IsSelected}"
-                                                      Style="{DynamicResource CustomMetroToggleButton}" />
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-
-                            <DockPanel LastChildFill="False"
-                                       Margin="0,25,0,0">
-                                <StackPanel DockPanel.Dock="Left">
-                                    <TextBlock Text="Files sorting" />
-
-                                    <ComboBox ItemsSource="{Binding Path=FilesSortingMethods}"
-                                              SelectedItem="{Binding Path=SelectedFilesSorting}"
-                                              Margin="0,5,0,10" />
-
-                                    <CheckBox IsChecked="{Binding Path=IsSelectedFilesSortingDescending}"
-                                              Content="Descending" />
-                                </StackPanel>
-                                <StackPanel DockPanel.Dock="Right">
-                                    <TextBlock Text="Folders sorting" />
-
-                                    <ComboBox ItemsSource="{Binding Path=FoldersSortingMethods}"
-                                              SelectedItem="{Binding Path=SelectedFoldersSorting}"
-                                              Margin="0,5,0,10" />
-
-                                    <CheckBox IsChecked="{Binding Path=IsSelectedFoldersSortingDescending}"
-                                              Content="Descending" />
-                                </StackPanel>
-                            </DockPanel>
-
-                            <DockPanel LastChildFill="False"
-                                       Margin="0,25,0,0">
-                                <StackPanel DockPanel.Dock="Left">
-                                    <TextBlock Text="Accent" />
-
-                                    <ComboBox Margin="0,5,0,0"
-                                              ItemsSource="{Binding AccentColors, Mode=OneWay}"
-                                              SelectedItem="{Binding SelectedAccentColor, Mode=TwoWay}">
-                                        <ComboBox.ItemTemplate>
+                                        <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="20" />
-                                                        <ColumnDefinition Width="*" />
-                                                    </Grid.ColumnDefinitions>
-
-                                                    <Ellipse Grid.Column="0"
-                                                             Width="16"
-                                                             Height="16"
-                                                             Fill="{Binding ColorBrush, Mode=OneWay}" />
-
-                                                    <Label Grid.Column="1"
-                                                           Content="{Binding Name, Mode=OneWay}" />
-                                                </Grid>
+                                                <ToggleButton Margin="0,0,11,5"
+                                                              Content="{Binding Name}"
+                                                              IsChecked="{Binding IsSelected}"
+                                                              Style="{DynamicResource CustomMetroToggleButton}" />
                                             </DataTemplate>
-                                        </ComboBox.ItemTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <DockPanel LastChildFill="False"
+                                               Margin="0,25,0,0">
+                                        <StackPanel DockPanel.Dock="Left">
+                                            <TextBlock Text="Files sorting" />
+
+                                            <ComboBox ItemsSource="{Binding Path=FilesSortingMethods}"
+                                                      SelectedItem="{Binding Path=SelectedFilesSorting}"
+                                                      Margin="0,5,0,10" />
+
+                                            <CheckBox IsChecked="{Binding Path=IsSelectedFilesSortingDescending}"
+                                                      Content="Descending" />
+                                        </StackPanel>
+                                        <StackPanel DockPanel.Dock="Right">
+                                            <TextBlock Text="Folders sorting" />
+
+                                            <ComboBox ItemsSource="{Binding Path=FoldersSortingMethods}"
+                                                      SelectedItem="{Binding Path=SelectedFoldersSorting}"
+                                                      Margin="0,5,0,10" />
+
+                                            <CheckBox IsChecked="{Binding Path=IsSelectedFoldersSortingDescending}"
+                                                      Content="Descending" />
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <DockPanel LastChildFill="False"
+                                               Margin="0,25,0,0">
+                                        <StackPanel DockPanel.Dock="Left">
+                                            <TextBlock Text="Accent" />
+
+                                            <ComboBox Margin="0,5,0,0"
+                                                      ItemsSource="{Binding AccentColors, Mode=OneWay}"
+                                                      SelectedItem="{Binding SelectedAccentColor, Mode=TwoWay}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="20" />
+                                                                <ColumnDefinition Width="*" />
+                                                            </Grid.ColumnDefinitions>
+
+                                                            <Ellipse Grid.Column="0"
+                                                                     Width="16"
+                                                                     Height="16"
+                                                                     Fill="{Binding ColorBrush, Mode=OneWay}" />
+
+                                                            <Label Grid.Column="1"
+                                                                   Content="{Binding Name, Mode=OneWay}" />
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                        </StackPanel>
+
+                                        <StackPanel DockPanel.Dock="Right">
+                                            <TextBlock Text="Theme" />
+
+                                            <ComboBox SelectedIndex="{Binding SelectedIndexTheme, Mode=TwoWay}"
+                                                      Margin="0,5,0,0">
+                                                <ComboBoxItem>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="20" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Ellipse Grid.Column="0"
+                                                                 Width="16"
+                                                                 Height="16"
+                                                                 StrokeThickness="1"
+                                                                 Stroke="{DynamicResource MahApps.Brushes.Gray3}"
+                                                                 Fill="{DynamicResource MahApps.Brushes.SystemControlBackgroundChromeWhite}" />
+
+                                                        <Label Grid.Column="1"
+                                                               Content="Light" />
+                                                    </Grid>
+                                                </ComboBoxItem>
+
+                                                <ComboBoxItem>
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="20" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <Ellipse Grid.Column="0"
+                                                                 Width="16"
+                                                                 Height="16"
+                                                                 StrokeThickness="1"
+                                                                 Stroke="{DynamicResource MahApps.Brushes.Gray3}"
+                                                                 Fill="{DynamicResource MahApps.Brushes.SystemControlBackgroundChromeBlackMedium}" />
+
+                                                        <Label Grid.Column="1"
+                                                               Content="Dark" />
+                                                    </Grid>
+                                                </ComboBoxItem>
+                                            </ComboBox>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <StackPanel Orientation="Horizontal"
+                                                Margin="0,25,0,5">
+                                        <TextBlock Text="Slideshow delay: " />
+                                        <TextBlock Text="{Binding Value, ElementName=Slider}" />
+                                        <TextBlock Text=" ms" />
+                                    </StackPanel>
+
+                                    <Slider Minimum="0"
+                                            Maximum="100000"
+                                            metroControl:SliderHelper.ChangeValueBy="LargeChange"
+                                            metroControl:SliderHelper.EnableMouseWheel="MouseHover"
+                                            SmallChange="1"
+                                            LargeChange="100"
+                                            TickFrequency="1000"
+                                            x:Name="Slider"
+                                            Value="{Binding SlideshowDelay}" />
+
+                                    <TextBox Margin="0,25,0,5"
+                                             metroControl:TextBoxHelper.Watermark="SlideshowDelay (ms)"
+                                             metroControl:TextBoxHelper.UseFloatingWatermark="True"
+                                             Text="{Binding SlideshowDelay}"
+                                             />
+
+                                    <TextBlock Margin="0,25,0,0" Text="Tags" />
+                                    <ComboBox SelectedValue="{Binding TagsMode, Mode=TwoWay}"
+                                              SelectedValuePath="Tag">
+                                        <ComboBoxItem Content="Automatic" Tag="{x:Static model:TagVisibilityMode.Automatic}" />
+                                        <ComboBoxItem Content="Always show" Tag="{x:Static model:TagVisibilityMode.Shown}" />
+                                        <ComboBoxItem Content="Always hide" Tag="{x:Static model:TagVisibilityMode.Hidden}" />
                                     </ComboBox>
+
+                                    <CheckBox Margin="0,25,0,0"
+                                              Content="Show notes"
+                                              IsChecked="{Binding ShowNotes}" />
+
+                                    <Button Margin="0,25,0,0"
+                                            Content="Set file associations"
+                                            Command="{Binding SetFileAssociationsCommand}" />
+
                                 </StackPanel>
-
-                                <StackPanel DockPanel.Dock="Right">
-                                    <TextBlock Text="Theme" />
-
-                                    <ComboBox SelectedIndex="{Binding SelectedIndexTheme, Mode=TwoWay}"
-                                              Margin="0,5,0,0">
-                                        <ComboBoxItem>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="20" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <Ellipse Grid.Column="0"
-                                                         Width="16"
-                                                         Height="16"
-                                                         StrokeThickness="1"
-                                                         Stroke="{DynamicResource MahApps.Brushes.Gray3}"
-                                                         Fill="{DynamicResource MahApps.Brushes.SystemControlBackgroundChromeWhite}" />
-
-                                                <Label Grid.Column="1"
-                                                       Content="Light" />
-                                            </Grid>
-                                        </ComboBoxItem>
-
-                                        <ComboBoxItem>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="20" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <Ellipse Grid.Column="0"
-                                                         Width="16"
-                                                         Height="16"
-                                                         StrokeThickness="1"
-                                                         Stroke="{DynamicResource MahApps.Brushes.Gray3}"
-                                                         Fill="{DynamicResource MahApps.Brushes.SystemControlBackgroundChromeBlackMedium}" />
-
-                                                <Label Grid.Column="1"
-                                                       Content="Dark" />
-                                            </Grid>
-                                        </ComboBoxItem>
-                                    </ComboBox>
-                                </StackPanel>
-                            </DockPanel>
-
-                            <StackPanel Orientation="Horizontal"
-                                        Margin="0,25,0,5">
-                                <TextBlock Text="Slideshow delay: " />
-                                <TextBlock Text="{Binding Value, ElementName=Slider}" />
-                                <TextBlock Text=" ms" />
-                            </StackPanel>
-
-                            <Slider Minimum="0"
-                                    Maximum="100000"
-                                    metroControl:SliderHelper.ChangeValueBy="LargeChange"
-                                    metroControl:SliderHelper.EnableMouseWheel="MouseHover"
-                                    SmallChange="1"
-                                    LargeChange="100"
-                                    TickFrequency="1000"
-                                    x:Name="Slider"
-                                    Value="{Binding SlideshowDelay}" />
-
-                            <TextBox Margin="0,25,0,5"
-                                     metroControl:TextBoxHelper.Watermark="SlideshowDelay (ms)"
-                                     metroControl:TextBoxHelper.UseFloatingWatermark="True"
-                                     Text="{Binding SlideshowDelay}"
-                                     />
-
-                            <TextBlock Margin="0,25,0,0" Text="Tags" />
-                            <ComboBox SelectedValue="{Binding TagsMode, Mode=TwoWay}"
-                                      SelectedValuePath="Tag">
-                                <ComboBoxItem Content="Automatic" Tag="{x:Static model:TagVisibilityMode.Automatic}" />
-                                <ComboBoxItem Content="Always show" Tag="{x:Static model:TagVisibilityMode.Shown}" />
-                                <ComboBoxItem Content="Always hide" Tag="{x:Static model:TagVisibilityMode.Hidden}" />
-                            </ComboBox>
-
-                            <CheckBox Margin="0,25,0,0"
-                                      Content="Show notes"
-                                      IsChecked="{Binding ShowNotes}" />
-
-                            <Button Margin="0,25,0,0"
-                                    Content="Set file associations"
-                                    Command="{Binding SetFileAssociationsCommand}" />
-                            
-                        </StackPanel>
-                    </ScrollViewer>
-                </Grid>
+                            </ScrollViewer>
+                        </Grid>
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="EditWithFlyout"
@@ -312,34 +316,38 @@
                                  DataContext="{Binding Path=OpenWith}"
                                  MouseLeftButtonUp="Disable_MouseButton"
                                  Theme="Inverse">
-                <StackPanel HorizontalAlignment="Center">
-                    <ItemsControl ItemsSource="{Binding Path=CurrentList}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <StackPanel HorizontalAlignment="Center">
+                            <ItemsControl ItemsSource="{Binding Path=CurrentList}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
 
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button ToolTip="{Binding Name}"
-                                        Command="{Binding ClickCommand}"
-                                        CommandParameter="{Binding 
-                                            RelativeSource={RelativeSource 
-                                                FindAncestor,
-                                                AncestorType={x:Type metroControl:MetroWindow}}, 
-                                            Path=DataContext.ImagePath}"
-                                        Margin="10"
-                                        Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                        Height="60">
-                                    <Image Source="{Binding IconPath}" />
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button ToolTip="{Binding Name}"
+                                                Command="{Binding ClickCommand}"
+                                                CommandParameter="{Binding
+                                                    RelativeSource={RelativeSource
+                                                        FindAncestor,
+                                                        AncestorType={x:Type metroControl:MetroWindow}},
+                                                    Path=DataContext.ImagePath}"
+                                                Margin="10"
+                                                Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+                                                Height="60">
+                                            <Image Source="{Binding IconPath}" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                    <TextBlock>SFGGFGF</TextBlock>
-                </StackPanel>
+                            <TextBlock>SFGGFGF</TextBlock>
+                        </StackPanel>
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="AddTagFlyout"
@@ -355,7 +363,11 @@
                     </b:EventTrigger>
                 </b:Interaction.Triggers>
 
-                <view:AddTagV IsEnabled="{Binding IsEnabled}" />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <view:AddTagV IsEnabled="{Binding IsEnabled}" />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="CreateTagFlyout"
@@ -372,7 +384,11 @@
                     </b:EventTrigger>
                 </b:Interaction.Triggers>
 
-                <view:CreateTagV />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <view:CreateTagV />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
         </metroControl:FlyoutsControl>
     </metroControl:MetroWindow.Flyouts>
@@ -417,7 +433,7 @@
                            HorizontalAlignment="Center"
                            Height="{Binding ViewportHeight}"
                            Width="{Binding ViewportWidth}"
-                           Source="{Binding Image}">
+                           Source="{Binding Image, NotifyOnTargetUpdated=True}">
                         <Image.Style>
                             <Style TargetType="Image">
                                 <Setter Property="Visibility" Value="Collapsed" />
