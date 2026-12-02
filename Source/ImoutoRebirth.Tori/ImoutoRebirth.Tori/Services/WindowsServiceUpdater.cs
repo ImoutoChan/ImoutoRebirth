@@ -52,6 +52,14 @@ public class WindowsServiceUpdater : IWindowsServiceUpdater
     {
         ValidatePackage(updaterLocation);
 
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException();
+
+        var directories = WindowsServiceNames.Select(x => x["ImoutoRebirth.".Length..])
+            .Concat(["Navigator", "Viewer"])
+            .ToArray();
+        InstallationPermissions.PrepareRoot(installLocation, directories);
+
         await _windowsServicesManager.LogServices();
         await _windowsServicesManager.StopServices();
         StopApplications();
@@ -75,7 +83,7 @@ public class WindowsServiceUpdater : IWindowsServiceUpdater
             if (oldServiceDirectory.Exists) 
                 DeleteWithRetries(oldServiceDirectory);
 
-            oldServiceDirectory.Create();
+            oldServiceDirectory.Create(InstallationPermissions.DirectoryPermissions(WindowsServiceNames.Contains(serviceName)));
             
             _logger.LogInformation("{ServiceName} | Creating new directories", serviceName);             
             foreach (var dir in newServiceDirectory.GetDirectories("*", SearchOption.AllDirectories))
