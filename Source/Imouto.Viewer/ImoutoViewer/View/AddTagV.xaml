@@ -39,8 +39,8 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate>
                                 <TextBlock>
-                                    <Run Text="{Binding Title}" />
-                                    <Run Text="{Binding Count, StringFormat=' ({0})'}" />
+                                    <Run Text="{Binding Title, Mode=OneWay}" />
+                                    <Run Text="{Binding Count, StringFormat=' ({0})', Mode=OneWay}" />
                                 </TextBlock>
                             </DataTemplate>
                         </ListBox.ItemTemplate>

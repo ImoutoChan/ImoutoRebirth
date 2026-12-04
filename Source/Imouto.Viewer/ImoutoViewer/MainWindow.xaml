@@ -318,8 +318,10 @@
                                  Theme="Inverse">
                 <metroControl:Flyout.Tag>
                     <DataTemplate>
-                        <StackPanel HorizontalAlignment="Center">
-                            <ItemsControl ItemsSource="{Binding Path=CurrentList}">
+                        <Grid>
+                            <ItemsControl x:Name="EditPrograms"
+                                          ItemsSource="{Binding Path=CurrentList}"
+                                          HorizontalAlignment="Center">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <StackPanel Orientation="Horizontal" />
@@ -344,8 +346,13 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <TextBlock>SFGGFGF</TextBlock>
-                        </StackPanel>
+                            <TextBlock Text="No supported image editors found."
+                                       Margin="12,0"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding HasItems, ElementName=EditPrograms, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=false}" />
+                        </Grid>
                     </DataTemplate>
                 </metroControl:Flyout.Tag>
             </metroControl:Flyout>
@@ -579,14 +586,13 @@
                                     <ItemsControl ItemsSource="{Binding TagsCollection}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Grid>
+                                                <Grid Margin="5,0,0,2">
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="*" />
                                                         <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
 
                                                     <TextBlock Grid.Column="0"
-                                                               Margin="5,0,0,2"
                                                                TextWrapping="Wrap"
                                                                ToolTip="{Binding Title}"
                                                                VerticalAlignment="Center" >
@@ -601,23 +607,27 @@
                                                     </TextBlock>
 
                                                     <Button Grid.Column="1"
-                                                            Width="20"
-                                                            Height="20"
-                                                            Margin="0, 0, 0, 0"
+                                                            Width="16"
+                                                            Height="16"
+                                                            Margin="4,0,0,0"
+                                                            Padding="0"
                                                             Style="{DynamicResource MahApps.Styles.Button.Circle}"
                                                             HorizontalAlignment="Left"
+                                                            VerticalAlignment="Center"
+                                                            HorizontalContentAlignment="Center"
+                                                            VerticalContentAlignment="Center"
+                                                            ToolTip="Remove tag from image"
+                                                            AutomationProperties.Name="Remove tag from image"
                                                             Command="{Binding UnbindCommand}"
                                                             Visibility="{Binding IsEditable, Mode=OneWay, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=true, FallbackValue=Collapsed}">
-                                                        <Rectangle Width="8"
-                                                                   Height="8"
-                                                                   Fill="{Binding Path=Foreground, 
-                                                                       RelativeSource={RelativeSource FindAncestor, 
-                                                                           AncestorType={x:Type Button}}}">
-                                                            <Rectangle.OpacityMask>
-                                                                <VisualBrush Stretch="Fill"
-                                                                             Visual="{DynamicResource appbar_close}" />
-                                                            </Rectangle.OpacityMask>
-                                                        </Rectangle>
+                                                        <Path Width="8"
+                                                              Height="8"
+                                                              Data="M 0,0 L 6,6 M 6,0 L 0,6"
+                                                              Stretch="Uniform"
+                                                              Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                                                              StrokeThickness="1.5"
+                                                              StrokeStartLineCap="Round"
+                                                              StrokeEndLineCap="Round" />
                                                     </Button>
                                                 </Grid>
                                             </DataTemplate>

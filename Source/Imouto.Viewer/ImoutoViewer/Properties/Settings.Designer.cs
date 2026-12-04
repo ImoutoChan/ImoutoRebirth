@@ -124,13 +124,25 @@ namespace ImoutoViewer.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        [global::System.Configuration.DefaultSettingValueAttribute("3")]
+        [global::System.Configuration.DefaultSettingValueAttribute("3000")]
         public int SlideshowDelay {
             get {
                 return ((int)(this["SlideshowDelay"]));
             }
             set {
                 this["SlideshowDelay"] = value;
+            }
+        }
+
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("False")]
+        public bool IsSlideshowDelayMigrated {
+            get {
+                return ((bool)(this["IsSlideshowDelayMigrated"]));
+            }
+            set {
+                this["IsSlideshowDelayMigrated"] = value;
             }
         }
         

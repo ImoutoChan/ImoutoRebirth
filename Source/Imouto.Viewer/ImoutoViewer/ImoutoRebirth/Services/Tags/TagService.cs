@@ -13,16 +13,19 @@ internal class TagService : ITagService
         _tagsClient = tagsClient;
     }
 
-    public async Task<IReadOnlyCollection<TagType>> GеtTypes()
+    public async Task<IReadOnlyCollection<TagType>> GetTypes()
     {
-        
         var types = await _tagsClient.GetTagTypesAsync();
         return types.MapToModel();
     }
 
     public Task CreateTag(Guid typeId, string name, bool hasValue, IReadOnlyCollection<string> synonyms)
     {
-        return _tagsClient.CreateTagAsync(new CreateTagCommand(hasValue, name, TagOptions.None, synonyms.ToList(),
+        return _tagsClient.CreateTagAsync(new CreateTagCommand(
+            hasValue,
+            name,
+            TagOptions.None,
+            synonyms.ToList(),
             typeId));
     }
 

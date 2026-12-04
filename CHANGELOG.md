@@ -1,10 +1,17 @@
 # Unreleased
 
-* Fix various bugs and improve performance
-* Open some damaged JPEG files in Viewer and Navigator using a fallback decoder.
+**If you use Danbooru, enter your numeric user ID in Tori under Accounts → Danbooru when upgrading.** Some API requests can fail with HTTP 403 without it.
+
+### Highlights
+
+* **Tag aliases.** Link related tags in Navigator and find images by either tag.
+* **Faster browsing.** Navigator starts faster, fullscreen previews switch more smoothly, and Viewer opens images sooner.
+* **BPM tags for videos.** Lamia detects tempos in video audio so you can search your collection by BPM.
+
+![Tag aliases in Navigator](https://raw.githubusercontent.com/ImoutoChan/ImoutoRebirth/master/Docs/Screens/Tag%20Aliases%20in%20Navigator.png)
 
 ### Navigator
-* **new!** Tag aliases: mark tags as aliases of each other in the merge flyout (press M), searching by any of them finds files tagged with any other. Middle click a found tag to pick the anchor tag and see its aliases, middle click other tags to add them, then Save
+* **new!** Searching for a tag also finds files tagged with its directly linked aliases. Press **M** to open **Merge tags**, middle-click a search result to select the anchor tag, then middle-click other tags to add them as aliases and select **Save**.
 * Add draggable behavior to the fullscreen preview
 * Click a tag source name in the current file tags panel to copy its tags as text. The menu offers "Copy tags as text" (grouped by tag type, one type per line) and "Copy general tags as text" (general tags only, shown only when the source has any)
 * Generate the VLC plugin cache when publishing releases to avoid loading every video plugin during cold startup
@@ -13,31 +20,36 @@
 * Fix freezes when switching videos quickly, keep the playback controls at the bottom while loading, and restore dragging the seek slider
 * Improve GIF playback in the gallery by animating visible previews and pausing playback during scrolling.
 * Make fullscreen image switching more responsive by decoding previews, including WebP, in the background and preventing stale previews or notes from replacing the current selection.
+* Integrity Reports now indicates when reports are loading, when the list is empty, and when loading fails. Use **Refresh** to retry.
 
 ### Viewer
+* Open some damaged JPEG files in both Viewer and Navigator using a fallback decoder.
 * Click a tag source name in the tags panel to copy its tags as text. The menu offers "Copy tags as text" (grouped by tag type, one type per line) and "Copy general tags as text" (general tags only, shown only when the source has any)
 * Add alphanumeric sorting for file enumeration
 * Show the tags panel automatically when an image has displayable tags. Press T to force it open or closed. The choice persists across restarts. Select Automatic in Settings to restore automatic visibility.
 * Carry forward Viewer settings when upgrading from previous versions, including from an earlier installation path.
+* Fix opening **Add tag** and creating new tags. Manual tags have a visible, centered remove button.
+* Show a message in **Edit With** when no supported image editors are found.
+* Set the default slideshow delay to three seconds.
 
 ### Lamia
-* **new!** Detect BPM of the music in videos (`bpm` meta tag). Audio is analyzed in 30 second windows, so a video with several songs gets a `bpm` tag for each tempo. Run "update file metadata" in Room to fill it for existing files
+* **new!** Analyze up to the first 30 minutes of video audio in 30-second windows. Lamia can save multiple detected tempos as `bpm` tags. Run **Update file metadata** in Room to populate BPM tags for existing files.
 * Audio tags now come from the default audio track when a video has several
 
 ### Lilin
-* **new!** Tag aliases: a new TagAliases table stores symmetric tag-to-tag pairs; file search expands every searched tag to itself plus its aliases (works for include, exclude and value filters), new endpoints GET /tags/{tagId}/aliases and POST /tags/aliases
+* **new!** Include directly linked aliases in file searches with include, exclude, and value filters. The API exposes `GET /tags/{tagId}/aliases` and `POST /tags/aliases` to read and update these links.
 
 ### Arachne
-* **Important** Please enter your danbooru id on update. Danbooru now requires your numeric user id in the api user agent (`user #<id>`), without it some requests fail with 403
-* Danbooru requests are now paced at 1 per second (Delay 1000 ms in the generated config), danbooru rate limits longer sessions with 429 otherwise
+* Tori sets the default delay for Danbooru requests to 1,000 ms to help avoid HTTP 429 responses.
 
 ### ImoutoExtensions
 * Version 6.0.2 restores highlighting of saved and related images in Chrome and Firefox on Danbooru and other supported sites whose content security policy blocks page requests to localhost.
 
 ### Infrastructure
 * During installation and updates, the installer now makes up to 10 attempts to start a service if Windows reports a startup timeout. If the service is still starting, the installer waits up to two minutes for it to finish.
+* Tori requires a dedicated installation directory and restricts access to service files and configuration.
 * Updated all dependencies
-* Migrate to NET11, enable async runtime
+* Migrate to .NET 11 and enable runtime async support.
 * Make the installer derive the required .NET Desktop and ASP.NET Core runtime versions from the runtime it is running on.
 * Replace AutoMapper with explicit mappings in Navigator and Viewer.
 

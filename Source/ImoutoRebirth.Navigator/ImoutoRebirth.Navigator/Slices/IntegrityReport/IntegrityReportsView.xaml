@@ -81,13 +81,14 @@
         </Grid.RowDefinitions>
 
         <!-- Header with New Report button -->
-        <DockPanel Grid.Row="0" Margin="0,0,10,10">
+        <DockPanel Grid.Row="0"
+                   Margin="0,0,10,10"
+                   LastChildFill="False">
 
             <Button Content="New Report"
                     Command="{Binding ShowCreateReportCommand}"
                     DockPanel.Dock="Right"
                     Visibility="{Binding IsCreatingReport, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=false}" />
-
             <Button Content="Refresh"
                     Command="{Binding LoadReportsCommand}"
                     DockPanel.Dock="Right"
@@ -95,10 +96,6 @@
                     HorizontalAlignment="Right"
                     Visibility="{Binding IsCreatingReport, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=false}" />
 
-            <TextBlock Text="Integrity Reports"
-                       FontSize="17"
-                       FontWeight="Bold"
-                       VerticalAlignment="Center" />
         </DockPanel>
 
         <!-- Create Report Panel -->
@@ -230,6 +227,12 @@
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
+
+            <TextBlock Text="{Binding ReportListStatus}"
+                       Margin="0,10,10,0"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Top"
+                       Visibility="{Binding ReportListStatus, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=!null}" />
 
             <!-- Load More Button -->
             <Button Grid.Row="1"

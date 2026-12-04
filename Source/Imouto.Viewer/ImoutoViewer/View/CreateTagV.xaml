@@ -25,6 +25,7 @@
                           VerticalScrollBarVisibility="Auto">
                 <StackPanel Orientation="Vertical">
                     <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
+                             AutomationProperties.Name="Title"
                              metroControls:TextBoxHelper.Watermark="Title"
                              metroControls:TextBoxHelper.UseFloatingWatermark="True"
                              Margin="0,0,0,5"
@@ -33,14 +34,12 @@
 
                     <ComboBox ItemsSource="{Binding TagTypes}"
                               SelectedItem="{Binding SelectedType}"
-                              Margin="0, 0, 0, 5"
-                              Style="{DynamicResource VirtualisedMetroComboBox}"
+                              Margin="0,0,0,5"
+                              AutomationProperties.Name="Tag type"
                               metroControls:TextBoxHelper.Watermark="Tag type"
+                              metroControls:TextBoxHelper.UseFloatingWatermark="True"
                               DisplayMemberPath="Title"
-                              IsEditable="True"
-                              MaxDropDownHeight="125"
-                              PreviewKeyDown="KeyDownEventHandler"
-                              PreviewKeyUp="KeyUpEventHandler" />
+                              MaxDropDownHeight="125" />
 
                     <TextBox Text="{Binding Synonyms, UpdateSourceTrigger=PropertyChanged}"
                              metroControls:TextBoxHelper.Watermark="Synonyms (separator ':.:')"

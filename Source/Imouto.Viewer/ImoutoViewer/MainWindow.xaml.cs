@@ -255,5 +255,7 @@ partial class MainWindow
     {
         OpenFlyout(CreateTagFlyout);
     }
+
+    public void CloseCreateTagFlyout() => CreateTagFlyout.IsOpen = false;
     #endregion Methods
 }

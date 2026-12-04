@@ -99,7 +99,7 @@ internal class FileTagService : IFileTagService
         if (rateTagFound)
             return rateTag!;
 
-        var types = await _tagService.GеtTypes();
+        var types = await _tagService.GetTypes();
         var localType = types.First(x => x.Title == typeName);
         await _tagService.CreateTag(localType.Id, name, hasValue, Array.Empty<string>());
 

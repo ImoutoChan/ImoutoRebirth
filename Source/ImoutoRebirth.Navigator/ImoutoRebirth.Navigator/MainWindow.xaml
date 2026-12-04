@@ -123,7 +123,8 @@
                                  DataContext="{Binding Path=IntegrityReports}">
                 <b:Interaction.Triggers>
                     <b:EventTrigger EventName="IsOpenChanged">
-                        <b:InvokeCommandAction Command="{Binding FlyoutOpenChangedCommand}" />
+                        <b:InvokeCommandAction Command="{Binding FlyoutOpenChangedCommand}"
+                                               CommandParameter="{Binding ElementName=IntegrityReportsFlyout, Path=IsOpen}" />
                     </b:EventTrigger>
                 </b:Interaction.Triggers>
 

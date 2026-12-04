@@ -134,20 +134,19 @@ internal class TagsVM : VMBase
         }
     }
 
-    public async void CreateTagAsync(CreateTagVM createTagVM)
+    public async Task CreateTagAsync(CreateTagVM createTagVM)
     {
         try
         {
             await CreateTagTask(createTagVM);
 
+            _parent.View.CloseCreateTagFlyout();
             _parent.View.ShowMessageDialog("Tag creating", "Tag successfully created");
         }
         catch (Exception ex)
         {
             _parent.View.ShowMessageDialog("Tag creating", "Error while creating: " + ex.Message);
         }
-
-        _parent.View.CloseAllFlyouts();
     }
 
     public async void UnbindTagAsync(BindedTagVM bindedTagVM)

@@ -2,37 +2,40 @@
 using System.Windows.Input;
 using ImoutoRebirth.Common.WPF;
 using ImoutoRebirth.Common.WPF.Commands;
+using ImoutoViewer.ImoutoRebirth.Services;
+using ImoutoViewer.ImoutoRebirth.Services.Tags;
 using ImoutoViewer.ImoutoRebirth.Services.Tags.Model;
 
 namespace ImoutoViewer.ViewModel;
 
 internal class CreateTagVM : VMBase
 {
-    private static readonly SemaphoreSlim ReloadTagTypesAsyncSemaphore = new(1, 1);
-
-    private MainWindowVM _parent;
-    private bool _tagTypesLoaded;
+    private readonly MainWindowVM _parent;
+    private bool _isLoadingTagTypes;
+    private bool _isSaving;
     private TagType? _selectedType;
-    private ObservableCollection<TagType> _tagTypes = new();
     private string? _title;
     private string? _synonyms;
     private bool _hasValue;
     private ICommand? _saveCommand;
     private ICommand? _resetCommand;
 
-    public CreateTagVM(MainWindowVM _parentVM)
+    public CreateTagVM(MainWindowVM parent)
     {
-        _parent = _parentVM;
+        _parent = parent;
     }
-
 
     public TagType? SelectedType
     {
         get => _selectedType;
-        set => OnPropertyChanged(ref _selectedType, value, () => SelectedType);
+        set
+        {
+            OnPropertyChanged(ref _selectedType, value, () => SelectedType);
+            CommandManager.InvalidateRequerySuggested();
+        }
     }
 
-    public ObservableCollection<TagType> TagTypes => _tagTypes;
+    public ObservableCollection<TagType> TagTypes { get; } = new();
 
     public string? Title
     {
@@ -40,6 +43,7 @@ internal class CreateTagVM : VMBase
         set
         {
             OnPropertyChanged(ref _title, value, () => Title);
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -66,73 +70,64 @@ internal class CreateTagVM : VMBase
 
     public ICommand SaveCommand => _saveCommand ??= new RelayCommand(Save, CanSave);
 
-    private bool CanSave(object? obj) => SelectedType != null && !string.IsNullOrWhiteSpace(Title);
+    private bool CanSave(object? obj) => !_isSaving && SelectedType != null && !string.IsNullOrWhiteSpace(Title);
 
-    private void Save(object? obj) => _parent.Tags.CreateTagAsync(this);
+    private async void Save(object? obj)
+    {
+        if (!CanSave(obj))
+            return;
+
+        _isSaving = true;
+        CommandManager.InvalidateRequerySuggested();
+        try
+        {
+            await _parent.Tags.CreateTagAsync(this);
+        }
+        finally
+        {
+            _isSaving = false;
+            CommandManager.InvalidateRequerySuggested();
+        }
+    }
 
     public ICommand ResetCommand => _resetCommand ??= new RelayCommand(Reset);
 
-    private void Reset(object? obj)
+    private async void Reset(object? obj)
     {
-        if (obj is bool && !(bool)obj)
+        if (obj is false || _isSaving)
             return;
 
-        _tagTypesLoaded = false;
-        ReloadTagTypesAsync();
         SelectedType = null;
         Synonyms = "";
         HasValue = false;
         Title = "";
+
+        await ReloadTagTypesAsync();
     }
 
-
-    private async void ReloadTagTypesAsync()
+    private async Task ReloadTagTypesAsync()
     {
-        await ReloadTagTypesAsyncSemaphore.WaitAsync();
+        if (_isLoadingTagTypes)
+            return;
 
+        _isLoadingTagTypes = true;
+        TagTypes.Clear();
         try
         {
-            if (_tagTypesLoaded)
-            {
-                return;
-            }
-
-            var tagTypes = await ReloadTagTypesTask();
-
-            TagTypes.Clear();
+            var tagService = ServiceLocator.GetRequiredService<ITagService>();
+            var tagTypes = await tagService.GetTypes();
             foreach (var tagType in tagTypes)
             {
                 TagTypes.Add(tagType);
             }
-
-            _tagTypesLoaded = true;
         }
         catch (Exception e)
         {
-            TagTypesLoadFail(e);
+            _parent.View.ShowMessageDialog("Create tag", "Unable to load tag types: " + e.Message);
         }
         finally
         {
-            ReloadTagTypesAsyncSemaphore.Release();
+            _isLoadingTagTypes = false;
         }
-    }
-
-    private void TagTypesLoadFail(Exception _)
-    {
-        _parent.View.ShowMessageDialog("Tag creating", "Unable to load TagTypes. Creating process terminated");
-        _parent.View.CloseAllFlyouts();
-    }
-
-    private Task<List<TagType>> ReloadTagTypesTask()
-    {
-        // TODO load tag types
-        //return Task.Run(() =>
-        //{
-        //    return ImoutoService.Use(imoutoService =>
-        //    {
-        //        return imoutoService.GetTagTypes();
-        //    });
-        //});
-        return Task.FromResult(Array.Empty<TagType>().ToList());
     }
 }

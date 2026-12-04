@@ -20,7 +20,7 @@ internal partial class IntegrityReportsVM : ObservableObject
     private readonly DispatcherTimer _refreshTimer;
 
     private int _currentSkip;
-    private bool _hasMoreItems = true;
+    private bool _hasMoreItems;
     private bool _isInitialized;
 
     [ObservableProperty]
@@ -30,7 +30,12 @@ internal partial class IntegrityReportsVM : ObservableObject
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(CreateReportCommand))]
+    [NotifyPropertyChangedFor(nameof(ReportListStatus))]
     public partial bool IsLoading { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ReportListStatus))]
+    public partial bool HasReportsLoadError { get; set; }
 
     [ObservableProperty]
     public partial bool IsCreatingReport { get; set; }
@@ -39,7 +44,7 @@ internal partial class IntegrityReportsVM : ObservableObject
     public partial string? SaveReportPath { get; set; }
 
     [ObservableProperty]
-    public partial bool HasMoreItems { get; set; } = true;
+    public partial bool HasMoreItems { get; set; }
 
     [ObservableProperty]
     public partial bool IsFlyoutOpen { get; set; }
@@ -48,6 +53,7 @@ internal partial class IntegrityReportsVM : ObservableObject
     {
         _reportService = ServiceLocator.GetService<IIntegrityReportService>();
         _collectionService = ServiceLocator.GetService<ICollectionService>();
+        Reports.CollectionChanged += (_, _) => OnPropertyChanged(nameof(ReportListStatus));
 
         _refreshTimer = new DispatcherTimer
         {
@@ -60,29 +66,46 @@ internal partial class IntegrityReportsVM : ObservableObject
 
     public ObservableCollection<SelectableCollectionVM> AvailableCollections { get; } = new();
 
-    [RelayCommand]
-    private async Task FlyoutOpenChangedAsync()
+    public string? ReportListStatus
     {
-        IsFlyoutOpen = !IsFlyoutOpen;
-
-        if (IsFlyoutOpen)
+        get
         {
-            if (!_isInitialized)
-            {
-                await LoadCollectionsAsync();
-                await LoadReportsAsync();
-                _isInitialized = true;
-            }
-            else
-            {
-                await RefreshReportsAsync();
-            }
-            _refreshTimer.Start();
+            if (Reports.Count > 0)
+                return null;
+
+            if (IsLoading)
+                return "Loading reports…";
+
+            if (HasReportsLoadError)
+                return "Couldn't load reports. Select Refresh to try again.";
+
+            return "No integrity reports yet. Select New Report to create one.";
+        }
+    }
+
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private async Task FlyoutOpenChangedAsync(bool isOpen)
+    {
+        IsFlyoutOpen = isOpen;
+
+        if (!isOpen)
+        {
+            _refreshTimer.Stop();
+            return;
+        }
+
+        if (!_isInitialized)
+        {
+            _isInitialized = true;
+            await Task.WhenAll(LoadReportsAsync(), LoadCollectionsAsync());
         }
         else
         {
-            _refreshTimer.Stop();
+            await RefreshReportsAsync();
         }
+
+        if (IsFlyoutOpen)
+            _refreshTimer.Start();
     }
 
     // public async Task InitializeAsync()
@@ -135,6 +158,7 @@ internal partial class IntegrityReportsVM : ObservableObject
         }
         catch (Exception ex)
         {
+            HasReportsLoadError = true;
             Log.Error(ex, "Failed to load integrity reports");
             App.MainWindowVM?.SetStatusError("Failed to load reports", ex.Message);
         }
@@ -154,6 +178,7 @@ internal partial class IntegrityReportsVM : ObservableObject
         _currentSkip = reports.Count;
         _hasMoreItems = reports.Count >= PageSize;
         HasMoreItems = _hasMoreItems;
+        HasReportsLoadError = false;
     }
 
     [RelayCommand]
@@ -192,9 +217,15 @@ internal partial class IntegrityReportsVM : ObservableObject
         if (IsLoading)
             return;
 
+        if (Reports.Count == 0)
+        {
+            await LoadReportsAsync();
+            return;
+        }
+
         try
         {
-            var reports = await _reportService.GetReportsAsync(Reports.Count > 0 ? Reports.Count : PageSize, 0);
+            var reports = await _reportService.GetReportsAsync(Reports.Count, 0);
 
             foreach (var report in reports)
             {

@@ -14,27 +14,44 @@ internal static class SettingsUpgradeService
         try
         {
             var settings = Settings.Default;
-            if (!settings.IsUpgradeRequired)
-                return;
-
-            var config = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal);
-            var currentFile = new FileInfo(config.FilePath);
-
-            if (!currentFile.Exists)
+            var settingsChanged = settings.IsUpgradeRequired;
+            if (settingsChanged)
             {
-                settings.Upgrade();
+                var config = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.PerUserRoamingAndLocal);
+                var currentFile = new FileInfo(config.FilePath);
 
-                if (!File.Exists(currentFile.FullName))
-                    UpgradeFromPreviousProfile(settings, currentFile);
+                if (!currentFile.Exists)
+                {
+                    settings.Upgrade();
+
+                    if (!File.Exists(currentFile.FullName))
+                        UpgradeFromPreviousProfile(settings, currentFile);
+                }
+
+                settings.IsUpgradeRequired = false;
             }
 
-            settings.IsUpgradeRequired = false;
-            settings.Save();
+            if (!settings.IsSlideshowDelayMigrated)
+            {
+                MigrateSlideshowDelay(settings);
+                settingsChanged = true;
+            }
+
+            if (settingsChanged)
+                settings.Save();
         }
         catch (Exception ex)
         {
             Trace.TraceError("Failed to upgrade viewer settings: {0}", ex);
         }
+    }
+
+    private static void MigrateSlideshowDelay(Settings settings)
+    {
+        if (settings.SlideshowDelay == 3)
+            settings.SlideshowDelay = 3000;
+
+        settings.IsSlideshowDelayMigrated = true;
     }
 
     private static void UpgradeFromPreviousProfile(Settings settings, FileInfo currentFile)
