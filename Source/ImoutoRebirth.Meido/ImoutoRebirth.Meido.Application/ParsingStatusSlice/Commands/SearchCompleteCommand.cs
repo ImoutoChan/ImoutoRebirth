@@ -4,7 +4,6 @@ using ImoutoRebirth.Common.Domain;
 using ImoutoRebirth.Meido.Application.Infrastructure;
 using ImoutoRebirth.Meido.Domain;
 using ImoutoRebirth.Meido.Domain.ParsingStatusAggregate;
-using Microsoft.Extensions.Logging;
 using NodaTime;
 
 namespace ImoutoRebirth.Meido.Application.ParsingStatusSlice.Commands;
@@ -21,116 +20,69 @@ internal class SaveCompletedSearchCommandHandler : ICommandHandler<SaveCompleted
 {
     private readonly IClock _clock;
     private readonly IEventStorage _eventStorage;
-    private readonly ILogger _logger;
     private readonly IParsingStatusRepository _parsingStatusRepository;
 
     public SaveCompletedSearchCommandHandler(
         IParsingStatusRepository parsingStatusRepository,
         IEventStorage eventStorage,
-        IClock clock,
-        ILogger<SaveCompletedSearchCommandHandler> logger)
+        IClock clock)
     {
         _parsingStatusRepository = parsingStatusRepository;
         _eventStorage = eventStorage;
         _clock = clock;
-        _logger = logger;
     }
 
     public async Task Handle(SaveCompletedSearchCommand request, CancellationToken ct)
     {
         var (source, fileId, searchStatus, errorText, fileIdFromSource) = request;
 
-        await SaveSearchResult(source, fileId, searchStatus, fileIdFromSource, errorText);
-
-        if (source == MetadataSource.Danbooru && searchStatus == SearchStatus.NotFound)
-            await CreateGelbooruParsingStatus(fileId);
-        
-        if (source == MetadataSource.Gelbooru && searchStatus == SearchStatus.NotFound)
-            await CreateRule34ParsingStatus(fileId);
-
-        if (source == MetadataSource.ExHentai && searchStatus == SearchStatus.NotFound)
-            await CreateSchaleParsingStatus(fileId);
-    }
-
-    private async Task SaveSearchResult(
-        MetadataSource source,
-        Guid fileId,
-        SearchStatus resultStatus,
-        string? fileIdFromSource,
-        string? errorText)
-    {
-        var now = _clock.GetCurrentInstant();
         var parsingStatus = await _parsingStatusRepository
             .Get(fileId, source)
             .GetAggregateOrThrow($"{fileId}, {source}");
 
-        var result = parsingStatus.SetSearchResult(resultStatus, fileIdFromSource, errorText, now);
-        _eventStorage.AddRange(result.EventsCollection);
-    }
-
-    private async Task CreateGelbooruParsingStatus(Guid fileId)
-    {
         var now = _clock.GetCurrentInstant();
-
-        // we always have danbooru status for this file since it's a requirement for gelbooru
-        var danbooruStatus = await _parsingStatusRepository.Get(fileId, MetadataSource.Danbooru);
-        var check = await _parsingStatusRepository.Get(fileId, MetadataSource.Gelbooru);
-        if (check != null || danbooruStatus == null)
+        if (searchStatus != SearchStatus.NotFound || parsingStatus.Status != Status.SearchNotFound)
         {
-            _logger.LogWarning(
-                "Can't create a parsing status with duplicate key {FileId}, {Source}",
-                fileId,
-                MetadataSource.Gelbooru);
-            return;
+            var result = parsingStatus.SetSearchResult(searchStatus, fileIdFromSource, errorText, now);
+            _eventStorage.AddRange(result.EventsCollection);
         }
 
-        var result = ParsingStatus.Create(
-            fileId,
-            danbooruStatus.Md5,
-            danbooruStatus.FileName,
-            MetadataSource.Gelbooru,
-            now);
-
-        await _parsingStatusRepository.Add(result.Result);
-        _eventStorage.AddRange(result.EventsCollection);
-    }
-
-    private async Task CreateRule34ParsingStatus(Guid fileId)
-    {
-        var now = _clock.GetCurrentInstant();
-
-        // we always have gelbooru status for this file since it's a requirement for rule34
-        var danbooruStatus = await _parsingStatusRepository.Get(fileId, MetadataSource.Gelbooru);
-        var check = await _parsingStatusRepository.Get(fileId, MetadataSource.Rule34);
-        if (check != null || danbooruStatus == null)
-        {
-            _logger.LogWarning(
-                "Can't create a parsing status with duplicate key {FileId}, {Source}",
-                fileId,
-                MetadataSource.Rule34);
-            return;
-        }
-
-        var result = ParsingStatus.Create(
-            fileId,
-            danbooruStatus.Md5,
-            danbooruStatus.FileName,
-            MetadataSource.Rule34,
-            now);
-
-        await _parsingStatusRepository.Add(result.Result);
-        _eventStorage.AddRange(result.EventsCollection);
-    }
-
-    private async Task CreateSchaleParsingStatus(Guid fileId)
-    {
-        var now = _clock.GetCurrentInstant();
-
-        var status = await _parsingStatusRepository.Get(fileId, MetadataSource.ExHentai);
-        if (status == null)
+        if (searchStatus != SearchStatus.NotFound || parsingStatus.Status != Status.SearchNotFound)
             return;
 
-        var existing = await _parsingStatusRepository.Get(fileId, MetadataSource.Schale);
+        if (source == MetadataSource.Danbooru)
+            await CreateFallbackParsingStatus(parsingStatus, MetadataSource.Gelbooru, now, ct);
+
+        if (source == MetadataSource.Gelbooru)
+            await CreateFallbackParsingStatus(parsingStatus, MetadataSource.Rule34, now, ct);
+
+        if (source == MetadataSource.ExHentai)
+            await CreateSchaleParsingStatus(parsingStatus, now);
+    }
+
+    private async Task CreateFallbackParsingStatus(
+        ParsingStatus sourceStatus,
+        MetadataSource fallbackSource,
+        Instant now,
+        CancellationToken ct)
+    {
+        if (await _parsingStatusRepository.Get(sourceStatus.FileId, fallbackSource) != null)
+            return;
+
+        var result = ParsingStatus.Create(
+            sourceStatus.FileId,
+            sourceStatus.Md5,
+            sourceStatus.FileName,
+            fallbackSource,
+            now);
+
+        if (await _parsingStatusRepository.TryAddFallback(result.Result, ct))
+            _eventStorage.AddRange(result.EventsCollection);
+    }
+
+    private async Task CreateSchaleParsingStatus(ParsingStatus status, Instant now)
+    {
+        var existing = await _parsingStatusRepository.Get(status.FileId, MetadataSource.Schale);
         if (existing != null)
         {
             if (existing.FileName != status.FileName || existing.Md5 != status.Md5)
@@ -139,7 +91,7 @@ internal class SaveCompletedSearchCommandHandler : ICommandHandler<SaveCompleted
         }
 
         var result = ParsingStatus.Create(
-            fileId,
+            status.FileId,
             status.Md5,
             status.FileName,
             MetadataSource.Schale,

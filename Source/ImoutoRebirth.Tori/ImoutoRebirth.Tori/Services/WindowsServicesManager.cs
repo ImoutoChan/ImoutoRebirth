@@ -98,6 +98,8 @@ public class FakeWindowsServicesManager : IWindowsServicesManager
 [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility")]
 public class WindowsServicesManager : IWindowsServicesManager
 {
+    private const string HarpyServiceName = "ImoutoRebirth.Harpy";
+    private const string RoomServiceName = "ImoutoRebirth.Room";
     private const int ErrorServiceRequestTimeout = 1053;
     private const int ErrorServiceAlreadyRunning = 1056;
     private const int MaxStartAttempts = 10;
@@ -120,17 +122,14 @@ public class WindowsServicesManager : IWindowsServicesManager
     {
         var services = await GetWindowsServices();
 
-        var runningServices = services.Where(x => x.Status != ServiceControllerStatus.Stopped).ToList();
-        
-        foreach (var service in runningServices)
+        foreach (var service in services.OrderBy(x => x.ServiceName != HarpyServiceName))
         {
+            if (await WaitForStableStatus(service) == ServiceControllerStatus.Stopped)
+                continue;
+
             _logger.LogInformation("Stopping {ServiceName}", service.ServiceName);
             await Task.Run(() => service.Stop());
-        }
-
-        foreach (var service in runningServices)
-        {
-            await Task.Run(() => service.WaitForStatus(ServiceControllerStatus.Stopped));
+            await Task.Run(() => service.WaitForStatus(ServiceControllerStatus.Stopped, PendingStatusTimeout));
             _logger.LogInformation("Stopped {ServiceName}", service.ServiceName);
         }
     }
@@ -139,7 +138,7 @@ public class WindowsServicesManager : IWindowsServicesManager
     {
         var services = await GetWindowsServices();
         
-        foreach (var service in services)
+        foreach (var service in services.OrderBy(x => x.ServiceName != RoomServiceName))
         {
             await StartService(service);
             _logger.LogInformation("Started {ServiceName}", service.ServiceName);
@@ -254,18 +253,30 @@ public class WindowsServicesManager : IWindowsServicesManager
             throw new Exception($"Service with name {nameConflictService.ServiceName} already exists");
         }
 
-        foreach (var service in newServices)
+        foreach (var service in newServices.OrderBy(x => x.Name != RoomServiceName))
         {
             _logger.LogInformation("Creating {ServiceName} with exe {ServiceExe}", service.Name, service.ExePath);
             var startInfo = new ProcessStartInfo
             {
-                FileName = "sc",
-                Arguments = $"create {service.Name} start= delayed-auto binPath= \"{service.ExePath}\"",
+                FileName = "sc.exe",
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
+
+            startInfo.ArgumentList.Add("create");
+            startInfo.ArgumentList.Add(service.Name);
+            startInfo.ArgumentList.Add("start=");
+            startInfo.ArgumentList.Add("delayed-auto");
+            startInfo.ArgumentList.Add("binPath=");
+            startInfo.ArgumentList.Add($"\"{service.ExePath}\"");
+
+            if (service.Name == HarpyServiceName)
+            {
+                startInfo.ArgumentList.Add("depend=");
+                startInfo.ArgumentList.Add(RoomServiceName);
+            }
 
             using var process = Process.Start(startInfo);
             await process!.WaitForExitAsync();

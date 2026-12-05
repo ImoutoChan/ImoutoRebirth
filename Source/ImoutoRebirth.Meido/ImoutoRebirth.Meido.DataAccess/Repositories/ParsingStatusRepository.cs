@@ -15,6 +15,24 @@ internal class ParsingStatusRepository : IParsingStatusRepository
     public async ValueTask Add(ParsingStatus parsingStatus)
         => await _meidoDbContext.ParsingStatuses.AddAsync(parsingStatus);
 
+    public async Task<bool> TryAddFallback(ParsingStatus parsingStatus, CancellationToken ct)
+    {
+        await _meidoDbContext.SaveChangesAsync(ct);
+
+        var rowsAffected = await _meidoDbContext.Database.ExecuteSqlAsync(
+            $"""
+             INSERT INTO "ParsingStatuses" ("FileId", "Source", "Md5", "FileName", "Status",
+                                            "UpdatedAt", "AddedOn", "ModifiedOn")
+             VALUES ({parsingStatus.FileId}, {(int)parsingStatus.Source}, {parsingStatus.Md5},
+                     {parsingStatus.FileName}, {(int)parsingStatus.Status},
+                     {parsingStatus.UpdatedAt}, {parsingStatus.UpdatedAt}, {parsingStatus.UpdatedAt})
+             ON CONFLICT ("FileId", "Source") DO NOTHING
+             """,
+            ct);
+
+        return rowsAffected == 1;
+    }
+
     public ValueTask<ParsingStatus?> Get(Guid fileId, MetadataSource source)
         => _meidoDbContext.ParsingStatuses.FindAsync(fileId, source);
 

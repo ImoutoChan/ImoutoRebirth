@@ -27,7 +27,7 @@ internal class MarkNotesUpdatedCommandHandler : ICommandHandler<MarkNotesUpdated
     {
         var (source, postIds, lastNoteUpdateDate) = request;
         
-        var currentSourceState = await _sourceActualizingStateRepository.Get(source);
+        var currentSourceState = await _sourceActualizingStateRepository.GetForUpdate(source, ct);
 
         var result = currentSourceState.MarkNotesUpdated(lastNoteUpdateDate, postIds);
         

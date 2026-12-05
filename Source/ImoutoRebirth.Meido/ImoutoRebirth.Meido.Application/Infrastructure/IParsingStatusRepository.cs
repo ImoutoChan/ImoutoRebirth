@@ -8,6 +8,8 @@ public interface IParsingStatusRepository
 {
     ValueTask Add(ParsingStatus parsingStatus);
 
+    Task<bool> TryAddFallback(ParsingStatus parsingStatus, CancellationToken ct);
+
     ValueTask<ParsingStatus?> Get(Guid fileId, MetadataSource source);
 
     Task<IReadOnlyCollection<ParsingStatus>> GetBySourcePostIds(

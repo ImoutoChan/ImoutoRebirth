@@ -13,6 +13,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ISearchMetadataCommandHandler, SearchMetadataCommandHandler>();
         services.AddTransient<IMeidoReporter, MeidoReporter>();
 
+        services.AddTransient<LoadTagHistoryCommandHandler>();
         services.AddSingleton<SearchEngineAvailability>();
         services.AddSingleton<TagsSearchEngineHistoryAccessor>();
         services.AddSingleton<NotesSearchEngineHistoryAccessor>();

@@ -14,6 +14,8 @@ internal class SourceActualizingStateRepository : ISourceActualizingStateReposit
     public async Task<IReadOnlyCollection<SourceActualizingState>> GetAll()
         => await _meidoDbContext.SourceActualizingStates.ToListAsync();
 
-    public async Task<SourceActualizingState> Get(MetadataSource forSource)
-        => await _meidoDbContext.SourceActualizingStates.Where(x => x.Source == forSource).FirstAsync();
+    public Task<SourceActualizingState> GetForUpdate(MetadataSource forSource, CancellationToken ct)
+        => _meidoDbContext.SourceActualizingStates
+            .FromSql($"SELECT * FROM \"SourceActualizingStates\" WHERE \"Source\" = {(int)forSource} FOR UPDATE")
+            .SingleAsync(ct);
 }

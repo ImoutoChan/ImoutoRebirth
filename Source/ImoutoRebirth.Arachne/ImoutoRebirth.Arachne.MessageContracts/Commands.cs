@@ -40,3 +40,5 @@ public record ExHentaiSearchMetadataCommand(string Md5, Guid FileId, string File
 public record LoadNoteHistoryCommand(SearchEngineType SearchEngineType, DateTimeOffset LastProcessedNoteUpdateAt);
 
 public record LoadTagHistoryCommand(SearchEngineType SearchEngineType, int LastProcessedTagHistoryId);
+
+public record LoadDanbooruTagHistoryCommand(int LastProcessedTagHistoryId);

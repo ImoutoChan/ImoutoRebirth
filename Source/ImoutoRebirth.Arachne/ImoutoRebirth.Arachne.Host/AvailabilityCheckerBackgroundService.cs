@@ -21,6 +21,7 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
     private readonly Dictionary<SearchEngineType, HostReceiveEndpointHandle> _endpointHandles = new();
 
     private HostReceiveEndpointHandle? _tagHistoryEndpointHandler;
+    private HostReceiveEndpointHandle? _danbooruTagHistoryEndpointHandler;
     private HostReceiveEndpointHandle? _notesHistoryEndpointHandler;
 
     public AvailabilityCheckerBackgroundService(
@@ -75,14 +76,20 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
             }
         }
         
-        if (_availability.IsAvailable(SearchEngineType.Danbooru) || _availability.IsAvailable(SearchEngineType.Yandere))
-        {
-            StartHistoryEndpoint();
-        }
-        else
-        {
-            await StopHistoryEndpoint(ct);
-        }
+        var danbooruAvailable = _availability.IsAvailable(SearchEngineType.Danbooru);
+        var historyAvailable = danbooruAvailable || _availability.IsAvailable(SearchEngineType.Yandere);
+        _tagHistoryEndpointHandler = await SetHistoryEndpoint<LoadTagHistoryCommandConsumer>(
+            _tagHistoryEndpointHandler,
+            historyAvailable,
+            ct);
+        _danbooruTagHistoryEndpointHandler = await SetHistoryEndpoint<LoadDanbooruTagHistoryCommandConsumer>(
+            _danbooruTagHistoryEndpointHandler,
+            danbooruAvailable,
+            ct);
+        _notesHistoryEndpointHandler = await SetHistoryEndpoint<LoadNoteHistoryCommandConsumer>(
+            _notesHistoryEndpointHandler,
+            historyAvailable,
+            ct);
     }
 
     private void StartEndpoint(SearchEngineType booruType)
@@ -139,77 +146,23 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
         }
     }
 
-    private void StartHistoryEndpoint()
+    private async Task<HostReceiveEndpointHandle?> SetHistoryEndpoint<TConsumer>(
+        HostReceiveEndpointHandle? handle,
+        bool isAvailable,
+        CancellationToken ct)
+        where TConsumer : class, IConsumer
     {
-        if (_tagHistoryEndpointHandler is not null)
-        {
-            var isStarted = _tagHistoryEndpointHandler.ReceiveEndpoint is ReceiveEndpoint
-            {
-                CurrentState: ReceiveEndpoint.State.Ready
-            };
-                    
-            if (!isStarted)
-            {
-                _logger.LogInformation("Tag history endpoint is starting");
-                _tagHistoryEndpointHandler.ReceiveEndpoint.Start();
-            }
-        }
-        else
-        {
-            _logger.LogInformation("Tag history endpoint is creating");
-            var handle = _busControl.ConnectNewConsumer<LoadTagHistoryCommandConsumer>(_serviceProvider);
-            _tagHistoryEndpointHandler = handle;
-        }
-        
-        if (_notesHistoryEndpointHandler is not null)
-        {
-            var isStarted = _notesHistoryEndpointHandler.ReceiveEndpoint is ReceiveEndpoint
-            {
-                CurrentState: ReceiveEndpoint.State.Ready
-            };
-                    
-            if (!isStarted)
-            {
-                _logger.LogInformation("Notes history endpoint is starting");
-                _notesHistoryEndpointHandler.ReceiveEndpoint.Start();
-            }
-        }
-        else
-        {
-            _logger.LogInformation("Notes history endpoint is creating");
-            var handle = _busControl.ConnectNewConsumer<LoadNoteHistoryCommandConsumer>(_serviceProvider);
-            _notesHistoryEndpointHandler = handle;
-        }
-    }
-    
-    private async Task StopHistoryEndpoint(CancellationToken ct)
-    {
-        if (_tagHistoryEndpointHandler is not null)
-        {
-            var isStarted = _tagHistoryEndpointHandler.ReceiveEndpoint is ReceiveEndpoint
-            {
-                CurrentState: ReceiveEndpoint.State.Ready
-            };
+        if (handle == null)
+            return isAvailable ? _busControl.ConnectNewConsumer<TConsumer>(_serviceProvider) : null;
 
-            if (isStarted)
-            {
-                _logger.LogInformation("Tag history endpoint is stopping");
-                await _tagHistoryEndpointHandler.ReceiveEndpoint.Stop(ct);
-            }
-        }
-        
-        if (_notesHistoryEndpointHandler is not null)
-        {
-            var isStarted = _notesHistoryEndpointHandler.ReceiveEndpoint is ReceiveEndpoint
-            {
-                CurrentState: ReceiveEndpoint.State.Ready
-            };
+        var isStarted = handle.ReceiveEndpoint is ReceiveEndpoint { CurrentState: ReceiveEndpoint.State.Ready };
 
-            if (isStarted)
-            {
-                _logger.LogInformation("Notes history endpoint is stopping");
-                await _notesHistoryEndpointHandler.ReceiveEndpoint.Stop(ct);
-            }
-        }
+        if (isAvailable && !isStarted)
+            handle.ReceiveEndpoint.Start();
+
+        if (!isAvailable && isStarted)
+            await handle.ReceiveEndpoint.Stop(ct);
+
+        return handle;
     }
 }

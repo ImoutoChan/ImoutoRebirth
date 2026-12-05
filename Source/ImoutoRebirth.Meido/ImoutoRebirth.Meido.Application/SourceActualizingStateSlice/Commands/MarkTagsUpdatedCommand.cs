@@ -9,10 +9,12 @@ namespace ImoutoRebirth.Meido.Application.SourceActualizingStateSlice.Commands;
 public record MarkTagsUpdatedCommand(
         MetadataSource Source,
         IReadOnlyCollection<string> PostIds,
-        int LastHistoryId)
-    : ICommand;
+        int LastHistoryId,
+        int? ExpectedHistoryId,
+        bool RetryContinuation = false)
+    : ICommand<bool>;
 
-internal class MarkTagsUpdatedCommandHandler : ICommandHandler<MarkTagsUpdatedCommand>
+internal class MarkTagsUpdatedCommandHandler : ICommandHandler<MarkTagsUpdatedCommand, bool>
 {
     private readonly IEventStorage _eventStorage;
     private readonly ISourceActualizingStateRepository _sourceActualizingStateRepository;
@@ -28,15 +30,23 @@ internal class MarkTagsUpdatedCommandHandler : ICommandHandler<MarkTagsUpdatedCo
         _clock = clock;
     }
 
-    public async Task Handle(MarkTagsUpdatedCommand request, CancellationToken ct)
+    public async Task<bool> Handle(MarkTagsUpdatedCommand request, CancellationToken ct)
     {
-        var (source, postIds, lastHistoryId) = request;
-        var now = _clock.GetCurrentInstant();
+        var (source, postIds, lastHistoryId, expectedHistoryId, retryContinuation) = request;
+        if (source == MetadataSource.Danbooru && expectedHistoryId == null)
+            return false;
 
-        var currentSourceState = await _sourceActualizingStateRepository.Get(source);
+        var state = await _sourceActualizingStateRepository.GetForUpdate(source, ct);
+        var currentHistoryId = state.LastProcessedTagHistoryId;
+        if (lastHistoryId == currentHistoryId)
+            return retryContinuation && expectedHistoryId < lastHistoryId;
 
-        var result = currentSourceState.MarkTagsUpdated(lastHistoryId, postIds, now);
+        if (lastHistoryId < currentHistoryId || expectedHistoryId.HasValue && expectedHistoryId != currentHistoryId)
+            return false;
 
+        var result = state.MarkTagsUpdated(lastHistoryId, postIds, _clock.GetCurrentInstant());
         _eventStorage.AddRange(result.EventsCollection);
+
+        return true;
     }
 }

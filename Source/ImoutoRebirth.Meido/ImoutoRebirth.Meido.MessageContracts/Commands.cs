@@ -14,7 +14,12 @@ public enum SearchStatus
     Error = 2
 }
 
-public record TagsUpdatedCommand(int SourceId, string[] PostIds, int LastHistoryId);
+public record TagsUpdatedCommand(int SourceId, string[] PostIds, int LastHistoryId)
+{
+    public int? ExpectedHistoryId { get; init; }
+
+    public bool HasMore { get; init; }
+}
 
 public record SavedCommand(Guid FileId, int SourceId);
 

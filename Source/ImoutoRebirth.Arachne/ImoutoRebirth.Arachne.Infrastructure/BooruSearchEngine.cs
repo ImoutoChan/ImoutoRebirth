@@ -1,4 +1,6 @@
-﻿using Imouto.BooruParser;
+﻿using System.Net;
+using Flurl.Http;
+using Imouto.BooruParser;
 using Imouto.BooruParser.Extensions;
 using Imouto.BooruParser.Implementations;
 using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
@@ -12,9 +14,14 @@ namespace ImoutoRebirth.Arachne.Infrastructure;
 
 internal class BooruSearchEngine : ISearchEngine
 {
+    private const int DanbooruHistoryPageSize = 1000;
+    private const int DanbooruHistoryPagesPerBatch = 2;
+    private static readonly TimeSpan DanbooruRateLimitFallback = TimeSpan.FromMinutes(1);
+
     private readonly IBooruApiLoader _booruLoader;
     private readonly IBooruPostConverter _postConverter;
     private readonly ILogger<BooruSearchEngine> _logger;
+    private DateTimeOffset _danbooruHistoryRetryAt;
 
     public SearchEngineType SearchEngineType { get; }
 
@@ -46,11 +53,11 @@ internal class BooruSearchEngine : ISearchEngine
         }
     }
 
-    public async Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(int historyId)
+    public async Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(int historyId, CancellationToken ct)
     {
         try
         {
-            var history = await LoadTagHistory(historyId);
+            var (history, hasMore) = await LoadTagHistory(historyId, ct);
 
             var first = history.FirstOrDefault();
             if (first != null)
@@ -70,15 +77,19 @@ internal class BooruSearchEngine : ISearchEngine
                     SearchEngineType,
                     lastHistoryId);
 
-                return new LoadedTagsHistory(changedPostIds, lastHistoryId);
+                return new LoadedTagsHistory(changedPostIds, lastHistoryId) { HasMore = hasMore };
             }
                 
-            _logger.LogWarning("Requested tags history is empty");
+            _logger.LogDebug("No tag history changes for {SearchEngine} after {HistoryId}", SearchEngineType, historyId);
             return new LoadedTagsHistory([], historyId);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Exception occured while loading tags history update");
+            _logger.LogError(e, "Failed to load tag history for {SearchEngine}", SearchEngineType);
             throw;
         }
     }
@@ -103,7 +114,7 @@ internal class BooruSearchEngine : ISearchEngine
                 return new LoadedNotesHistory(postIds, lastDate);
             }
 
-            _logger.LogWarning("Requested notes history is empty");
+            _logger.LogDebug("No note history changes for {SearchEngine}", SearchEngineType);
             return new LoadedNotesHistory([], lastProcessedNoteUpdateAt);
         }
         catch (Exception e)
@@ -116,10 +127,70 @@ internal class BooruSearchEngine : ISearchEngine
     private Task<IReadOnlyCollection<NoteHistoryEntry>> LoadNoteHistory(DateTimeOffset lastProcessedNoteUpdateAt)
         => _booruLoader.GetNoteHistoryToDateTimeAsync(lastProcessedNoteUpdateAt).ToListAsync();
 
-    private Task<IReadOnlyCollection<TagHistoryEntry>> LoadTagHistory(int historyId)
-        => historyId == 0
-            ? _booruLoader.GetTagHistoryFirstPageAsync()
-            : _booruLoader.GetTagHistoryFromIdToPresentAsync(historyId).ToListAsync();
+    private async Task<(IReadOnlyCollection<TagHistoryEntry> History, bool HasMore)> LoadTagHistory(
+        int historyId,
+        CancellationToken ct)
+    {
+        if (SearchEngineType == SearchEngineType.Danbooru)
+            return await LoadDanbooruTagHistory(historyId, ct);
+
+        var history = historyId == 0
+            ? await _booruLoader.GetTagHistoryFirstPageAsync(ct: ct)
+            : await _booruLoader.GetTagHistoryFromIdToPresentAsync(historyId, ct: ct).ToListAsync();
+
+        return (history, false);
+    }
+
+    private async Task<(IReadOnlyCollection<TagHistoryEntry> History, bool HasMore)> LoadDanbooruTagHistory(
+        int historyId,
+        CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+
+        if (DateTimeOffset.UtcNow < _danbooruHistoryRetryAt)
+        {
+            _logger.LogDebug("Danbooru tag history is paused until {RetryAt}", _danbooruHistoryRetryAt);
+            return ([], false);
+        }
+
+        var history = new List<TagHistoryEntry>();
+        try
+        {
+            if (historyId == 0)
+                return (await _booruLoader.GetTagHistoryFirstPageAsync(ct: ct), false);
+
+            for (var pageNumber = 0; pageNumber < DanbooruHistoryPagesPerBatch; pageNumber++)
+            {
+                ct.ThrowIfCancellationRequested();
+
+                var page = await _booruLoader.GetTagHistoryPageAsync(
+                    new SearchToken($"a{historyId}"),
+                    DanbooruHistoryPageSize,
+                    ct);
+                var newEntries = page.Results.Where(x => x.HistoryId > historyId).ToArray();
+                if (newEntries.Length == 0)
+                    return (history, false);
+
+                history.AddRange(newEntries);
+                historyId = newEntries.Max(x => x.HistoryId);
+
+                if (page.NextToken == null)
+                    return (history, false);
+            }
+
+            return (history, true);
+        }
+        catch (FlurlHttpException e) when (e.StatusCode == (int)HttpStatusCode.TooManyRequests)
+        {
+            var retryAfter = e.Call.Response.ResponseMessage.Headers.RetryAfter;
+            var now = DateTimeOffset.UtcNow;
+            var retryAt = retryAfter?.Date ?? now + (retryAfter?.Delta ?? DanbooruRateLimitFallback);
+            _danbooruHistoryRetryAt = retryAt > now ? retryAt : now + DanbooruRateLimitFallback;
+            _logger.LogInformation("Danbooru rate-limited tag history. Pausing until {RetryAt}", _danbooruHistoryRetryAt);
+
+            return (history, false);
+        }
+    }
 
     private async Task<Maybe<Post>> FindPost(string md5)
     {

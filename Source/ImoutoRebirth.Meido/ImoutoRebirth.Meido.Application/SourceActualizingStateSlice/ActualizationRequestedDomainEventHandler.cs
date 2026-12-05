@@ -28,10 +28,17 @@ internal class ActualizationRequestedDomainEventHandler
             "Sending request to update tags and notes history from {MetadataSource}",
             searchEngineType);
 
-        await _distributedCommandBus.SendAsync(new LoadTagHistoryCommand(
-            (SearchEngineType)(int)searchEngineType,
-            domainEvent.Entity.LastProcessedTagHistoryId),
-            ct);
+        var lastTagHistoryId = domainEvent.Entity.LastProcessedTagHistoryId;
+        if ((SearchEngineType)(int)searchEngineType == SearchEngineType.Danbooru)
+        {
+            await _distributedCommandBus.SendAsync(new LoadDanbooruTagHistoryCommand(lastTagHistoryId), ct);
+        }
+        else
+        {
+            await _distributedCommandBus.SendAsync(
+                new LoadTagHistoryCommand((SearchEngineType)(int)searchEngineType, lastTagHistoryId),
+                ct);
+        }
 
         await _distributedCommandBus.SendAsync(new LoadNoteHistoryCommand(
             (SearchEngineType)(int)searchEngineType,

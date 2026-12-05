@@ -10,7 +10,8 @@ public interface IArachneSearchService
 
     Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(
         int historyId, 
-        SearchEngineType searchEngineType);
+        SearchEngineType searchEngineType,
+        CancellationToken ct);
 
     Task<LoadedNotesHistory> LoadChangesForNotesSince(
         DateTimeOffset lastProcessedNoteUpdateAt, 

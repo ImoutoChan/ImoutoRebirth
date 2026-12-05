@@ -41,5 +41,6 @@ public static class ServiceCollectionExtensions
             .AddCommand<ExHentaiSearchMetadataCommand>()
             .AddCommand<SchaleSearchMetadataCommand>()
             .AddCommand<LoadTagHistoryCommand>()
+            .AddCommand<LoadDanbooruTagHistoryCommand>()
             .AddCommand<LoadNoteHistoryCommand>();
 }

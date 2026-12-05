@@ -8,7 +8,7 @@ public interface ISearchEngine
 
     Task<SearchResult> Search(Image image);
 
-    Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(int historyId);
+    Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(int historyId, CancellationToken ct);
 
     Task<LoadedNotesHistory> LoadChangesForNotesSince(DateTimeOffset lastProcessedNoteUpdateAt);
 }

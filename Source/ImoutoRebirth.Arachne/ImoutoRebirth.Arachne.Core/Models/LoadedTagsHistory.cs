@@ -12,9 +12,5 @@ public class LoadedTagsHistory
 
     public int LastHistoryId { get; }
 
-    public void Deconstruct(out IReadOnlyCollection<string> changedPostIds, out int lastHistoryId)
-    {
-        changedPostIds = ChangedPostIds;
-        lastHistoryId = LastHistoryId;
-    }
+    public bool HasMore { get; init; }
 }

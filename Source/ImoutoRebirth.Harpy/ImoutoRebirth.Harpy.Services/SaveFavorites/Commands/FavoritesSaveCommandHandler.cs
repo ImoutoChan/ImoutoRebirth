@@ -1,6 +1,5 @@
 ﻿using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
-using ImoutoRebirth.Common;
 using ImoutoRebirth.Common.Cqrs.Abstract;
 using ImoutoRebirth.Harpy.Services.SaveFavorites.Services;
 using ImoutoRebirth.Harpy.Services.SaveFavorites.Services.Loaders;
@@ -52,7 +51,7 @@ internal class FavoritesSaveCommandHandler : ICommandHandler<FavoritesSaveComman
         _logger.LogTrace("Loading favorite posts");
 
         var downloads = new ConcurrentDictionary<string, Download>(StringComparer.OrdinalIgnoreCase);
-        await Task.WhenAll(
+        var checksCompleted = await Task.WhenAll(
             SaveFavorites(_danbooruFavoritesLoader.GetFavoritesUrls()),
             SaveFavorites(_yandereFavoritesLoader.GetFavoritesUrls()));
 
@@ -68,12 +67,16 @@ internal class FavoritesSaveCommandHandler : ICommandHandler<FavoritesSaveComman
         if (downloads.Values.FirstOrDefault(x => x.Error != null)?.Error is { } error)
             ExceptionDispatchInfo.Throw(error);
 
-        _logger.LogTrace("No new posts were found in danbooru or yandere");
+        if (checksCompleted.All(x => x))
+            _logger.LogTrace("No new posts were found in Danbooru or Yandere");
+
         return false;
 
-        async Task SaveFavorites(IAsyncEnumerable<Post> loader)
+        async Task<bool> SaveFavorites(IAsyncEnumerable<Post> loader)
         {
             var posts = await GetNewPostsFromBooru(loader, ct);
+            if (posts == null)
+                return false;
 
             foreach (var post in posts.Reverse())
             {
@@ -99,6 +102,8 @@ internal class FavoritesSaveCommandHandler : ICommandHandler<FavoritesSaveComman
                     download.Gate.Release();
                 }
             }
+
+            return true;
         }
     }
 
@@ -111,7 +116,7 @@ internal class FavoritesSaveCommandHandler : ICommandHandler<FavoritesSaveComman
         public Exception? Error { get; set; }
     }
 
-    private async Task<IReadOnlyCollection<Post>> GetNewPostsFromBooru(
+    private async Task<IReadOnlyCollection<Post>?> GetNewPostsFromBooru(
         IAsyncEnumerable<Post> loader,
         CancellationToken ct)
     {
@@ -128,7 +133,10 @@ internal class FavoritesSaveCommandHandler : ICommandHandler<FavoritesSaveComman
                     continue;
 
                 var onlyNew = await _roomSavedChecker.GetOnlyNewPosts(uncheckedPosts, ct);
-                if (onlyNew.None())
+                if (onlyNew == null)
+                    return null;
+
+                if (onlyNew.Count == 0)
                     return checkedPosts;
 
                 checkedPosts.AddRange(onlyNew);
@@ -138,15 +146,16 @@ internal class FavoritesSaveCommandHandler : ICommandHandler<FavoritesSaveComman
             if (uncheckedPosts.Any())
             {
                 var onlyNew = await _roomSavedChecker.GetOnlyNewPosts(uncheckedPosts, ct);
-                
-                if (onlyNew.Any())
-                    checkedPosts.AddRange(onlyNew);
+                if (onlyNew == null)
+                    return null;
+
+                checkedPosts.AddRange(onlyNew);
             }
         }
         catch (Exception e) when (!ct.IsCancellationRequested)
         {
             _logger.LogWarning(e, "Unable to retrieve favorite posts");
-            return Array.Empty<Post>();
+            return null;
         }
 
         return checkedPosts;

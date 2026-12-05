@@ -7,5 +7,5 @@ public interface ISourceActualizingStateRepository
 {
     Task<IReadOnlyCollection<SourceActualizingState>> GetAll();
 
-    Task<SourceActualizingState> Get(MetadataSource forSource);
+    Task<SourceActualizingState> GetForUpdate(MetadataSource forSource, CancellationToken ct);
 }

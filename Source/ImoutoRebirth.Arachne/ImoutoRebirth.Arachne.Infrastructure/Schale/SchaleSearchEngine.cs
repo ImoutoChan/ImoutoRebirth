@@ -119,7 +119,7 @@ public partial class SchaleSearchEngine : ISearchEngine
         return split.Length == 2 ? $"{split[1]} {split[0]}" : name;
     }
 
-    public Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(int historyId)
+    public Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(int historyId, CancellationToken ct)
         => Task.FromResult(new LoadedTagsHistory([], historyId));
 
     public Task<LoadedNotesHistory> LoadChangesForNotesSince(DateTimeOffset lastProcessedNoteUpdateAt)

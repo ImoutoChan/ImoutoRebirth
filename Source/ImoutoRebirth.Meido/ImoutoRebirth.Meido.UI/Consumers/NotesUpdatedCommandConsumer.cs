@@ -23,7 +23,7 @@ public class NotesUpdatedCommandConsumer : IConsumer<NotesUpdatedCommand>
     {
         if (!context.Message.PostIds.Any())
         {
-            _logger.LogWarning("Empty result of notes update.");
+            _logger.LogDebug("No note history changes for {Source}", (MetadataSource)context.Message.SourceId);
             return;
         }
 

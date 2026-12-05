@@ -26,10 +26,11 @@ public class ArachneSearchService : IArachneSearchService
         => _searchEngineProvider.Get(searchEngineType).Search(searchFor);
 
     public Task<LoadedTagsHistory> LoadChangesForTagsSinceHistoryId(
-        int historyId, 
-        SearchEngineType searchEngineType)
+        int historyId,
+        SearchEngineType searchEngineType,
+        CancellationToken ct)
         => _searchEngineProvider.Get(searchEngineType)
-            .LoadChangesForTagsSinceHistoryId(historyId);
+            .LoadChangesForTagsSinceHistoryId(historyId, ct);
 
     public Task<LoadedNotesHistory> LoadChangesForNotesSince(
         DateTimeOffset lastProcessedNoteUpdateAt,
