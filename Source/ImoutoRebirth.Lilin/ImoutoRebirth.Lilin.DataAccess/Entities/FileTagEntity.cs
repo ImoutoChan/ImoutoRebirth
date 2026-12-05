@@ -1,5 +1,3 @@
-﻿using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
-
 namespace ImoutoRebirth.Lilin.DataAccess.Entities;
 
 public class FileTagEntity : EntityBase
@@ -10,7 +8,9 @@ public class FileTagEntity : EntityBase
 
     public string? Value { get; set; }
 
-    public MetadataSource Source { get; set; }
+    public int Source { get; set; }
+
+    public TagSourceEntity? TagSource { get; set; }
 
 
     public TagEntity? Tag { get; set; }

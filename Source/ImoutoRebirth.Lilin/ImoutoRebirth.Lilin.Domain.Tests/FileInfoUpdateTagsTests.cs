@@ -1,3 +1,4 @@
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using AwesomeAssertions;
 using ImoutoRebirth.Common;
 using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
@@ -18,8 +19,8 @@ public class FileInfoUpdateTagsTests
         const string currentValue = "Value";
         const string newValue = "NewValue";
 
-        var existsFileTag = new FileTag(fileId, tag.Id, currentValue, MetadataSource.Manual);
-        var newFileTag = new FileTag(fileId, tag.Id, newValue, MetadataSource.Manual);
+        var existsFileTag = new FileTag(fileId, tag.Id, currentValue, WellKnownTagSources.Manual.Id);
+        var newFileTag = new FileTag(fileId, tag.Id, newValue, WellKnownTagSources.Manual.Id);
 
         var existsFileInfo = new FileInfo(new [] {existsFileTag}, Array.Empty<FileNote>(), fileId);
 
@@ -39,8 +40,8 @@ public class FileInfoUpdateTagsTests
         const string currentValue = "Value";
         const string newValue = "NewValue";
 
-        var existsFileTag = new FileTag(fileId, tag.Id, currentValue, MetadataSource.Manual);
-        var newFileTag = new FileTag(fileId, tag.Id, newValue, MetadataSource.Manual);
+        var existsFileTag = new FileTag(fileId, tag.Id, currentValue, WellKnownTagSources.Manual.Id);
+        var newFileTag = new FileTag(fileId, tag.Id, newValue, WellKnownTagSources.Manual.Id);
 
         var existsFileInfo = new FileInfo(new [] {existsFileTag}, Array.Empty<FileNote>(), fileId);
 
@@ -57,8 +58,8 @@ public class FileInfoUpdateTagsTests
         const string currentValue = "Value";
         const string newValue = "NewValue";
 
-        var fileTag1 = new FileTag(fileId, tag.Id, currentValue, MetadataSource.Yandere);
-        var fileTag2 = new FileTag(fileId, tag.Id, newValue, MetadataSource.Danbooru);
+        var fileTag1 = new FileTag(fileId, tag.Id, currentValue, WellKnownTagSources.Yandere.Id);
+        var fileTag2 = new FileTag(fileId, tag.Id, newValue, WellKnownTagSources.Danbooru.Id);
 
         var existsFileInfo = new FileInfo(Array.Empty<FileTag>(), Array.Empty<FileNote>(), fileId);
 
@@ -74,8 +75,8 @@ public class FileInfoUpdateTagsTests
         var fileId = Guid.NewGuid();
         const string value = "Value";
 
-        var existsFileTag = new FileTag(fileId, tag.Id, value, MetadataSource.Manual);
-        var newFileTag = new FileTag(fileId, tag.Id, value, MetadataSource.Manual);
+        var existsFileTag = new FileTag(fileId, tag.Id, value, WellKnownTagSources.Manual.Id);
+        var newFileTag = new FileTag(fileId, tag.Id, value, WellKnownTagSources.Manual.Id);
 
         var existsFileInfo = new FileInfo(new [] {existsFileTag}, Array.Empty<FileNote>(), fileId);
             
@@ -95,8 +96,8 @@ public class FileInfoUpdateTagsTests
         const string currentValue = "Value";
         const string newValue = "NewValue";
 
-        var existsFileTag = new FileTag(fileId, tag.Id, currentValue, MetadataSource.Manual);
-        var newFileTag = new FileTag(fileId, tag.Id, newValue, MetadataSource.Manual);
+        var existsFileTag = new FileTag(fileId, tag.Id, currentValue, WellKnownTagSources.Manual.Id);
+        var newFileTag = new FileTag(fileId, tag.Id, newValue, WellKnownTagSources.Manual.Id);
 
         var existsFileInfo = new FileInfo(new [] {existsFileTag}, Array.Empty<FileNote>(), fileId);
 
@@ -116,8 +117,8 @@ public class FileInfoUpdateTagsTests
         var fileId = Guid.NewGuid();
         const string value = "Value";
 
-        var existsFileTag = new FileTag(fileId, tag.Id, value, MetadataSource.Manual);
-        var newFileTag = new FileTag(fileId, tag.Id, value, MetadataSource.Manual);
+        var existsFileTag = new FileTag(fileId, tag.Id, value, WellKnownTagSources.Manual.Id);
+        var newFileTag = new FileTag(fileId, tag.Id, value, WellKnownTagSources.Manual.Id);
 
         var existsFileInfo = new FileInfo(new [] {existsFileTag}, Array.Empty<FileNote>(), fileId);
 
@@ -135,7 +136,7 @@ public class FileInfoUpdateTagsTests
         var tag = CreateTag();
         var fileId = Guid.NewGuid();
         const string value = "Value";
-        var newFileTag = new FileTag(fileId, tag.Id, value, MetadataSource.Manual);
+        var newFileTag = new FileTag(fileId, tag.Id, value, WellKnownTagSources.Manual.Id);
 
         var existsFileInfo = new FileInfo(Array.Empty<FileTag>(), Array.Empty<FileNote>(), fileId);
 

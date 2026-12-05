@@ -1,4 +1,3 @@
-﻿using ImoutoRebirth.Common;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Navigator.Services.Tags.Model;
 using FileTag = ImoutoRebirth.Navigator.Services.Tags.Model.FileTag;
@@ -24,11 +23,8 @@ internal class FileTagService : IFileTagService
         var rateTag = await GetOrCreateTag("Rate", "LocalMeta", true, false);
 
         await _filesClient.BindTagsAsync(
-            new BindTagsCommand(
-                new List<BindTag>
-                {
-                    new(fileId, MetadataSource.Manual, rateTag.Id, rate.Rating.ToString())
-                },
+            new BindTagsRequest(
+                [new(fileId, FileTagSourceInfo.Manual.Id, rateTag.Id, rate.Rating.ToString())],
                 SameTagHandleStrategy.ReplaceExistingValue));
     }
 
@@ -36,21 +32,17 @@ internal class FileTagService : IFileTagService
     {
         var favTag = await GetOrCreateTag("Favorite", "LocalMeta", false, false);
 
-
         if (value)
         {
             await _filesClient.BindTagsAsync(
-                new BindTagsCommand(
-                    new List<BindTag>
-                    {
-                        new(fileId, MetadataSource.Manual, favTag.Id, default)
-                    },
+                new BindTagsRequest(
+                    [new(fileId, FileTagSourceInfo.Manual.Id, favTag.Id, null)],
                     SameTagHandleStrategy.ReplaceExistingValue));
         }
         else
         {
             await _filesClient.UnbindTagsAsync(
-                new UnbindTagsCommand(new BindTag(fileId, MetadataSource.Manual, favTag.Id, default).AsArray()));
+                new UnbindTagsRequest([new(fileId, FileTagSourceInfo.Manual.Id, favTag.Id, null)]));
         }
     }
 
@@ -59,8 +51,8 @@ internal class FileTagService : IFileTagService
         var tag = await GetOrCreateTag("my wallpapers", "LocalMeta", false, false);
 
         await _filesClient.BindTagsAsync(
-            new BindTagsCommand(
-                new List<BindTag> { new(fileId, MetadataSource.Manual, tag.Id, null) },
+            new BindTagsRequest(
+                [new(fileId, FileTagSourceInfo.Manual.Id, tag.Id, null)],
                 SameTagHandleStrategy.ReplaceExistingValue));
     }
 
@@ -71,21 +63,21 @@ internal class FileTagService : IFileTagService
         var requests = fileTags.MapToBindTags();
 
         await _filesClient.BindTagsAsync(
-            new BindTagsCommand(requests, strategy));
+            new BindTagsRequest(requests, strategy));
     }
 
     public async Task UnbindTags(params UnbindTagRequest[] tagsToUnbind)
     {
         var tags = tagsToUnbind
-            .Select(x => new BindTag(x.FileId, x.Source.MapToMetadataSource(), x.TagId, x.Value))
+            .Select(x => new FileTagRequest(x.FileId, x.SourceId, x.TagId, x.Value))
             .ToList();
 
-        await _filesClient.UnbindTagsAsync(new UnbindTagsCommand(tags));
+        await _filesClient.UnbindTagsAsync(new UnbindTagsRequest(tags));
     }
 
     public async Task<IReadOnlyCollection<FileTag>> GetFileTags(Guid fileId)
     {
-        var info = await _filesClient.GetFileInfoAsync(fileId);
+        var info = await _filesClient.GetFileInfoAsync(fileId, includeCustomSources: true);
 
         return info.Tags.MapToModel();
     }

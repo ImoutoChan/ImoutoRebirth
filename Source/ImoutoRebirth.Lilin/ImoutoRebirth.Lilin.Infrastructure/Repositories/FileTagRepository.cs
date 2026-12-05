@@ -22,48 +22,18 @@ internal class FileTagRepository : IFileTagRepository
         return results.Select(x => x.ToModel()).ToArray();
     }
 
-    public async Task Add(FileTag fileTag)
+    public async Task Save(Guid fileId, IReadOnlyCollection<FileTag> tags)
     {
-        var entity = fileTag.ToNewEntity();
-        await _lilinDbContext.AddAsync(entity);
-        await _lilinDbContext.SaveChangesAsync();
-    }
+        var stored = await _lilinDbContext.FileTags.Where(x => x.FileId == fileId).ToArrayAsync();
+        var remaining = tags.ToList();
 
-    public async Task AddBatch(IReadOnlyCollection<FileTag> fileTags)
-    {
-        var entities = fileTags.Select(x => x.ToNewEntity());
-        await _lilinDbContext.AddRangeAsync(entities);
-        await _lilinDbContext.SaveChangesAsync();
-    }
-
-    public async Task Delete(FileTag fileTag)
-    {
-        var tagsToDelete = await _lilinDbContext.FileTags
-            .Where(
-                x => x.Source == fileTag.Source
-                     && x.TagId == fileTag.TagId
-                     && x.FileId == fileTag.FileId
-                     && x.Value == fileTag.Value)
-            .ToListAsync();
-
-        _lilinDbContext.FileTags.RemoveRange(tagsToDelete);
-        await _lilinDbContext.SaveChangesAsync();
-    }
-
-    public async Task DeleteBatch(IReadOnlyCollection<FileTag> fileTags)
-    {
-        foreach (var fileTag in fileTags)
+        foreach (var row in stored)
         {
-            var tagsToDelete = await _lilinDbContext.FileTags
-                .Where(
-                    x => x.Source == fileTag.Source
-                         && x.TagId == fileTag.TagId
-                         && x.FileId == fileTag.FileId
-                         && x.Value == fileTag.Value)
-                .ToListAsync();
-
-            _lilinDbContext.FileTags.RemoveRange(tagsToDelete);
+            if (!remaining.Remove(row.ToModel()))
+                _lilinDbContext.FileTags.Remove(row);
         }
+
+        _lilinDbContext.FileTags.AddRange(remaining.Select(x => x.ToNewEntity()));
         await _lilinDbContext.SaveChangesAsync();
     }
 }

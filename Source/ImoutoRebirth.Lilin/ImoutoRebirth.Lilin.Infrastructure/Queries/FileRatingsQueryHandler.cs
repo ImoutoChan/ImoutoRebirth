@@ -5,12 +5,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ImoutoRebirth.Lilin.Infrastructure.Queries;
 
-internal class FileRatingsQueryHandler(LilinDbContext db) : IQueryHandler<FileRatingsQuery, IReadOnlyCollection<FileRating>>
+internal class FileRatingsQueryHandler : IQueryHandler<FileRatingsQuery, IReadOnlyCollection<FileRating>>
 {
+    private readonly LilinDbContext _db;
+
+    public FileRatingsQueryHandler(LilinDbContext db) => _db = db;
+
     public async Task<IReadOnlyCollection<FileRating>> Handle(FileRatingsQuery request, CancellationToken ct)
     {
-        var tags = await db.FileTags
-            .Where(x => request.FileIds.Contains(x.FileId) && (x.Tag!.Name == "Favorite" || x.Tag.Name == "Rate"))
+        var tags = await _db.FileTags
+            .Where(x => request.FileIds.Contains(x.FileId)
+                        && x.TagSource!.IsBuiltIn
+                        && (x.Tag!.Name == "Favorite" || x.Tag.Name == "Rate"))
             .Select(x => new { x.FileId, x.Tag!.Name, x.Value })
             .ToListAsync(ct);
 

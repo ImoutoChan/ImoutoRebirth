@@ -7,7 +7,7 @@ using ImoutoRebirth.Lilin.Domain.TagAggregate;
 
 namespace ImoutoRebirth.Lilin.Application.TagSlice;
 
-[CommandQuery(IsolationLevel.Serializable)]
+[CommandQuery(IsolationLevel.ReadCommitted)]
 public record CreateTagCommand(
     Guid TypeId,
     string Name,
@@ -31,7 +31,9 @@ internal class CreateTagCommandHandler : ICommandHandler<CreateTagCommand, Tag>
     {
         var (typeId, name, hasValue, synonyms, options) = command;
 
-        var tag = await _tagRepository.Get(new(name, typeId), ct);
+        var identifier = new TagIdentifier(name, typeId);
+        await _tagRepository.LockForUpdate([identifier], ct);
+        var tag = await _tagRepository.Get(identifier, ct);
 
         if (tag != null)
         {
@@ -52,6 +54,6 @@ internal class CreateTagCommandHandler : ICommandHandler<CreateTagCommand, Tag>
             await _tagRepository.Create(tag);
         }
 
-        return await _tagRepository.Get(new(name, typeId), ct).GetAggregateOrThrow();
+        return await _tagRepository.Get(identifier, ct).GetAggregateOrThrow();
     }
 }

@@ -13,7 +13,6 @@ using ImoutoRebirth.Navigator.Utils;
 using ImoutoRebirth.Navigator.ViewModel.ListEntries;
 using ImoutoRebirth.Navigator.ViewModel.SettingsSlice;
 using MahApps.Metro.Controls.Dialogs;
-using Newtonsoft.Json;
 using Serilog;
 using System.Collections;
 using System.Collections.Specialized;
@@ -102,6 +101,8 @@ internal partial class MainWindowVM : ObservableObject
 
         TagSearchVM = new TagSearchVM();
         CurrentFileTagsVM = new CurrentFileTagsVM();
+        TagSources.SourcesChanged += (_, _) => CurrentFileTagsVM.ReloadCurrentTags()
+            .OnException(ex => Log.Error(ex, "Couldn't reload tag sources for the selected file"));
         TagsEdit = new TagsEditVM(this);
         QuickTagging = new QuickTaggingVM(this);
         TagsMerge = new TagsMergeVM();
@@ -164,6 +165,8 @@ internal partial class MainWindowVM : ObservableObject
     public CollectionManagerVm CollectionManager { get; } = new();
 
     public SettingsVM Settings { get; } = new();
+
+    public TagSourcesVM TagSources { get; } = new(ServiceLocator.GetService<TagSourcesClient>());
 
     public IntegrityReportsVM IntegrityReports { get; } = new();
 
@@ -290,19 +293,9 @@ internal partial class MainWindowVM : ObservableObject
         if (navigatorListEntry is VideoEntryVM video)
             video.Pause();
         
-        var vm = new FullScreenPreviewVM(async entry =>
-        {
-            var tags = await _fileTagService.GetFileTags(entry.DbId!.Value);
-            var frameDataTag = tags.FirstOrDefault(x => x.Tag.Title == "UgoiraFrameData");
-
-            if (frameDataTag == null || string.IsNullOrEmpty(frameDataTag.Value))
-                return null;
-
-            var frameData = JsonConvert.DeserializeObject<UgoiraFrameData>(frameDataTag.Value);
-
-            return frameData?.Data.Select(x => new DelayItem(x.Delay, x.File)).ToList();
-        },
-        entry => _fileNoteService.GetFileNotes(entry.DbId!.Value));
+        var vm = new FullScreenPreviewVM(
+            async entry => UgoiraFrameData.GetDelays(await _fileTagService.GetFileTags(entry.DbId!.Value)),
+            entry => _fileNoteService.GetFileNotes(entry.DbId!.Value));
 
         vm.CurrentEntryNameChanged += OnCurrentEntryNameChanged;
         vm.CloseRequested += OnFullScreenPreviewVMCloseRequested;

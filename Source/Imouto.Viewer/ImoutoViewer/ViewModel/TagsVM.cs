@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
 using System.Security.Cryptography;
@@ -160,7 +160,7 @@ internal class TagsVM : VMBase
         try
         {
             var tag = bindedTagVM.Model;
-            await _fileTagService.Value.UnbindTags(new UnbindTagRequest(tag.FileId, tag.Tag.Id, tag.Value, tag.Source));
+            await _fileTagService.Value.UnbindTags(new UnbindTagRequest(tag.FileId, tag.Tag.Id, tag.Value, tag.Source.Id));
 
             _parent.View.ShowMessageDialog("Removing tag from current image", "Tag successfully removed");
         }
@@ -187,7 +187,7 @@ internal class TagsVM : VMBase
 
         try
         {
-            await _fileTagService.Value.BindTags([new FileTag(fileId, tag, tag.HasValue ? addTagVM.Value : null, FileTagSource.Manual)]);
+            await _fileTagService.Value.BindTags([new FileTag(fileId, tag, tag.HasValue ? addTagVM.Value : null, FileTagSourceInfo.Manual)]);
 
             _parent.View.ShowMessageDialog("Adding tag to current image", "Tag successfully added");
             _parent.View.CloseAllFlyouts();
@@ -285,52 +285,29 @@ internal class TagsVM : VMBase
     {
         SourcesCollection.Clear();
 
-        var parsedSources = TagsCollection.Select(x => x.Source)
-            .Where(x => x != "User")
-            .Distinct().ToList();
-        if (parsedSources.Count() > 1)
+        var groups = TagsCollection
+            .GroupBy(x => x.Model.Source.Id)
+            .OrderByDescending(x => x.First().Model.Source.IsBuiltIn)
+            .ToArray();
+
+        var builtInCount = groups.Count(x => x.First().Model.Source.IsBuiltIn);
+        var common = TagsCollection
+            .Where(x => builtInCount > 1 && x.Model.Source.IsBuiltIn)
+            .GroupBy(x => (x.Model.Tag.Id, x.Model.Value))
+            .Where(x => x.Select(tag => tag.Model.Source.Id).Distinct().Count() == builtInCount)
+            .ToDictionary(x => x.Key, x => x.FirstOrDefault(tag => tag.IsEditable) ?? x.First());
+
+        if (common.Count > 0)
+            SourcesCollection.Add(new SourceVM("Common", common.Values));
+
+        foreach (var group in groups)
         {
-            SourcesCollection.Add(new SourceVM("Common"));
+            var first = group.First();
+            var tags = group.Where(x => !first.Model.Source.IsBuiltIn || !common.ContainsKey((x.Model.Tag.Id, x.Model.Value)));
+            var source = new SourceVM(first.Source, tags);
 
-            var commonBindedTagVms = SourcesCollection.Last()
-                .TagsCollection;
-
-            TagsCollection.Where(
-                    tag => parsedSources.All(
-                        x => TagsCollection.Any(tagg => tagg.Source == x && tagg.Title == tag.Title)))
-                .ToList()
-                .ForEach(x => commonBindedTagVms.Add(x));
-
-            for (var i = 0; i < commonBindedTagVms.Count;)
-            {
-                if (commonBindedTagVms.Any(y => y.Title == commonBindedTagVms[i].Title && commonBindedTagVms.IndexOf(y) != i))
-                {
-                    commonBindedTagVms.Remove(commonBindedTagVms[i]);
-                }
-                else
-                {
-                    i++;
-                }
-            }
-
-            if (!commonBindedTagVms.Any())
-            {
-                SourcesCollection.Clear();
-            }
-        }
-
-        foreach (var source in TagsCollection.Select(x => x.Source).Distinct())
-        {
-            SourcesCollection.Add(new SourceVM(source));
-
-            TagsCollection.Where(
-                    x => x.Source == source && (SourcesCollection.FirstOrDefault()
-                        ?.TagsCollection
-                        ?.All(y => y.Title != x.Title) ?? false))
-                .ToList()
-                .ForEach(
-                    x => SourcesCollection.Last()
-                        .TagsCollection.Add(x));
+            if (source.TagsCollection.Count > 0)
+                SourcesCollection.Add(source);
         }
     }
 

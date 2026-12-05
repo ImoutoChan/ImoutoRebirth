@@ -1,4 +1,4 @@
-﻿using System.IO.Compression;
+using System.IO.Compression;
 using System.Text.Json.Serialization;
 using ImoutoRebirth.Common.WebApi;
 using Microsoft.AspNetCore.Builder;
@@ -53,6 +53,7 @@ public static class WebEndpointsExtensions
 
         app.MapFilesEndpoints();
         app.MapTagsEndpoints();
+        app.MapTagSourceEndpoints();
         
         return app;
     }

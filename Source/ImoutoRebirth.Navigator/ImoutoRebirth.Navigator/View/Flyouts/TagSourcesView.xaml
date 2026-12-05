@@ -1,0 +1,61 @@
+<UserControl x:Class="ImoutoRebirth.Navigator.View.Flyouts.TagSourcesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+    </UserControl.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal">
+            <Button Content="New source" Command="{Binding CreateCommand}" />
+            <Button Content="Refresh" Command="{Binding RefreshCommand}" Margin="8,0,0,0" />
+        </StackPanel>
+
+        <DataGrid Grid.Row="1"
+                  Margin="0,10,0,0"
+                  IsEnabled="{Binding IsIdle}"
+                  ItemsSource="{Binding Sources}"
+                  SelectedItem="{Binding SelectedSource}"
+                  AutoGenerateColumns="False"
+                  IsReadOnly="True"
+                  SelectionMode="Single"
+                  HeadersVisibility="Column">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="Auto" />
+                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
+                <DataGridCheckBoxColumn Header="Built-in" Binding="{Binding IsBuiltIn}" />
+                <DataGridCheckBoxColumn Header="Archived" Binding="{Binding IsArchived}" />
+            </DataGrid.Columns>
+        </DataGrid>
+
+        <StackPanel Grid.Row="2" Margin="0,14,0,0">
+            <TextBlock Text="Name" />
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                     IsEnabled="{Binding CanEdit}"
+                     MaxLength="128"
+                     Margin="0,4,0,10" />
+
+            <CheckBox Content="Archived"
+                      IsChecked="{Binding IsArchived}"
+                      IsEnabled="{Binding CanEdit}"
+                      Visibility="{Binding IsExisting, Converter={StaticResource BooleanToVisibilityConverter}}"
+                      Margin="0,0,0,10" />
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button Grid.Column="1" Content="Save" Command="{Binding SaveCommand}" />
+            </Grid>
+        </StackPanel>
+    </Grid>
+</UserControl>

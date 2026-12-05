@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Room.WebApi.Client;
+using ImoutoRebirth.Room.WebApi.Client;
 using ImoutoViewer.ImoutoRebirth.NavigatorArgs;
 using Lilin = ImoutoRebirth.Lilin.WebApi.Client;
 
@@ -15,7 +15,7 @@ internal static class ImoutoViewerMapper
     public static IReadOnlyCollection<Model.FileTag> MapToModel(this IReadOnlyCollection<Lilin.DetailedFileTag> tags)
         => tags.Select(MapToModel).ToList();
 
-    public static IReadOnlyCollection<Model.FileNote> MapToModel(this IReadOnlyCollection<Lilin.FileNote> notes)
+    public static IReadOnlyCollection<Model.FileNote> MapToModel(this IReadOnlyCollection<Lilin.DetailedFileNote> notes)
         => notes.Select(MapToModel).ToList();
 
     public static IReadOnlyCollection<Model.File> MapToModel(this IReadOnlyCollection<CollectionFile> files)
@@ -27,21 +27,6 @@ internal static class ImoutoViewerMapper
     public static IReadOnlyCollection<Lilin.TagSearchEntry> MapToTagSearchEntries(
         this IReadOnlyCollection<Model.SearchTag> tags)
         => tags.Select(MapToTagSearchEntry).ToList();
-
-    public static Lilin.MetadataSource MapToMetadataSource(this Model.FileTagSource source)
-        => source switch
-        {
-            Model.FileTagSource.Yandere => Lilin.MetadataSource.Yandere,
-            Model.FileTagSource.Danbooru => Lilin.MetadataSource.Danbooru,
-            Model.FileTagSource.Sankaku => Lilin.MetadataSource.Sankaku,
-            Model.FileTagSource.Manual => Lilin.MetadataSource.Manual,
-            Model.FileTagSource.Gelbooru => Lilin.MetadataSource.Gelbooru,
-            Model.FileTagSource.Rule34 => Lilin.MetadataSource.Rule34,
-            Model.FileTagSource.ExHentai => Lilin.MetadataSource.ExHentai,
-            Model.FileTagSource.Schale => Lilin.MetadataSource.Schale,
-            Model.FileTagSource.Lamia => Lilin.MetadataSource.Lamia,
-            _ => throw new NotImplementedException(source.ToString())
-        };
 
     private static Model.TagType MapToModel(this Lilin.TagType type)
         => new(type.Id, type.Name, type.Color);
@@ -60,16 +45,24 @@ internal static class ImoutoViewerMapper
             tag.FileId,
             tag.Tag.MapToModel(),
             tag.Value,
-            tag.Source.MapToModel());
+            MapSource(tag));
 
-    private static Model.FileNote MapToModel(this Lilin.FileNote note)
+    private static Model.FileTagSourceInfo MapSource(Lilin.DetailedFileTag tag)
+        => tag.TagSource is { } source
+            ? new Model.FileTagSourceInfo(source.Id, source.Name, source.IsBuiltIn)
+            : new Model.FileTagSourceInfo(
+                (int)Enum.Parse<Model.FileTagSource>(tag.Source, ignoreCase: true),
+                tag.Source,
+                IsBuiltIn: true);
+
+    private static Model.FileNote MapToModel(this Lilin.DetailedFileNote note)
         => new(
             FileId: note.FileId,
             Height: note.Height,
             Label: note.Label,
             PositionFromLeft: note.PositionFromLeft,
             PositionFromTop: note.PositionFromTop,
-            Source: note.Source.MapToModel(),
+            Source: Enum.Parse<Model.FileTagSource>(note.Source, ignoreCase: true),
             SourceId: note.SourceId is null ? null : Convert.ToInt32(note.SourceId),
             Width: note.Width);
 
@@ -77,10 +70,10 @@ internal static class ImoutoViewerMapper
         => new(file.Id, file.Path);
 
     private static Model.SearchTag MapToModel(this SearchTagDto tag)
-        => new(tag.TagId, tag.Value, (Model.SearchType)tag.SearchType);
+        => new(tag.TagId, tag.Value, (Model.SearchType)tag.SearchType) { BuiltInSourcesOnly = tag.BuiltInSourcesOnly };
 
     private static Lilin.TagSearchEntry MapToTagSearchEntry(this Model.SearchTag tag)
-        => new(tag.TagId, tag.SearchType.MapToTagSearchScope(), tag.Value);
+        => new(tag.BuiltInSourcesOnly, tag.TagId, tag.SearchType.MapToTagSearchScope(), tag.Value);
 
     private static Lilin.TagSearchScope MapToTagSearchScope(this Model.SearchType type)
         => type switch
@@ -88,20 +81,5 @@ internal static class ImoutoViewerMapper
             Model.SearchType.Include => Lilin.TagSearchScope.Included,
             Model.SearchType.Exclude => Lilin.TagSearchScope.Excluded,
             _ => throw new NotImplementedException(type.ToString())
-        };
-
-    private static Model.FileTagSource MapToModel(this Lilin.MetadataSource source)
-        => source switch
-        {
-            Lilin.MetadataSource.Yandere => Model.FileTagSource.Yandere,
-            Lilin.MetadataSource.Danbooru => Model.FileTagSource.Danbooru,
-            Lilin.MetadataSource.Sankaku => Model.FileTagSource.Sankaku,
-            Lilin.MetadataSource.Manual => Model.FileTagSource.Manual,
-            Lilin.MetadataSource.Gelbooru => Model.FileTagSource.Gelbooru,
-            Lilin.MetadataSource.Rule34 => Model.FileTagSource.Rule34,
-            Lilin.MetadataSource.ExHentai => Model.FileTagSource.ExHentai,
-            Lilin.MetadataSource.Schale => Model.FileTagSource.Schale,
-            Lilin.MetadataSource.Lamia => Model.FileTagSource.Lamia,
-            _ => throw new NotImplementedException(source.ToString())
         };
 }

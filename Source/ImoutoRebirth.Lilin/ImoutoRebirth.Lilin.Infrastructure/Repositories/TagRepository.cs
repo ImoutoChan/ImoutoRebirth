@@ -15,6 +15,9 @@ internal class TagRepository : ITagRepository
 
     public TagRepository(LilinDbContext lilinDbContext) => _lilinDbContext = lilinDbContext;
 
+    public Task LockForUpdate(IReadOnlyCollection<TagIdentifier> tags, CancellationToken ct)
+        => _lilinDbContext.LockNames(tags.Select(x => $"tag:{x.TypeId}:{x.Name}").ToArray(), ct);
+
     public async Task<Tag?> Get(TagIdentifier tagIdentifier, CancellationToken ct)
     {
         var result = await _lilinDbContext.Tags
@@ -34,6 +37,7 @@ internal class TagRepository : ITagRepository
             return [];
 
         return await _lilinDbContext.Tags
+            .AsNoTracking()
             .Where(x => _lilinDbContext.AsQueryable(tags).Any(t => x.Name == t.Name && x.TypeId == t.TypeId))
             .Include(x => x.Type)
             .Select(x => x.ToModel())

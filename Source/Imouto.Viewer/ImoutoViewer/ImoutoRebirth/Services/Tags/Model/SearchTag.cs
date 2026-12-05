@@ -14,4 +14,6 @@ internal class SearchTag
     public string? Value { get; set; }
 
     public SearchType SearchType { get; set; }
+
+    public bool BuiltInSourcesOnly { get; init; }
 }

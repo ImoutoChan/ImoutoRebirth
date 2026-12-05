@@ -12,7 +12,11 @@ internal enum SearchOptions
     FileShouldHaveAnyIncludedTags
 }
 
-internal record SearchEntry(IReadOnlyCollection<Guid> TagIds, string? Value, TagSearchScope TagSearchScope);
+internal record SearchEntry(
+    IReadOnlyCollection<Guid> TagIds,
+    string? Value,
+    TagSearchScope TagSearchScope,
+    bool BuiltInSourcesOnly);
 
 internal static class FileTagDbContextSearchExtensions
 {
@@ -39,7 +43,8 @@ internal static class FileTagDbContextSearchExtensions
             .Select(x => new SearchEntry(
                 [x.TagId, ..aliasesByTagId[x.TagId]],
                 x.Value,
-                x.TagSearchScope))
+                x.TagSearchScope,
+                x.BuiltInSourcesOnly))
             .ToList();
     }
 
@@ -106,6 +111,9 @@ internal static class FileTagDbContextSearchExtensions
         this IQueryable<FileTagEntity> query,
         SearchEntry entry)
     {
+        if (entry.BuiltInSourcesOnly)
+            query = query.Where(x => x.TagSource!.IsBuiltIn);
+
         if (entry.TagIds.Count == 1)
         {
             var tagId = entry.TagIds.First();

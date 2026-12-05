@@ -14,11 +14,13 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
     [DbContext(typeof(LilinDbContext))]
     partial class LilinDbContextModelSnapshot : ModelSnapshot
     {
+        public override string LastMigrationId => "20261205205605_AddTagSources";
+
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "11.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -171,6 +173,27 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
                     b.ToTable("Tags");
                 });
 
+            modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.TagSourceEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsBuiltIn")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("TagSources");
+                });
+
             modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.TagTypeEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -199,6 +222,12 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
 
             modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.FileTagEntity", b =>
                 {
+                    b.HasOne("ImoutoRebirth.Lilin.DataAccess.Entities.TagSourceEntity", "TagSource")
+                        .WithMany()
+                        .HasForeignKey("Source")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("ImoutoRebirth.Lilin.DataAccess.Entities.TagEntity", "Tag")
                         .WithMany("FileTags")
                         .HasForeignKey("TagId")
@@ -206,6 +235,8 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
                         .IsRequired();
 
                     b.Navigation("Tag");
+
+                    b.Navigation("TagSource");
                 });
 
             modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.TagAliasEntity", b =>

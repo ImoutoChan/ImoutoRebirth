@@ -19,7 +19,7 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
 {
     private static readonly BitmapFileCache PreviewCache = new();
     private static readonly SemaphoreSlim ImageDecoders = new(2);
-    private readonly Func<INavigatorListEntry, Task<List<DelayItem>?>> _ugoiraDelaysGetter;
+    private readonly Func<INavigatorListEntry, Task<IReadOnlyCollection<DelayItem>?>> _ugoiraDelaysGetter;
     private readonly Func<INavigatorListEntry, Task<IReadOnlyCollection<FileNote>>> _notesGetter;
     private readonly Func<string, ListEntryType, CancellationToken, Task<BitmapSource>> _loadImage;
     private IList<INavigatorListEntry>? _list;
@@ -57,7 +57,7 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
     public partial Size ViewPortSize { get; set; }
 
     public FullScreenPreviewVM(
-        Func<INavigatorListEntry, Task<List<DelayItem>?>> ugoiraDelaysGetter,
+        Func<INavigatorListEntry, Task<IReadOnlyCollection<DelayItem>?>> ugoiraDelaysGetter,
         Func<INavigatorListEntry, Task<IReadOnlyCollection<FileNote>>> notesGetter,
         Func<string, ListEntryType, CancellationToken, Task<BitmapSource>>? loadImage = null)
     {

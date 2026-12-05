@@ -1,5 +1,5 @@
-﻿using ImoutoRebirth.Common.Domain;
+using ImoutoRebirth.Common.Domain;
 
 namespace ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 
-public record FileInfoUpdatedDomainEvent(FileInfo Aggregate, MetadataSource MetadataSource) : IDomainEvent;
+public record FileInfoUpdatedDomainEvent(FileInfo Aggregate, int SourceId) : IDomainEvent;

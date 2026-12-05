@@ -8,6 +8,8 @@ internal class SearchTagDto
 
     public SearchType SearchType { get; }
 
+    public bool BuiltInSourcesOnly { get; init; }
+
     public SearchTagDto(Guid tagId, string value, SearchType searchType)
     {
         TagId = tagId;

@@ -6,6 +6,8 @@ public record TagIdentifier(string Name, Guid TypeId);
 
 public interface ITagRepository
 {
+    Task LockForUpdate(IReadOnlyCollection<TagIdentifier> tags, CancellationToken ct);
+
     Task<Tag?> Get(TagIdentifier tagIdentifier, CancellationToken ct = default);
 
     Task<IReadOnlyCollection<Tag>> GetBatch(

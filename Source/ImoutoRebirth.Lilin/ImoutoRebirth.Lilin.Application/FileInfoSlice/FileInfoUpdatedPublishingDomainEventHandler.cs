@@ -1,6 +1,7 @@
-﻿using ImoutoRebirth.Common.Application;
+using ImoutoRebirth.Common.Application;
 using ImoutoRebirth.Common.Cqrs.Events;
 using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using ImoutoRebirth.Meido.MessageContracts;
 
 namespace ImoutoRebirth.Lilin.Application.FileInfoSlice;
@@ -14,12 +15,12 @@ internal class FileInfoUpdatedPublishingDomainEventHandler : DomainEventNotifica
 
     protected override async Task Handle(FileInfoUpdatedDomainEvent domainEvent, CancellationToken ct)
     {
-        if (domainEvent.MetadataSource is MetadataSource.Manual or MetadataSource.Lamia)
+        if (!WellKnownTagSources.IsTrackedByMeido(domainEvent.SourceId))
             return;
 
         var command = new SavedCommand(
             domainEvent.Aggregate.FileId,
-            (int)domainEvent.MetadataSource);
+            domainEvent.SourceId);
 
         await _distributedCommandBus.SendAsync(command, ct);
     }

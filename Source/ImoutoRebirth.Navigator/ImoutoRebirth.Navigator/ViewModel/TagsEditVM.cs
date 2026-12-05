@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -170,7 +170,7 @@ internal partial class TagsEditVM : ObservableObject, IDropable, IRecipient<Sele
                     tag.Tag.HasValue
                         ? tag.Value
                         : null,
-                    FileTagSource.Manual);
+                    FileTagSourceInfo.Manual);
 
             await _fileTagService.BindTags(fileTags.ToArray());
 
@@ -212,7 +212,7 @@ internal partial class TagsEditVM : ObservableObject, IDropable, IRecipient<Sele
                     imageId,
                     tag.Tag.Id,
                     tag.Value,
-                    FileTagSource.Manual);
+                    FileTagSourceInfo.Manual.Id);
 
             await _fileTagService.UnbindTags(fileTagsToUnbind.ToArray());
 

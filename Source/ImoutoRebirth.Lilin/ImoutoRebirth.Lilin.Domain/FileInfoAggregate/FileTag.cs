@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Common;
+using ImoutoRebirth.Common;
 
 namespace ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 
@@ -10,9 +10,9 @@ public class FileTag : IEquatable<FileTag>
 
     public string? Value { get; private set; }
 
-    public MetadataSource Source { get; }
+    public int Source { get; }
 
-    public FileTag(Guid fileId, Guid tagId, string? value, MetadataSource source)
+    public FileTag(Guid fileId, Guid tagId, string? value, int source)
     {
         value = value.TrimToNull();
 
@@ -58,5 +58,5 @@ public class FileTag : IEquatable<FileTag>
     }
 
     public override int GetHashCode() 
-        => HashCode.Combine(FileId, TagId, Value, (int) Source);
+        => HashCode.Combine(FileId, TagId, Value, Source);
 }

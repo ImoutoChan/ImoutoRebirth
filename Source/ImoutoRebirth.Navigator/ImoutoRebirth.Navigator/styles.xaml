@@ -68,6 +68,10 @@
                          FontWeight="Regular"
                          Foreground="{StaticResource MahApps.Brushes.Gray3}"/>
 
+                    <Run Text="[built-in]"
+                         FontSize="11"
+                         wpfHelpers:RunVisibility.Visible="{Binding Model.BuiltInSourcesOnly}" />
+
                     <Run Text="{Binding ValueView, Mode=OneWay}"
                          wpfHelpers:RunVisibility.Visible="{Binding Value, Converter={StaticResource BooleanResultConverter}, ConverterParameter=!null}" />
                 </TextBlock>
@@ -284,7 +288,7 @@
                                     HorizontalAlignment="Left"
                                     Command="{Binding IncrementCounterCommand}"
                                     Visibility="{Binding 
-                                        IsCounterTag,
+                                        CanIncrementCounter,
                                         Mode=OneWay,
                                         Converter={StaticResource ConditionVisibilityConverter},
                                         ConverterParameter=true,

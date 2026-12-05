@@ -1,6 +1,6 @@
-﻿using ImoutoRebirth.Common.Cqrs.Abstract;
+using ImoutoRebirth.Common.Cqrs.Abstract;
 using ImoutoRebirth.Lilin.Application.FileInfoSlice.Queries;
-using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using ImoutoRebirth.Lilin.Domain.TagAggregate;
 using ImoutoRebirth.Lilin.DataAccess;
 using ImoutoRebirth.Lilin.Infrastructure.Mappers;
@@ -21,7 +21,7 @@ internal class PopularUserTagsQueryHandler
         var tags = _lilinDbContext.FileTags
             .Include(x => x.Tag)
             .ThenInclude(x => x!.Type)
-            .Where(x => x.Source == MetadataSource.Manual && x.Tag!.Type!.Name == "General")
+            .Where(x => x.Source == WellKnownTagSources.Manual.Id && x.Tag!.Type!.Name == "General")
             .GroupBy(x => new { x.TagId } )
             .Select(x => new { x.Key.TagId, Count = x.Count() })
             .OrderByDescending(x => x.Count)
@@ -40,7 +40,7 @@ internal class PopularUserTagsQueryHandler
         var tags = _lilinDbContext.FileTags
             .Include(x => x.Tag)
             .ThenInclude(x => x!.Type)
-            .Where(x => x.Source == MetadataSource.Manual && x.Tag!.Type!.Name == "Character")
+            .Where(x => x.Source == WellKnownTagSources.Manual.Id && x.Tag!.Type!.Name == "Character")
             .GroupBy(x => new { x.TagId } )
             .Select(x => new { x.Key.TagId, Count = x.Count() })
             .OrderByDescending(x => x.Count)

@@ -14,44 +14,32 @@ internal class TagTypeRepository : ITagTypeRepository
     public TagTypeRepository(LilinDbContext lilinDbContext) => _lilinDbContext = lilinDbContext;
 
     public async Task<TagType> Get(string name, CancellationToken ct)
-    {
-        var type = await _lilinDbContext.TagTypes.FirstOrDefaultAsync(x => x.Name == name, ct);
-
-        if (type != null) 
-            return type.ToModel();
-        
-        var newType = new TagTypeEntity
-        {
-            Id = Guid.NewGuid(),
-            Name = name
-        };
-
-        await _lilinDbContext.TagTypes.AddAsync(newType, ct);
-        await _lilinDbContext.SaveChangesAsync(ct);
-
-        return newType.ToModel();
-    }
+        => (await GetOrCreateBatch([name], ct)).Single();
 
     public async Task<IReadOnlyCollection<TagType>> GetOrCreateBatch(
-        IReadOnlyCollection<string> names, 
+        IReadOnlyCollection<string> names,
         CancellationToken ct)
     {
-        var types = await _lilinDbContext.TagTypes.Where(x => names.Contains(x.Name)).ToListAsync(ct);
-        var missingTypes = names
-            .Except(types.Select(x => x.Name))
-            .Select(x => new TagTypeEntity
+        var query = _lilinDbContext.TagTypes.Where(x => names.Contains(x.Name));
+        var types = await query.ToListAsync(ct);
+        var missing = names.Except(types.Select(x => x.Name)).ToArray();
+
+        if (missing.Length > 0)
+        {
+            await _lilinDbContext.LockNames(missing.Select(x => $"type:{x}").ToArray(), ct);
+            types = await query.ToListAsync(ct);
+
+            foreach (var name in missing.Except(types.Select(x => x.Name)))
             {
-                Id = Guid.NewGuid(),
-                Name = x
-            })
-            .ToList();
+                var type = new TagTypeEntity { Id = Guid.NewGuid(), Name = name };
+                _lilinDbContext.TagTypes.Add(type);
+                types.Add(type);
+            }
 
-        foreach (var missingType in missingTypes)
-            await _lilinDbContext.TagTypes.AddAsync(missingType, ct);
-        
-        await _lilinDbContext.SaveChangesAsync(ct);
+            await _lilinDbContext.SaveChangesAsync(ct);
+        }
 
-        return types.Union(missingTypes).Select(x => x.ToModel()).ToList();
+        return types.Select(x => x.ToModel()).ToArray();
     }
 
     public async Task<TagType?> Get(Guid id, CancellationToken ct) 

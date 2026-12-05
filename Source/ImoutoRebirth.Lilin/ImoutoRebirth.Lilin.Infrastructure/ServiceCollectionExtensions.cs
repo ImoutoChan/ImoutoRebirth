@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Common.Domain;
+using ImoutoRebirth.Common.Domain;
 using ImoutoRebirth.Common.Infrastructure;
 using ImoutoRebirth.Lilin.Application.Persistence;
 using ImoutoRebirth.Lilin.DataAccess;
@@ -14,6 +14,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IFileTagRepository, FileTagRepository>();
         services.AddTransient<IFileNoteRepository, FileNoteRepository>();
         services.AddTransient<ITagTypeRepository, TagTypeRepository>();
+        services.AddTransient<ITextSourcesRepository, TextSourcesRepository>();
         services.AddTransient<ITagRepository, TagRepository>();
         services.AddTransient<IFileInfoRepository, FileInfoRepository>();
 

@@ -1,5 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
+using System.ComponentModel.DataAnnotations;
 
 namespace ImoutoRebirth.Lilin.DataAccess.Entities;
 
@@ -7,7 +6,7 @@ public class NoteEntity : EntityBase
 {
     public Guid FileId { get; set; }
 
-    public MetadataSource Source { get; set; }
+    public int Source { get; set; }
 
     public string? SourceId { get; set; }
 

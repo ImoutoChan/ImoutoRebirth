@@ -1,4 +1,4 @@
-﻿using System.Windows.Input;
+using System.Windows.Input;
 using System.Windows.Media;
 using ImoutoRebirth.Common.WPF;
 using ImoutoRebirth.Common.WPF.Commands;
@@ -43,7 +43,7 @@ internal class BindedTagVM : VMBase
 
     public Brush TypeBrush => _typeBrush ?? (_typeBrush = new SolidColorBrush(ColorExtensions.ToColor(_modelTag.Tag.Type.Color)));
 
-    public string Source => _modelTag.Source.ToString();
+    public string Source => _modelTag.Source.DisplayName;
 
     public bool IsEditable => _modelTag.IsEditable;
 

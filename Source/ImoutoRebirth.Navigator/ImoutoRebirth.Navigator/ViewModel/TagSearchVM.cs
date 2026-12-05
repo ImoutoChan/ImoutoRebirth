@@ -6,7 +6,6 @@ using ImoutoRebirth.Navigator.Services.Tags;
 using ImoutoRebirth.Navigator.Services.Tags.Model;
 using ImoutoRebirth.Navigator.Utils;
 using ImoutoRebirth.Navigator.ViewModel.SettingsSlice;
-using Newtonsoft.Json;
 using Serilog;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -24,7 +23,7 @@ internal partial class TagSearchVM : ObservableObject, IRecipient<SelectTagToSea
     private Tag? _favoriteTag;
     private Tag? _rateTag;
 
-    private TagSearchHistory _history = new();
+    private readonly TagSearchHistory _history = new();
     private KeyValuePair<string, Guid?> _selectedCollection;
 
     [ObservableProperty]
@@ -39,10 +38,14 @@ internal partial class TagSearchVM : ObservableObject, IRecipient<SelectTagToSea
     [ObservableProperty]
     public partial string? SelectedHintBoxValue { get; set; }
 
-    public TagSearchVM()
+    public TagSearchVM() : this(ServiceLocator.GetService<ITagService>(), ServiceLocator.GetMessenger())
     {
-        _tagService = ServiceLocator.GetService<ITagService>();
-        ServiceLocator.GetMessenger().RegisterAll(this);
+    }
+
+    internal TagSearchVM(ITagService tagService, IMessenger messenger)
+    {
+        _tagService = tagService;
+        messenger.RegisterAll(this);
 
         Collections.Add(new("All", null));
         SelectedCollection = Collections.First();
@@ -188,23 +191,12 @@ internal partial class TagSearchVM : ObservableObject, IRecipient<SelectTagToSea
     {
         if (tag.Title == "BooruPostId" && int.TryParse(SearchString, out var number))
         {
-            var value = $"={number}";
-
-            SelectedBindedTags.Add(
-                new SearchTagVM(
-                    new SearchTag(
-                        tag,
-                        value)));
-            
             SearchString = string.Empty;
-            OnSelectedTagsUpdated();
-            
+            AddCriterion(new(tag, $"={number}"));
             return;
         }
-            
-        
-        if (tag.HasValue
-            && !ValueEnterMode)
+
+        if (tag.HasValue && !ValueEnterMode)
         {
             SearchString = tag.Title;
             ValueEnterMode = true;
@@ -213,20 +205,24 @@ internal partial class TagSearchVM : ObservableObject, IRecipient<SelectTagToSea
             return;
         }
 
-        if (SelectedBindedTags.All(x => x.Tag.Id != tag.Id || x.Value != EnteredValue))
-        {
-            var value = (tag.HasValue && !string.IsNullOrWhiteSpace(EnteredValue))
-                ? SelectedComparator + EnteredValue
-                : null;
-
-            SelectedBindedTags.Add(
-                new SearchTagVM(
-                    new SearchTag(
-                        tag,
-                        value)));
-        }
+        var value = tag.HasValue && !string.IsNullOrWhiteSpace(EnteredValue)
+            ? SelectedComparator + EnteredValue
+            : null;
 
         SearchString = string.Empty;
+        AddCriterion(new(tag, value));
+    }
+
+    private void AddCriterion(SearchTag criterion)
+    {
+        if (SelectedBindedTags.Any(x => x.Tag.Id == criterion.Tag.Id
+                                        && x.Value == criterion.Value
+                                        && x.Model.BuiltInSourcesOnly == criterion.BuiltInSourcesOnly))
+        {
+            return;
+        }
+
+        SelectedBindedTags.Add(new SearchTagVM(criterion));
         OnSelectedTagsUpdated();
     }
 
@@ -243,45 +239,17 @@ internal partial class TagSearchVM : ObservableObject, IRecipient<SelectTagToSea
     [RelayCommand]
     private async Task SelectStaticTag(string staticMode)
     {
-        var favTag = await LoadFavoriteTag();
-        var rateTag = await LoadRateTag();
-
-        switch (staticMode)
+        var searchTag = staticMode switch
         {
-            case "Favorite":
-                SelectedBindedTags.Add(
-                    new SearchTagVM(
-                        new SearchTag(
-                            favTag,
-                            null)));
-                break;
-            case "Rated5":
-                SelectedBindedTags.Add(
-                    new SearchTagVM(
-                        new SearchTag(
-                            rateTag,
-                            "=5")));
-                break;
-            case "Rated4":
-                SelectedBindedTags.Add(
-                    new SearchTagVM(
-                        new SearchTag(
-                            rateTag,
-                            "=4")));
-                break;
-            case "Unrated":
-                SelectedBindedTags.Add(
-                    new SearchTagVM(
-                        new SearchTag(
-                            rateTag,
-                            null,
-                            SearchType.Exclude))
-                );
-                break;
-        }
+            "Favorite" => new SearchTag(await LoadFavoriteTag(), null) { BuiltInSourcesOnly = true },
+            "Rated5" => new SearchTag(await LoadRateTag(), "=5") { BuiltInSourcesOnly = true },
+            "Rated4" => new SearchTag(await LoadRateTag(), "=4") { BuiltInSourcesOnly = true },
+            "Unrated" => new SearchTag(await LoadRateTag(), null, SearchType.Exclude) { BuiltInSourcesOnly = true },
+            _ => throw new ArgumentOutOfRangeException(nameof(staticMode), staticMode, null)
+        };
 
         SearchString = string.Empty;
-        OnSelectedTagsUpdated();
+        AddCriterion(searchTag);
     }
 
     private async Task<Tag> LoadFavoriteTag()
@@ -307,13 +275,8 @@ internal partial class TagSearchVM : ObservableObject, IRecipient<SelectTagToSea
     [RelayCommand]
     private void UnselectTag(SearchTagVM tag)
     {
-        var tagInList = SelectedBindedTags.FirstOrDefault(x => x.Tag.Id == tag.Tag.Id && x.Value == tag.Value);
-        if (tagInList != null)
-        {
-            SelectedBindedTags.Remove(tagInList);
-        }
-
-        OnSelectedTagsUpdated();
+        if (SelectedBindedTags.Remove(tag))
+            OnSelectedTagsUpdated();
     }
 
     private void ResetValueEnter()
@@ -334,69 +297,41 @@ internal partial class TagSearchVM : ObservableObject, IRecipient<SelectTagToSea
     [RelayCommand]
     private void InvertSearchType(SearchTagVM tag)
     {
-        var tagInList = SelectedBindedTags.FirstOrDefault(x => x.Tag.Id == tag.Tag.Id && x.Value == tag.Value);
-        if (tagInList != null)
-        {
-            tagInList.SearchType = tagInList.SearchType == SearchType.Include
-                ? SearchType.Exclude
-                : SearchType.Include;
-        }
-
+        tag.SearchType = tag.SearchType == SearchType.Include ? SearchType.Exclude : SearchType.Include;
         OnSelectedTagsUpdated();
     }
 
     [RelayCommand(CanExecute = nameof(IsPrevSearchAvailable))]
-    private void BackToPrevSearch()
-    {
-        var prevSearch = _history.Back();
-        if (prevSearch == null)
-            return;
-
-        _selectedCollection = prevSearch.SelectedCollection;
-        OnPropertyChanged(nameof(SelectedCollection));
-
-        SelectedBindedTags.SortList(prevSearch.SelectedTags);
-
-        SearchString = string.Empty;
-        OnSelectedTagsUpdated(saveToHistory: false);
-
-        ForwardToNextSearchCommand.NotifyCanExecuteChanged();
-        BackToPrevSearchCommand.NotifyCanExecuteChanged();
-    }
+    private void BackToPrevSearch() => RestoreSearch(_history.Back());
 
     private bool IsPrevSearchAvailable() => _history.CanBack();
 
     [RelayCommand(CanExecute = nameof(IsNextSearchAvailable))]
-    private void ForwardToNextSearch()
+    private void ForwardToNextSearch() => RestoreSearch(_history.Forward());
+
+    private bool IsNextSearchAvailable() => _history.CanForward();
+
+    private void RestoreSearch(TagSearchHistoryItem? search)
     {
-        var nextSearch = _history.Forward();
-        if (nextSearch == null)
+        if (search == null)
             return;
 
-        _selectedCollection = nextSearch.SelectedCollection;
+        _selectedCollection = search.SelectedCollection;
         OnPropertyChanged(nameof(SelectedCollection));
 
-        SelectedBindedTags.SortList(nextSearch.SelectedTags);
-
+        SelectedBindedTags.SortList(search.SelectedTags.Select(x => new SearchTagVM(x)).ToArray());
         SearchString = string.Empty;
         OnSelectedTagsUpdated(saveToHistory: false);
 
         ForwardToNextSearchCommand.NotifyCanExecuteChanged();
         BackToPrevSearchCommand.NotifyCanExecuteChanged();
     }
-
-    private bool IsNextSearchAvailable() => _history.CanForward();
 
     public void Receive(SelectTagToSearchRequest request)
     {
         var (tag, value) = request;
         value = value?.StartsWith('=') == false ? '=' + value : value;
-
-        if (SelectedBindedTags.All(x => x.Tag.Id != tag.Id || x.Value != value))
-        {
-            SelectedBindedTags.Add(new(new(tag, value)));
-            OnSelectedTagsUpdated();
-        }
+        AddCriterion(new(tag, value));
     }
 
     public event EventHandler? SelectedTagsUpdated;
@@ -486,24 +421,6 @@ internal static class ComparatorExtensions
     }
 }
 
-internal class UgoiraFrameData
-{
-    [JsonProperty("data")]
-    public required IReadOnlyCollection<FrameData> Data { get; set; }
-
-    [JsonProperty("content_type")]
-    public required string ContentType { get; set; }
-
-    public class FrameData
-    {
-        [JsonProperty("delay")]
-        public int Delay { get; set; }
-
-        [JsonProperty("file")]
-        public required string File { get; set; }
-    }
-}
-
 internal record SelectTagToSearchRequest(Tag Tag, string? Value);
 
 internal class TagSearchHistory
@@ -519,18 +436,15 @@ internal class TagSearchHistory
             _history.Pop();
         _currentDepth = 0;
 
-        if (_history.TryPeek(out var topValue))
+        var snapshot = selectedTags.Select(x => x.Model).ToArray();
+        if (_history.TryPeek(out var previous)
+            && previous.SelectedCollection.Value == selectedCollection.Value
+            && previous.SelectedTags.SequenceEqual(snapshot))
         {
-            var alreadyPushed
-                = topValue.SelectedCollection.Value == selectedCollection.Value
-                  && topValue.SelectedTags.Count == selectedTags.Count
-                  && topValue.SelectedTags.All(x => selectedTags.Any(y => x.Tag.Id == y.Tag.Id && x.Value == y.Value));
-
-            if (alreadyPushed)
-                return;
+            return;
         }
 
-        _history.Push(new(selectedCollection, selectedTags.ToList()));
+        _history.Push(new(selectedCollection, snapshot));
     }
 
     public TagSearchHistoryItem? Back()
@@ -559,7 +473,7 @@ internal class TagSearchHistory
 [DebuggerDisplay("{Preview}")]
 internal record TagSearchHistoryItem(
     KeyValuePair<string, Guid?> SelectedCollection,
-    IReadOnlyCollection<SearchTagVM> SelectedTags)
+    IReadOnlyCollection<SearchTag> SelectedTags)
 {
     public string Preview => SelectedCollection.Key
                              + " ["

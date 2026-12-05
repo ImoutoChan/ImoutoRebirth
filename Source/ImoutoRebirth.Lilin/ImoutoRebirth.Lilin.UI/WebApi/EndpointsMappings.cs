@@ -1,4 +1,3 @@
-﻿using ImoutoRebirth.Lilin.Application.FileInfoSlice.Commands;
 using ImoutoRebirth.Lilin.Application.FileInfoSlice.Queries;
 using ImoutoRebirth.Lilin.Application.TagSlice;
 using ImoutoRebirth.Lilin.Application.TagTypeSlice;
@@ -14,8 +13,7 @@ internal static class EndpointsMappings
     {
         var files = app.MapGroup("/files");
 
-        files.MapGet("/{fileId:guid}", ([FromRoute] Guid fileId, IMediator mediator, CancellationToken ct)
-                => mediator.Send(new FileInfoQuery(fileId), ct))
+        files.MapGet("/{fileId:guid}", GetFileInfo)
             .WithName("GetFileInfo");
 
         files.MapGet("/{fileMd5Hash}/relatives", (string fileMd5Hash, IMediator mediator, CancellationToken ct)
@@ -46,14 +44,21 @@ internal static class EndpointsMappings
                 => mediator.Send(query, ct))
             .WithName("CountFilterFiles");
 
-        files.MapPost("/tags", (BindTagsCommand command, IMediator mediator, CancellationToken ct)
-                => mediator.Send(command, ct))
+        files.MapPost("/tags", (BindTagsRequest request, IMediator mediator, CancellationToken ct)
+                => mediator.Send(request.ToCommand(), ct))
             .WithName("BindTags");
 
-        files.MapDelete("/tags", ([FromBody] UnbindTagsCommand command, IMediator mediator, CancellationToken ct)
-                => mediator.Send(command, ct))
+        files.MapDelete("/tags", ([FromBody] UnbindTagsRequest request, IMediator mediator, CancellationToken ct)
+                => mediator.Send(request.ToCommand(), ct))
             .WithName("UnbindTags");
     }
+
+    private static Task<DetailedFileInfo> GetFileInfo(
+        Guid fileId,
+        bool? includeCustomSources,
+        IMediator mediator,
+        CancellationToken ct)
+        => mediator.Send(new FileInfoQuery(fileId, includeCustomSources ?? false), ct);
 
     public static void MapTagsEndpoints(this WebApplication app)
     {

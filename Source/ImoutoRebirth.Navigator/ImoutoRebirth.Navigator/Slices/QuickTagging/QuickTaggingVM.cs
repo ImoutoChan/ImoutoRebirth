@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
@@ -116,7 +116,7 @@ internal partial class QuickTaggingVM : ObservableObject
                 imageId,
                 tag,
                 null,
-                FileTagSource.Manual);
+                FileTagSourceInfo.Manual);
 
         try
         {
@@ -152,7 +152,7 @@ internal partial class QuickTaggingVM : ObservableObject
                 imageId,
                 tag.Id,
                 null,
-                FileTagSource.Manual);
+                FileTagSourceInfo.Manual.Id);
 
         await _fileTagService.UnbindTags(fileTagsToUnbind.ToArray());
     }
@@ -182,7 +182,7 @@ internal partial class QuickTaggingVM : ObservableObject
                 imageId,
                 tag,
                 null,
-                FileTagSource.Manual);
+                FileTagSourceInfo.Manual);
 
         try
         {
@@ -223,7 +223,7 @@ internal partial class QuickTaggingVM : ObservableObject
                 imageId,
                 tag.Id,
                 null,
-                FileTagSource.Manual);
+                FileTagSourceInfo.Manual.Id);
 
         try
         {

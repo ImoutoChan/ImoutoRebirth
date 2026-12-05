@@ -1,4 +1,4 @@
-﻿using System.Windows.Media;
+using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using ImoutoRebirth.Lilin.WebApi.Client;
@@ -77,9 +77,23 @@ internal partial class BindedTagVM : ObservableObject
 
     public bool IsEditable => Model.IsEditable;
     
-    public bool IsCounterTag => Model.Value != null && Model.Value.StartsWith("Counter:");
-    
-    public int? CounterCount => IsCounterTag ? int.Parse(Model.Value!.Split(':')[1]) : null;
+    public bool IsCounterTag => CounterCount.HasValue;
+
+    public bool CanIncrementCounter => IsEditable && CounterCount is < int.MaxValue;
+
+    public int? CounterCount
+    {
+        get
+        {
+            const string prefix = "Counter:";
+            return Model.Tag.IsCounter
+                   && Model.Value is { } value
+                   && value.StartsWith(prefix, StringComparison.Ordinal)
+                   && int.TryParse(value.AsSpan(prefix.Length), out var count)
+                ? count
+                : null;
+        }
+    }
 
     public int TypePriority
     {
@@ -98,8 +112,8 @@ internal partial class BindedTagVM : ObservableObject
 
         try
         {
-            await _fileTagService.UnbindTags(new UnbindTagRequest(_fileId.Value, Model.Tag.Id, Model.Value,
-                Model.Source));
+            await _fileTagService.UnbindTags(
+                new UnbindTagRequest(_fileId.Value, Model.Tag.Id, Model.Value, Model.Source.Id));
 
             await OnReloadRequested();
         }
@@ -109,18 +123,18 @@ internal partial class BindedTagVM : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(CanIncrementCounter))]
     private async Task IncrementCounter()
     {
-        if (_fileId == null || Model?.Tag?.Id == null || !IsCounterTag)
+        if (_fileId == null || !CanIncrementCounter)
             return;
 
         var newCountValue = "Counter:" + (CounterCount + 1);
         
         try
         {
-            await _fileTagService.BindTags(new[]
-                { new FileTag(_fileId.Value, Model.Tag, newCountValue, Model.Source) },
+            await _fileTagService.BindTags(
+                [new FileTag(_fileId.Value, Model.Tag, newCountValue, Model.Source)],
                 SameTagHandleStrategy.ReplaceExistingValue);
             
             await OnReloadRequested();

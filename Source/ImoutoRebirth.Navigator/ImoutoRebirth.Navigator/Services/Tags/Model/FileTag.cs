@@ -1,13 +1,13 @@
-﻿namespace ImoutoRebirth.Navigator.Services.Tags.Model;
+namespace ImoutoRebirth.Navigator.Services.Tags.Model;
 
 internal class FileTag
 {
-    public FileTag(Guid fileId, Tag tag, string? value, FileTagSource source)
+    public FileTag(Guid fileId, Tag tag, string? value, FileTagSourceInfo source)
     {
         FileId = fileId;
+        Tag = tag;
         Value = value;
         Source = source;
-        Tag = tag;
     }
 
     public Guid FileId { get; }
@@ -16,7 +16,7 @@ internal class FileTag
 
     public string? Value { get; set; }
 
-    public FileTagSource Source { get; }
+    public FileTagSourceInfo Source { get; }
 
-    public bool IsEditable => Source == FileTagSource.Manual;
+    public bool IsEditable => Source.Id == FileTagSourceInfo.Manual.Id;
 }

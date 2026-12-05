@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Windows;
@@ -188,12 +188,16 @@ internal partial class MainWindow
         SelectedItemsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void OpenIntegrityReportsFlyout()
+    public void OpenTagSourcesFlyout() => OpenSettingsFlyout(TagSourcesFlyout);
+
+    public void OpenIntegrityReportsFlyout() => OpenSettingsFlyout(IntegrityReportsFlyout);
+
+    private void OpenSettingsFlyout(Flyout flyout)
     {
         foreach (Flyout item in Flyouts.Items)
             item.IsOpen = false;
 
-        IntegrityReportsFlyout.IsOpen = true;
+        flyout.IsOpen = true;
     }
 
     private void UpdateScrollToBottomButtonVisibility()

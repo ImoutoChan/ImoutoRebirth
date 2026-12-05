@@ -1,4 +1,5 @@
-﻿using ImoutoRebirth.Common.Tests;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
+using ImoutoRebirth.Common.Tests;
 using ImoutoRebirth.Lilin.Application.TagSlice;
 using ImoutoRebirth.Lilin.WebApi.Client;
 using MediatR;
@@ -8,8 +9,12 @@ using CreateTagCommand = ImoutoRebirth.Lilin.Application.TagSlice.CreateTagComma
 namespace ImoutoRebirth.Lilin.IntegrationTests;
 
 [Collection("WebApplication")]
-public class DeleteEmptyLocationTagsCommandTests(TestWebApplicationFactory<Program> _webApp)
+public class DeleteEmptyLocationTagsCommandTests
 {
+    private readonly TestWebApplicationFactory<Program> _webApp;
+
+    public DeleteEmptyLocationTagsCommandTests(TestWebApplicationFactory<Program> webApp) => _webApp = webApp;
+
     [Fact]
     public async Task DeleteEmptyLocationTagsCommand()
     {
@@ -32,22 +37,25 @@ public class DeleteEmptyLocationTagsCommandTests(TestWebApplicationFactory<Progr
         var newTag4 = await CreateNewTag(httpClient, "subfolder4", types, "Location");
         var newTag5 = await CreateNewTag(httpClient, "filename", types, "Location");
 
-        await httpClient.PostAsJsonAsync("/files/tags", new BindTagsCommand(
-        [
-            new(file1Id, MetadataSource.Manual, newTag1.Id, null),
-            new(file1Id, MetadataSource.Manual, newTag3.Id, null),
-            new(file1Id, MetadataSource.Manual, newTag4.Id, null),
+        await httpClient.PostAsJsonAsync(
+            "/files/tags",
+            new BindTagsRequest(
+                [
+                    new(file1Id, WellKnownTagSources.Manual.Id, newTag1.Id, null),
+                    new(file1Id, WellKnownTagSources.Manual.Id, newTag3.Id, null),
+                    new(file1Id, WellKnownTagSources.Manual.Id, newTag4.Id, null),
 
-            new(file2Id, MetadataSource.Manual, newTag4.Id, null),
-            
-            new(file3Id, MetadataSource.Manual, newTag1.Id, null),
-            new(file3Id, MetadataSource.Manual, newTag3.Id, null),
-            
-            new(file4Id, MetadataSource.Manual, newTag3.Id, null),
-            new(file4Id, MetadataSource.Manual, newTag4.Id, null),
+                    new(file2Id, WellKnownTagSources.Manual.Id, newTag4.Id, null),
 
-            new(file5Id, MetadataSource.Manual, newTag5.Id, null),
-        ], SameTagHandleStrategy.ReplaceExistingValue));
+                    new(file3Id, WellKnownTagSources.Manual.Id, newTag1.Id, null),
+                    new(file3Id, WellKnownTagSources.Manual.Id, newTag3.Id, null),
+
+                    new(file4Id, WellKnownTagSources.Manual.Id, newTag3.Id, null),
+                    new(file4Id, WellKnownTagSources.Manual.Id, newTag4.Id, null),
+
+                    new(file5Id, WellKnownTagSources.Manual.Id, newTag5.Id, null),
+                ],
+                SameTagHandleStrategy.ReplaceExistingValue));
         
         // act
         await mediator.Send(new DeleteEmptyLocationTagsCommand());

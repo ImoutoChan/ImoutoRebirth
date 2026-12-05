@@ -29,28 +29,28 @@ internal class RelativesQueryHandler : IQueryHandler<RelativesQuery, IReadOnlyCo
 
     public async Task<IReadOnlyCollection<RelativeInfo>> Handle(
         RelativesQuery request, 
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
         var md5 = request.Md5.ToLowerInvariant();
         var results = AsyncEnumerable.Empty<RelativeInfo>();
 
-        results = results.Union(await LoadRelativeInfo("ParentMd5", RelativeType.Parent, md5, cancellationToken));
-        results = results.Union(await LoadRelativeInfo("Child", RelativeType.Child, $"*{md5}", cancellationToken));
+        results = results.Union(await LoadRelativeInfo("ParentMd5", RelativeType.Parent, md5, ct));
+        results = results.Union(await LoadRelativeInfo("Child", RelativeType.Child, $"*{md5}", ct));
             
-        return await results.ToArrayAsync(cancellationToken);
+        return await results.ToArrayAsync(ct);
     }
 
     private async Task<IAsyncEnumerable<RelativeInfo>> LoadRelativeInfo(
         string tagName, 
         RelativeType type, 
         string md5,
-        CancellationToken cancellationToken)
+        CancellationToken ct)
     {
-        var tagId = await GetTagId(tagName, cancellationToken);
+        var tagId = await GetTagId(tagName, ct);
         if (!tagId.HasValue) 
             return AsyncEnumerable.Empty<RelativeInfo>();
 
-        var relativeInfo = GetFileInfoByTagValueRelativeInfo(tagId.Value, md5, cancellationToken)
+        var relativeInfo = GetFileInfoByTagValueRelativeInfo(tagId.Value, md5, ct)
             .Select(x => new RelativeInfo(type, x));
 
         return relativeInfo;
@@ -59,36 +59,36 @@ internal class RelativesQueryHandler : IQueryHandler<RelativesQuery, IReadOnlyCo
     private async IAsyncEnumerable<DetailedFileInfo> GetFileInfoByTagValueRelativeInfo(
         Guid tagId, 
         string? value, 
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+        [EnumeratorCancellation] CancellationToken ct)
     {
-        var filesQuery = new SearchFilesFastQuery([new(tagId, value, TagSearchScope.Included)]);
+        var filesQuery = new SearchFilesFastQuery([new(tagId, value, TagSearchScope.Included, BuiltInSourcesOnly: true)]);
 
-        var found = await _mediator.Send(filesQuery, cancellationToken);
+        var found = await _mediator.Send(filesQuery, ct);
             
         // todo read about cancellation in IAsyncEnumerable
-        cancellationToken.ThrowIfCancellationRequested();
+        ct.ThrowIfCancellationRequested();
         foreach (var guid in found)
         {
-            var fileInfo = await _mediator.Send(new FileInfoQuery(guid), cancellationToken);
+            var fileInfo = await _mediator.Send(new FileInfoQuery(guid), ct);
             yield return fileInfo;
-            cancellationToken.ThrowIfCancellationRequested();
+            ct.ThrowIfCancellationRequested();
         }
     }
 
-    private async Task<Guid?> GetTagId(string name, CancellationToken cancellationToken)
+    private async Task<Guid?> GetTagId(string name, CancellationToken ct)
     {
         return await _memoryCache.GetOrCreateAsync(
             name,
             async entry =>
             {
-                var tagId = await SearchTag(name, cancellationToken);
+                var tagId = await SearchTag(name, ct);
                 entry.AbsoluteExpirationRelativeToNow = tagId.HasValue ? TimeSpan.FromDays(1) : TimeSpan.Zero;
                 return tagId;
             });
 
-        async Task<Guid?> SearchTag(string tagName, CancellationToken token)
+        async Task<Guid?> SearchTag(string tagName, CancellationToken ct)
         {
-            var result = await _mediator.Send(new TagsSearchQuery(tagName, Limit: 1), token);
+            var result = await _mediator.Send(new TagsSearchQuery(tagName, Limit: 1), ct);
             return result.Select(x => x.Id).SingleOrDefault();
         }
     }

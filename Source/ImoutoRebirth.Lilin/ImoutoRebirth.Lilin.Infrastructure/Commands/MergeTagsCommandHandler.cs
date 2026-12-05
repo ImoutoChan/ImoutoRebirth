@@ -23,6 +23,8 @@ internal class MergeTagsCommandHandler : ICommandHandler<MergeTagsCommand>
         if (tagToClean == null)
             throw new InvalidOperationException($"Tag with id {tagToCleanId} wasn't found");
 
+        await _lilinDbContext.LockForMerge(ct);
+
         var affectedFileIds = _lilinDbContext.FileTags
             .Where(x => x.TagId == tagToCleanId)
             .Select(x => x.FileId);

@@ -60,15 +60,15 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
 
         /// <returns>OK</returns>
         /// <exception cref="WebApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<DetailedFileInfo> GetFileInfoAsync(System.Guid fileId)
+        public virtual System.Threading.Tasks.Task<DetailedFileInfo> GetFileInfoAsync(System.Guid fileId, bool? includeCustomSources)
         {
-            return GetFileInfoAsync(fileId, System.Threading.CancellationToken.None);
+            return GetFileInfoAsync(fileId, includeCustomSources, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="WebApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<DetailedFileInfo> GetFileInfoAsync(System.Guid fileId, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<DetailedFileInfo> GetFileInfoAsync(System.Guid fileId, bool? includeCustomSources, System.Threading.CancellationToken cancellationToken)
         {
             if (fileId == null)
                 throw new System.ArgumentNullException("fileId");
@@ -87,6 +87,12 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
                     // Operation Path: "files/{fileId}"
                     urlBuilder_.Append("files/");
                     urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(fileId, System.Globalization.CultureInfo.InvariantCulture)));
+                    urlBuilder_.Append('?');
+                    if (includeCustomSources != null)
+                    {
+                        urlBuilder_.Append(System.Uri.EscapeDataString("includeCustomSources")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(includeCustomSources, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                    }
+                    urlBuilder_.Length--;
 
                     PrepareRequest(client_, request_, urlBuilder_);
 
@@ -728,7 +734,7 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
 
         /// <returns>OK</returns>
         /// <exception cref="WebApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task BindTagsAsync(BindTagsCommand body)
+        public virtual System.Threading.Tasks.Task BindTagsAsync(BindTagsRequest body)
         {
             return BindTagsAsync(body, System.Threading.CancellationToken.None);
         }
@@ -736,7 +742,7 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="WebApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task BindTagsAsync(BindTagsCommand body, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task BindTagsAsync(BindTagsRequest body, System.Threading.CancellationToken cancellationToken)
         {
             if (body == null)
                 throw new System.ArgumentNullException("body");
@@ -807,7 +813,7 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
 
         /// <returns>OK</returns>
         /// <exception cref="WebApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task UnbindTagsAsync(UnbindTagsCommand body)
+        public virtual System.Threading.Tasks.Task UnbindTagsAsync(UnbindTagsRequest body)
         {
             return UnbindTagsAsync(body, System.Threading.CancellationToken.None);
         }
@@ -815,7 +821,7 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="WebApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task UnbindTagsAsync(UnbindTagsCommand body, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task UnbindTagsAsync(UnbindTagsRequest body, System.Threading.CancellationToken cancellationToken)
         {
             if (body == null)
                 throw new System.ArgumentNullException("body");
@@ -1992,45 +1998,425 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
         }
     }
 
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class BindTag
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TagSourcesClient
     {
-        [System.Text.Json.Serialization.JsonConstructor]
-        public BindTag(System.Guid @fileId, MetadataSource @source, System.Guid @tagId, string? @value)
+        private System.Net.Http.HttpClient _httpClient;
+        private static System.Lazy<System.Text.Json.JsonSerializerOptions> _settings = new System.Lazy<System.Text.Json.JsonSerializerOptions>(CreateSerializerSettings, true);
+        private System.Text.Json.JsonSerializerOptions _instanceSettings;
+
+    #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
+        public TagSourcesClient(System.Net.Http.HttpClient httpClient)
+    #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
         {
-            this.FileId = @fileId;
-            this.TagId = @tagId;
-            this.Value = @value;
-            this.Source = @source;
+            _httpClient = httpClient;
+            Initialize();
         }
 
-        [System.Text.Json.Serialization.JsonPropertyName("fileId")]
-        public System.Guid FileId { get; }
+        private static System.Text.Json.JsonSerializerOptions CreateSerializerSettings()
+        {
+            var settings = new System.Text.Json.JsonSerializerOptions();
+            UpdateJsonSerializerSettings(settings);
+            return settings;
+        }
 
-        [System.Text.Json.Serialization.JsonPropertyName("tagId")]
-        public System.Guid TagId { get; }
+        protected System.Text.Json.JsonSerializerOptions JsonSerializerSettings { get { return _instanceSettings ?? _settings.Value; } }
 
-        [System.Text.Json.Serialization.JsonPropertyName("value")]
-        public string? Value { get; }
+        static partial void UpdateJsonSerializerSettings(System.Text.Json.JsonSerializerOptions settings);
 
-        [System.Text.Json.Serialization.JsonPropertyName("source")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MetadataSource>))]
-        public MetadataSource Source { get; }
+        partial void Initialize();
 
+        partial void PrepareRequest(System.Net.Http.HttpClient client, System.Net.Http.HttpRequestMessage request, string url);
+        partial void PrepareRequest(System.Net.Http.HttpClient client, System.Net.Http.HttpRequestMessage request, System.Text.StringBuilder urlBuilder);
+        partial void ProcessResponse(System.Net.Http.HttpClient client, System.Net.Http.HttpResponseMessage response);
+
+        /// <returns>OK</returns>
+        /// <exception cref="WebApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<TagSource>> GetTagSourcesAsync()
+        {
+            return GetTagSourcesAsync(System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="WebApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyCollection<TagSource>> GetTagSourcesAsync(System.Threading.CancellationToken cancellationToken)
+        {
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    request_.Method = new System.Net.Http.HttpMethod("GET");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+
+                    // Operation Path: "tag-sources"
+                    urlBuilder_.Append("tag-sources");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<System.Collections.Generic.IReadOnlyCollection<TagSource>>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WebApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WebApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <returns>OK</returns>
+        /// <exception cref="WebApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task<TagSource> CreateTagSourceAsync(CreateTagSourceCommand body)
+        {
+            return CreateTagSourceAsync(body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="WebApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task<TagSource> CreateTagSourceAsync(CreateTagSourceCommand body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("POST");
+                    request_.Headers.Accept.Add(System.Net.Http.Headers.MediaTypeWithQualityHeaderValue.Parse("application/json"));
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+
+                    // Operation Path: "tag-sources"
+                    urlBuilder_.Append("tag-sources");
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            var objectResponse_ = await ReadObjectResponseAsync<TagSource>(response_, headers_, cancellationToken).ConfigureAwait(false);
+                            if (objectResponse_.Object == null)
+                            {
+                                throw new WebApiException("Response was null which was not expected.", status_, objectResponse_.Text, headers_, null);
+                            }
+                            return objectResponse_.Object;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WebApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        /// <returns>OK</returns>
+        /// <exception cref="WebApiException">A server side error occurred.</exception>
+        public virtual System.Threading.Tasks.Task UpdateTagSourceAsync(int sourceId, UpdateTagSourceRequest body)
+        {
+            return UpdateTagSourceAsync(sourceId, body, System.Threading.CancellationToken.None);
+        }
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="WebApiException">A server side error occurred.</exception>
+        public virtual async System.Threading.Tasks.Task UpdateTagSourceAsync(int sourceId, UpdateTagSourceRequest body, System.Threading.CancellationToken cancellationToken)
+        {
+            if (sourceId == null)
+                throw new System.ArgumentNullException("sourceId");
+
+            if (body == null)
+                throw new System.ArgumentNullException("body");
+
+            var client_ = _httpClient;
+            var disposeClient_ = false;
+            try
+            {
+                using (var request_ = new System.Net.Http.HttpRequestMessage())
+                {
+                    var json_ = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(body, JsonSerializerSettings);
+                    var content_ = new System.Net.Http.ByteArrayContent(json_);
+                    content_.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse("application/json");
+                    request_.Content = content_;
+                    request_.Method = new System.Net.Http.HttpMethod("PUT");
+
+                    var urlBuilder_ = new System.Text.StringBuilder();
+
+                    // Operation Path: "tag-sources/{sourceId}"
+                    urlBuilder_.Append("tag-sources/");
+                    urlBuilder_.Append(System.Uri.EscapeDataString(ConvertToString(sourceId, System.Globalization.CultureInfo.InvariantCulture)));
+
+                    PrepareRequest(client_, request_, urlBuilder_);
+
+                    var url_ = urlBuilder_.ToString();
+                    request_.RequestUri = new System.Uri(url_, System.UriKind.RelativeOrAbsolute);
+
+                    PrepareRequest(client_, request_, url_);
+
+                    var response_ = await client_.SendAsync(request_, System.Net.Http.HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+                    var disposeResponse_ = true;
+                    try
+                    {
+                        var headers_ = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.IEnumerable<string>>();
+                        foreach (var item_ in response_.Headers)
+                            headers_[item_.Key] = item_.Value;
+                        if (response_.Content != null && response_.Content.Headers != null)
+                        {
+                            foreach (var item_ in response_.Content.Headers)
+                                headers_[item_.Key] = item_.Value;
+                        }
+
+                        ProcessResponse(client_, response_);
+
+                        var status_ = (int)response_.StatusCode;
+                        if (status_ == 200)
+                        {
+                            return;
+                        }
+                        else
+                        {
+                            var responseData_ = response_.Content == null ? null : await ReadAsStringAsync(response_.Content, cancellationToken).ConfigureAwait(false);
+                            throw new WebApiException("The HTTP status code of the response was not expected (" + status_ + ").", status_, responseData_, headers_, null);
+                        }
+                    }
+                    finally
+                    {
+                        if (disposeResponse_)
+                            response_.Dispose();
+                    }
+                }
+            }
+            finally
+            {
+                if (disposeClient_)
+                    client_.Dispose();
+            }
+        }
+
+        protected struct ObjectResponseResult<T>
+        {
+            public ObjectResponseResult(T responseObject, string responseText)
+            {
+                this.Object = responseObject;
+                this.Text = responseText;
+            }
+
+            public T Object { get; }
+
+            public string Text { get; }
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private static System.Threading.Tasks.Task<string> ReadAsStringAsync(System.Net.Http.HttpContent content, System.Threading.CancellationToken cancellationToken)
+        {
+    #if NET5_0_OR_GREATER
+            return content.ReadAsStringAsync(cancellationToken);
+    #else
+            return content.ReadAsStringAsync();
+    #endif
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private static System.Threading.Tasks.Task<System.IO.Stream> ReadAsStreamAsync(System.Net.Http.HttpContent content, System.Threading.CancellationToken cancellationToken)
+        {
+    #if NET5_0_OR_GREATER
+            return content.ReadAsStreamAsync(cancellationToken);
+    #else
+            return content.ReadAsStreamAsync();
+    #endif
+        }
+
+        public bool ReadResponseAsString { get; set; }
+
+        protected virtual async System.Threading.Tasks.Task<ObjectResponseResult<T>> ReadObjectResponseAsync<T>(System.Net.Http.HttpResponseMessage response, System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.IEnumerable<string>> headers, System.Threading.CancellationToken cancellationToken)
+        {
+            if (response == null || response.Content == null)
+            {
+                return new ObjectResponseResult<T>(default(T)!, string.Empty);
+            }
+
+            if (ReadResponseAsString)
+            {
+                var responseText = await ReadAsStringAsync(response.Content, cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    var typedBody = System.Text.Json.JsonSerializer.Deserialize<T>(responseText, JsonSerializerSettings);
+                    return new ObjectResponseResult<T>(typedBody!, responseText);
+                }
+                catch (System.Text.Json.JsonException exception)
+                {
+                    var message = "Could not deserialize the response body string as " + typeof(T).FullName + ".";
+                    throw new WebApiException(message, (int)response.StatusCode, responseText, headers, exception);
+                }
+            }
+            else
+            {
+                try
+                {
+                    using (var responseStream = await ReadAsStreamAsync(response.Content, cancellationToken).ConfigureAwait(false))
+                    {
+                        var typedBody = await System.Text.Json.JsonSerializer.DeserializeAsync<T>(responseStream, JsonSerializerSettings, cancellationToken).ConfigureAwait(false);
+                        return new ObjectResponseResult<T>(typedBody!, string.Empty);
+                    }
+                }
+                catch (System.Text.Json.JsonException exception)
+                {
+                    var message = "Could not deserialize the response body stream as " + typeof(T).FullName + ".";
+                    throw new WebApiException(message, (int)response.StatusCode, string.Empty, headers, exception);
+                }
+            }
+        }
+
+        private string ConvertToString(object? value, System.Globalization.CultureInfo cultureInfo)
+        {
+            if (value == null)
+            {
+                return "";
+            }
+
+            if (value is System.Enum)
+            {
+                var name = System.Enum.GetName(value.GetType(), value);
+                if (name != null)
+                {
+                    var field_ = System.Reflection.IntrospectionExtensions.GetTypeInfo(value.GetType()).GetDeclaredField(name);
+                    if (field_ != null)
+                    {
+                        var attribute = System.Reflection.CustomAttributeExtensions.GetCustomAttribute(field_, typeof(System.Runtime.Serialization.EnumMemberAttribute))
+                            as System.Runtime.Serialization.EnumMemberAttribute;
+                        if (attribute != null)
+                        {
+                            return attribute.Value != null ? attribute.Value : name;
+                        }
+                    }
+
+                    var converted = System.Convert.ToString(System.Convert.ChangeType(value, System.Enum.GetUnderlyingType(value.GetType()), cultureInfo));
+                    return converted == null ? string.Empty : converted;
+                }
+            }
+            else if (value is bool)
+            {
+                return System.Convert.ToString((bool)value, cultureInfo).ToLowerInvariant();
+            }
+            else if (value is byte[])
+            {
+                return System.Convert.ToBase64String((byte[]) value);
+            }
+            else if (value is string[])
+            {
+                return string.Join(",", (string[])value);
+            }
+            else if (value.GetType().IsArray)
+            {
+                var valueArray = (System.Array)value;
+                var valueTextArray = new string[valueArray.Length];
+                for (var i = 0; i < valueArray.Length; i++)
+                {
+                    valueTextArray[i] = ConvertToString(valueArray.GetValue(i), cultureInfo);
+                }
+                return string.Join(",", valueTextArray);
+            }
+
+            var result = System.Convert.ToString(value, cultureInfo);
+            return result == null ? "" : result;
+        }
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class BindTagsCommand
+    public partial class BindTagsRequest
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public BindTagsCommand(System.Collections.Generic.IReadOnlyCollection<BindTag> @fileTags, SameTagHandleStrategy @sameTagHandleStrategy)
+        public BindTagsRequest(System.Collections.Generic.IReadOnlyCollection<FileTagRequest> @fileTags, SameTagHandleStrategy @sameTagHandleStrategy)
         {
             this.FileTags = @fileTags;
             this.SameTagHandleStrategy = @sameTagHandleStrategy;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("fileTags")]
-        public System.Collections.Generic.IReadOnlyCollection<BindTag> FileTags { get; }
+        public System.Collections.Generic.IReadOnlyCollection<FileTagRequest> FileTags { get; }
 
         [System.Text.Json.Serialization.JsonPropertyName("sameTagHandleStrategy")]
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<SameTagHandleStrategy>))]
@@ -2070,10 +2456,24 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class CreateTagSourceCommand
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public CreateTagSourceCommand(string @name)
+        {
+            this.Name = @name;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class DetailedFileInfo
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public DetailedFileInfo(System.Guid @fileId, System.Collections.Generic.IReadOnlyCollection<FileNote> @notes, System.Collections.Generic.IReadOnlyCollection<DetailedFileTag> @tags)
+        public DetailedFileInfo(System.Guid @fileId, System.Collections.Generic.IReadOnlyCollection<DetailedFileNote> @notes, System.Collections.Generic.IReadOnlyCollection<DetailedFileTag> @tags)
         {
             this.FileId = @fileId;
             this.Tags = @tags;
@@ -2087,42 +2487,15 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
         public System.Collections.Generic.IReadOnlyCollection<DetailedFileTag> Tags { get; }
 
         [System.Text.Json.Serialization.JsonPropertyName("notes")]
-        public System.Collections.Generic.IReadOnlyCollection<FileNote> Notes { get; }
+        public System.Collections.Generic.IReadOnlyCollection<DetailedFileNote> Notes { get; }
 
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class DetailedFileTag
+    public partial class DetailedFileNote
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public DetailedFileTag(System.Guid @fileId, MetadataSource @source, Tag @tag, string? @value)
-        {
-            this.FileId = @fileId;
-            this.Tag = @tag;
-            this.Value = @value;
-            this.Source = @source;
-        }
-
-        [System.Text.Json.Serialization.JsonPropertyName("fileId")]
-        public System.Guid FileId { get; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("tag")]
-        public Tag Tag { get; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("value")]
-        public string? Value { get; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("source")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MetadataSource>))]
-        public MetadataSource Source { get; }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class FileNote
-    {
-        [System.Text.Json.Serialization.JsonConstructor]
-        public FileNote(System.Guid @fileId, int @height, string @label, int @positionFromLeft, int @positionFromTop, MetadataSource @source, string? @sourceId, int @width)
+        public DetailedFileNote(System.Guid @fileId, int @height, string @label, int @positionFromLeft, int @positionFromTop, string @source, string? @sourceId, int @width)
         {
             this.FileId = @fileId;
             this.Label = @label;
@@ -2153,11 +2526,40 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
         public int Height { get; }
 
         [System.Text.Json.Serialization.JsonPropertyName("source")]
-        [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<MetadataSource>))]
-        public MetadataSource Source { get; }
+        public string Source { get; }
 
         [System.Text.Json.Serialization.JsonPropertyName("sourceId")]
         public string? SourceId { get; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class DetailedFileTag
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public DetailedFileTag(System.Guid @fileId, string @source, Tag @tag, TagSource @tagSource, string? @value)
+        {
+            this.FileId = @fileId;
+            this.Tag = @tag;
+            this.Value = @value;
+            this.TagSource = @tagSource;
+            this.Source = @source;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("fileId")]
+        public System.Guid FileId { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("tag")]
+        public Tag Tag { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public string? Value { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("tagSource")]
+        public TagSource TagSource { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("source")]
+        public string Source { get; }
 
     }
 
@@ -2194,6 +2596,32 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
 
         [System.Text.Json.Serialization.JsonPropertyName("fileIds")]
         public System.Collections.Generic.IReadOnlyCollection<System.Guid> FileIds { get; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class FileTagRequest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public FileTagRequest(System.Guid @fileId, int @sourceId, System.Guid @tagId, string? @value)
+        {
+            this.FileId = @fileId;
+            this.TagId = @tagId;
+            this.Value = @value;
+            this.SourceId = @sourceId;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("fileId")]
+        public System.Guid FileId { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("tagId")]
+        public System.Guid TagId { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("value")]
+        public string? Value { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("sourceId")]
+        public int SourceId { get; }
 
     }
 
@@ -2248,39 +2676,6 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
 
         [System.Text.Json.Serialization.JsonPropertyName("tagToEnrichId")]
         public System.Guid TagToEnrichId { get; }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public enum MetadataSource
-    {
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Yandere")]
-        Yandere = 0,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Danbooru")]
-        Danbooru = 1,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Sankaku")]
-        Sankaku = 2,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Manual")]
-        Manual = 3,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Gelbooru")]
-        Gelbooru = 4,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Rule34")]
-        Rule34 = 5,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"ExHentai")]
-        ExHentai = 6,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Schale")]
-        Schale = 7,
-
-        [System.Runtime.Serialization.EnumMember(Value = @"Lamia")]
-        Lamia = 8,
 
     }
 
@@ -2448,11 +2843,12 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
     public partial class TagSearchEntry
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public TagSearchEntry(System.Guid @tagId, TagSearchScope @tagSearchScope, string? @value)
+        public TagSearchEntry(bool @builtInSourcesOnly, System.Guid @tagId, TagSearchScope @tagSearchScope, string? @value)
         {
             this.TagId = @tagId;
             this.Value = @value;
             this.TagSearchScope = @tagSearchScope;
+            this.BuiltInSourcesOnly = @builtInSourcesOnly;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("tagId")]
@@ -2465,6 +2861,9 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
         [System.Text.Json.Serialization.JsonConverter(typeof(System.Text.Json.Serialization.JsonStringEnumConverter<TagSearchScope>))]
         public TagSearchScope TagSearchScope { get; }
 
+        [System.Text.Json.Serialization.JsonPropertyName("builtInSourcesOnly")]
+        public bool BuiltInSourcesOnly { get; }
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
@@ -2476,6 +2875,32 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
 
         [System.Runtime.Serialization.EnumMember(Value = @"Excluded")]
         Excluded = 1,
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class TagSource
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public TagSource(int @id, bool @isArchived, bool @isBuiltIn, string @name)
+        {
+            this.Id = @id;
+            this.Name = @name;
+            this.IsBuiltIn = @isBuiltIn;
+            this.IsArchived = @isArchived;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("id")]
+        public int Id { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("isBuiltIn")]
+        public bool IsBuiltIn { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("isArchived")]
+        public bool IsArchived { get; }
 
     }
 
@@ -2542,16 +2967,34 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class UnbindTagsCommand
+    public partial class UnbindTagsRequest
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public UnbindTagsCommand(System.Collections.Generic.IReadOnlyCollection<BindTag> @fileTags)
+        public UnbindTagsRequest(System.Collections.Generic.IReadOnlyCollection<FileTagRequest> @fileTags)
         {
             this.FileTags = @fileTags;
         }
 
         [System.Text.Json.Serialization.JsonPropertyName("fileTags")]
-        public System.Collections.Generic.IReadOnlyCollection<BindTag> FileTags { get; }
+        public System.Collections.Generic.IReadOnlyCollection<FileTagRequest> FileTags { get; }
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.7.1.0 (NJsonSchema v11.6.1.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class UpdateTagSourceRequest
+    {
+        [System.Text.Json.Serialization.JsonConstructor]
+        public UpdateTagSourceRequest(bool @isArchived, string @name)
+        {
+            this.Name = @name;
+            this.IsArchived = @isArchived;
+        }
+
+        [System.Text.Json.Serialization.JsonPropertyName("name")]
+        public string Name { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("isArchived")]
+        public bool IsArchived { get; }
 
     }
 

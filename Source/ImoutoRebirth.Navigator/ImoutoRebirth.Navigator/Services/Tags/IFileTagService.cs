@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Lilin.WebApi.Client;
+using ImoutoRebirth.Lilin.WebApi.Client;
 using ImoutoRebirth.Navigator.Services.Tags.Model;
 
 namespace ImoutoRebirth.Navigator.Services.Tags;
@@ -20,4 +20,4 @@ internal interface IFileTagService
     Task<IReadOnlyCollection<FileTag>> GetFileTags(Guid fileId);
 }
 
-internal record UnbindTagRequest(Guid FileId, Guid TagId, string? Value, FileTagSource Source);
+internal record UnbindTagRequest(Guid FileId, Guid TagId, string? Value, int SourceId);

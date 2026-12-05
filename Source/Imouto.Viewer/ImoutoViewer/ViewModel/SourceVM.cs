@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Text;
 using System.Windows;
 using System.Windows.Input;
@@ -12,11 +11,15 @@ internal class SourceVM : VMBase
     private ICommand? _copyTagsAsTextCommand;
     private ICommand? _copyGeneralTagsAsTextCommand;
 
-    public SourceVM(string title) => Title = title;
+    public SourceVM(string title, IEnumerable<BindedTagVM> tags)
+    {
+        Title = title;
+        TagsCollection = tags.ToArray();
+    }
 
     public string Title { get; }
 
-    public ObservableCollection<BindedTagVM> TagsCollection { get; } = new ObservableCollection<BindedTagVM>();
+    public IReadOnlyCollection<BindedTagVM> TagsCollection { get; }
 
     public bool HasGeneralTags => TagsCollection.Any(x => x.Type == "General");
 

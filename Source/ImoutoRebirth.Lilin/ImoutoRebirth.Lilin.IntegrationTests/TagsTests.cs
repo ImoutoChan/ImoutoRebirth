@@ -1,17 +1,19 @@
-﻿using ImoutoRebirth.Common.Tests;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
+using ImoutoRebirth.Common.Tests;
 using ImoutoRebirth.Lilin.WebApi.Client;
-using BindTag = ImoutoRebirth.Lilin.WebApi.Client.BindTag;
-using BindTagsCommand = ImoutoRebirth.Lilin.WebApi.Client.BindTagsCommand;
 using CreateTagCommand = ImoutoRebirth.Lilin.Application.TagSlice.CreateTagCommand;
-using MetadataSource = ImoutoRebirth.Lilin.WebApi.Client.MetadataSource;
 using TagsSearchQuery = ImoutoRebirth.Lilin.Application.TagSlice.TagsSearchQuery;
 using TagValuesSearchQuery = ImoutoRebirth.Lilin.Application.TagSlice.TagValuesSearchQuery;
 
 namespace ImoutoRebirth.Lilin.IntegrationTests;
 
 [Collection("WebApplication")]
-public class TagsTests(TestWebApplicationFactory<Program> _webApp)
+public class TagsTests
 {
+    private readonly TestWebApplicationFactory<Program> _webApp;
+
+    public TagsTests(TestWebApplicationFactory<Program> webApp) => _webApp = webApp;
+
     [Fact]
     public async Task GetTagTypes()
     {
@@ -206,9 +208,12 @@ public class TagsTests(TestWebApplicationFactory<Program> _webApp)
         var types = await httpClient.GetFromJsonAsync<IReadOnlyCollection<TagType>>("/tags/types");
         var newTag1 = await CreateNewTag(httpClient, types, "popular tag");
        
-        var requests = fileIds.Select(x => new BindTag(x, MetadataSource.Manual, newTag1.Id, null)).ToList();
-        await httpClient.PostAsJsonAsync("/files/tags", new BindTagsCommand(
-            requests, SameTagHandleStrategy.ReplaceExistingValue));
+        var requests = fileIds.Select(x => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTag1.Id, null)).ToList();
+        await httpClient.PostAsJsonAsync(
+            "/files/tags",
+            new BindTagsRequest(
+                requests,
+                SameTagHandleStrategy.ReplaceExistingValue));
         
         // act
         var foundTags = await httpClient.GetFromJsonAsync<IReadOnlyCollection<Tag>>("/tags/popular?limit=100");
@@ -241,16 +246,22 @@ public class TagsTests(TestWebApplicationFactory<Program> _webApp)
         var newTagGeneral = await CreateNewTag(httpClient, types, "1girl");
 
         var requestsCharacter = fileIds
-            .Select(x => new BindTag(x, MetadataSource.Manual, newTagCharacter.Id, null))
+            .Select(x => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTagCharacter.Id, null))
             .ToList();
-        await httpClient.PostAsJsonAsync("/files/tags", new BindTagsCommand(
-            requestsCharacter, SameTagHandleStrategy.ReplaceExistingValue));
+        await httpClient.PostAsJsonAsync(
+            "/files/tags",
+            new BindTagsRequest(
+                requestsCharacter,
+                SameTagHandleStrategy.ReplaceExistingValue));
        
         var requestsGeneral = fileIds
-            .Select(x => new BindTag(x, MetadataSource.Manual, newTagGeneral.Id, null))
+            .Select(x => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTagGeneral.Id, null))
             .ToList();
-        await httpClient.PostAsJsonAsync("/files/tags", new BindTagsCommand(
-            requestsGeneral, SameTagHandleStrategy.ReplaceExistingValue));
+        await httpClient.PostAsJsonAsync(
+            "/files/tags",
+            new BindTagsRequest(
+                requestsGeneral,
+                SameTagHandleStrategy.ReplaceExistingValue));
         
         // act
         var foundTags = await httpClient
@@ -289,18 +300,21 @@ public class TagsTests(TestWebApplicationFactory<Program> _webApp)
         var file4Id = Guid.NewGuid();
         var file5Id = Guid.NewGuid();
         
-        await httpClient.PostAsJsonAsync("/files/tags", new BindTagsCommand(
-        [
-            new(file1Id, MetadataSource.Manual, tagToClean.Id, null),
-            new(file2Id, MetadataSource.Manual, tagToClean.Id, null),
-            new(file3Id, MetadataSource.Manual, tagToClean.Id, null),
-            new(file4Id, MetadataSource.Manual, tagToClean.Id, null),
-            new(file1Id, MetadataSource.Manual, tagToEnrich.Id, null),
-            new(file2Id, MetadataSource.Manual, tagToEnrich.Id, null),
-            new(file3Id, MetadataSource.Manual, tagToEnrich.Id, null),
-            new(file5Id, MetadataSource.Manual, tagToEnrich.Id, null)
-            
-        ], SameTagHandleStrategy.ReplaceExistingValue));
+        await httpClient.PostAsJsonAsync(
+            "/files/tags",
+            new BindTagsRequest(
+                [
+                    new(file1Id, WellKnownTagSources.Manual.Id, tagToClean.Id, null),
+                    new(file2Id, WellKnownTagSources.Manual.Id, tagToClean.Id, null),
+                    new(file3Id, WellKnownTagSources.Manual.Id, tagToClean.Id, null),
+                    new(file4Id, WellKnownTagSources.Manual.Id, tagToClean.Id, null),
+                    new(file1Id, WellKnownTagSources.Manual.Id, tagToEnrich.Id, null),
+                    new(file2Id, WellKnownTagSources.Manual.Id, tagToEnrich.Id, null),
+                    new(file3Id, WellKnownTagSources.Manual.Id, tagToEnrich.Id, null),
+                    new(file5Id, WellKnownTagSources.Manual.Id, tagToEnrich.Id, null)
+
+                ],
+                SameTagHandleStrategy.ReplaceExistingValue));
         
         var tagToCleanCountBefore = context.FileTags.Count(x => x.TagId == tagToClean.Id);
         var tagToEnrichCountBefore = context.FileTags.Count(x => x.TagId == tagToEnrich.Id);
@@ -352,15 +366,18 @@ public class TagsTests(TestWebApplicationFactory<Program> _webApp)
         var newTag1 = await CreateNewTag(httpClient, types, "popular tag");
 
         var requests
-                          = fileIds.Take(20).Select((x, i) => new BindTag(x, MetadataSource.Manual, newTag1.Id, "girl" + i))
-            .Union(fileIds.Skip(20).Take(20).Select((x, i) => new BindTag(x, MetadataSource.Manual, newTag1.Id, i + "girl")))
-            .Union(fileIds.Skip(40).Take(20).Select((x, i) => new BindTag(x, MetadataSource.Manual, newTag1.Id, i + "girl" + i)))
-            .Union(fileIds.Skip(60).Take(20).Select((x, i) => new BindTag(x, MetadataSource.Manual, newTag1.Id, "girl")))
-            .Union(fileIds.Skip(80).Take(20).Select((x, i) => new BindTag(x, MetadataSource.Manual, newTag1.Id, "1girl")))
+                          = fileIds.Take(20).Select((x, i) => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTag1.Id, "girl" + i))
+            .Union(fileIds.Skip(20).Take(20).Select((x, i) => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTag1.Id, i + "girl")))
+            .Union(fileIds.Skip(40).Take(20).Select((x, i) => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTag1.Id, i + "girl" + i)))
+            .Union(fileIds.Skip(60).Take(20).Select((x, i) => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTag1.Id, "girl")))
+            .Union(fileIds.Skip(80).Take(20).Select((x, i) => new FileTagRequest(x, WellKnownTagSources.Manual.Id, newTag1.Id, "1girl")))
             .ToList();
 
-        await httpClient.PostAsJsonAsync("/files/tags", new BindTagsCommand(
-            requests, SameTagHandleStrategy.ReplaceExistingValue));
+        await httpClient.PostAsJsonAsync(
+            "/files/tags",
+            new BindTagsRequest(
+                requests,
+                SameTagHandleStrategy.ReplaceExistingValue));
 
         // act
         var foundTagValues = await httpClient.PostAsJsonAsync(

@@ -1,21 +1,29 @@
 ﻿using ImoutoRebirth.Lilin.Application.Persistence;
+using ImoutoRebirth.Lilin.DataAccess;
 using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 
 namespace ImoutoRebirth.Lilin.Infrastructure.Repositories;
 
 internal class FileInfoRepository : IFileInfoRepository
 {
+    private readonly LilinDbContext _dbContext;
     private readonly IFileTagRepository _fileTagRepository;
     private readonly IFileNoteRepository _fileNoteRepository;
 
-    public FileInfoRepository(IFileTagRepository fileTagRepository, IFileNoteRepository fileNoteRepository)
+    public FileInfoRepository(
+        LilinDbContext dbContext,
+        IFileTagRepository fileTagRepository,
+        IFileNoteRepository fileNoteRepository)
     {
+        _dbContext = dbContext;
         _fileTagRepository = fileTagRepository;
         _fileNoteRepository = fileNoteRepository;
     }
 
     public async Task<FileInfo> Get(Guid fileId, CancellationToken ct)
     {
+        await _dbContext.LockFile(fileId, ct);
+
         var tags = await _fileTagRepository.GetForFile(fileId, ct);
         var notes = await _fileNoteRepository.GetForFile(fileId, ct);
 
@@ -25,7 +33,7 @@ internal class FileInfoRepository : IFileInfoRepository
     public async Task Save(FileInfo file)
     {
         await SaveNotes(file);
-        await SaveTags(file);
+        await _fileTagRepository.Save(file.FileId, file.Tags);
     }
 
     private async Task SaveNotes(FileInfo file)
@@ -58,28 +66,5 @@ internal class FileInfoRepository : IFileInfoRepository
         {
             await _fileNoteRepository.Delete(obsoleteNote);
         }
-    }
-
-    private async Task SaveTags(FileInfo file)
-    {
-        var existingTags = (await _fileTagRepository.GetForFile(file.FileId)).ToList();
-
-        var toAdd = new List<FileTag>();
-        foreach (var newTag in file.Tags)
-        {
-            var existedTag = existingTags.FirstOrDefault(x => x.Equals(newTag));
-
-            if (existedTag != null)
-            {
-                existingTags.Remove(existedTag);
-            }
-            else
-            {
-                toAdd.Add(newTag);
-            }
-        }
-        
-        await _fileTagRepository.AddBatch(toAdd);
-        await _fileTagRepository.DeleteBatch(existingTags);
     }
 }

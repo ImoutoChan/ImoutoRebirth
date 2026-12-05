@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Common;
+using ImoutoRebirth.Common;
 
 namespace ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 
@@ -16,7 +16,7 @@ public class FileNote
 
     public int Height { get; }
 
-    public MetadataSource Source { get; }
+    public int Source { get; }
 
     /// <summary>
     /// External id on source booru site.
@@ -30,7 +30,7 @@ public class FileNote
         int positionFromTop,
         int width,
         int height,
-        MetadataSource source,
+        int source,
         string? sourceId)
     {
         ArgumentValidator.NotNull(() => label);
@@ -50,7 +50,7 @@ public class FileNote
         && Source == note.Source
         && SourceId == note.SourceId;
     
-    public (Guid FileId, MetadataSource Source, string? SourceId) GetIdentity() => (FileId, Source, SourceId);
+    public (Guid FileId, int Source, string? SourceId) GetIdentity() => (FileId, Source, SourceId);
 
     public bool IsSameContent(FileNote note) =>
         Label == note.Label
@@ -66,7 +66,7 @@ public class FileNote
         int positionFromTop,
         int width,
         int height,
-        MetadataSource source,
+        int source,
         string? sourceId)
         => new(
             fileId,

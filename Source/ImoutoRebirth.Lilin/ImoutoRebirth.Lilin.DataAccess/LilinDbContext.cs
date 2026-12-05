@@ -1,8 +1,9 @@
-﻿using System.Data;
+using System.Data;
 using ImoutoRebirth.Common.Domain;
 using ImoutoRebirth.Common.Domain.EntityFrameworkCore;
 using ImoutoRebirth.Common.EntityFrameworkCore.TimeTrack;
 using ImoutoRebirth.Lilin.DataAccess.Entities;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using Microsoft.EntityFrameworkCore;
 
 namespace ImoutoRebirth.Lilin.DataAccess;
@@ -21,6 +22,8 @@ public class LilinDbContext : DbContext, IUnitOfWork
 
     public required DbSet<TagAliasEntity> TagAliases { get; set; }
 
+    public required DbSet<TagSourceEntity> TagSources { get; set; }
+
     public LilinDbContext(DbContextOptions<LilinDbContext> options, IEventStorage eventStorage) : base(options) 
         => _eventStorage = eventStorage;
 
@@ -36,6 +39,11 @@ public class LilinDbContext : DbContext, IUnitOfWork
             b.HasIndex(x => new {x.FileId});
             b.HasIndex(x => new {x.TagId});
             b.HasIndex(x => new {x.TagId, x.Value});
+            b.HasOne(x => x.TagSource)
+                .WithMany()
+                .HasForeignKey(x => x.Source)
+                .OnDelete(DeleteBehavior.Restrict);
+
             b.HasIndex(x => new {x.Source, x.TagId});
             b.HasIndex(x => new {x.FileId, x.TagId, x.Source});
             b.HasIndex(x => x.AddedOn);
@@ -77,6 +85,12 @@ public class LilinDbContext : DbContext, IUnitOfWork
         modelBuilder.Entity<NoteEntity>(b =>
         {
             b.HasIndex(x => x.FileId);
+        });
+
+        modelBuilder.Entity<TagSourceEntity>(b =>
+        {
+            b.Property(x => x.Id).ValueGeneratedNever();
+            b.Property(x => x.Name).HasMaxLength(TextSources.MaxNameLength);
         });
 
         modelBuilder.Entity<TagTypeEntity>(b =>

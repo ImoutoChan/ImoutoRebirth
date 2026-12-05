@@ -1,4 +1,5 @@
-﻿using AwesomeAssertions;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
+using AwesomeAssertions;
 using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 using Xunit;
 
@@ -12,8 +13,8 @@ public class FileInfoRemoveFileTagTests
         // arrange
         var fileId = Guid.NewGuid();
 
-        var source1 = MetadataSource.Danbooru;
-        var source2 = MetadataSource.Yandere;
+        var source1 = WellKnownTagSources.Danbooru.Id;
+        var source2 = WellKnownTagSources.Yandere.Id;
         var source1Tag1 = Guid.NewGuid();
 
         var fileInfo = new FileInfo(
@@ -35,15 +36,16 @@ public class FileInfoRemoveFileTagTests
         // assert
         fileInfo.Tags.Should().HaveCount(5);
         fileInfo.Tags.Where(x => x.Source == source1 && x.Value == "value2").Should().BeEmpty();
-    } 
+    }
+
     [Fact]
     public void ShouldNotRemoveWithDifferentValueOrSource()
     {
         // arrange
         var fileId = Guid.NewGuid();
 
-        var source1 = MetadataSource.Danbooru;
-        var source2 = MetadataSource.Yandere;
+        var source1 = WellKnownTagSources.Danbooru.Id;
+        var source2 = WellKnownTagSources.Yandere.Id;
         var source1Tag1 = Guid.NewGuid();
 
         var fileInfo = new FileInfo(

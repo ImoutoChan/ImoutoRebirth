@@ -63,5 +63,8 @@ internal class ImoutoViewerService : IImoutoViewerService
     }
 
     private static IEnumerable<SearchTagDto> GetDto(IEnumerable<SearchTag> searchTags) 
-        => searchTags.Select(x => new SearchTagDto(x.Tag.Id, x.Value, x.SearchType));
+        => searchTags.Select(x => new SearchTagDto(x.Tag.Id, x.Value, x.SearchType)
+        {
+            BuiltInSourcesOnly = x.BuiltInSourcesOnly
+        });
 }

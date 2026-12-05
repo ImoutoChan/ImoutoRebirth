@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Net;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -10,7 +10,6 @@ using ImoutoRebirth.Navigator.Services.Tags;
 using ImoutoRebirth.Navigator.Services.Tags.Model;
 using ImoutoRebirth.Navigator.UserControls;
 using ImoutoRebirth.Navigator.Utils;
-using Newtonsoft.Json;
 using Serilog;
 
 namespace ImoutoRebirth.Navigator.ViewModel;
@@ -96,6 +95,8 @@ internal partial class CurrentFileTagsVM : ObservableObject
         }
     }
 
+    public Task ReloadCurrentTags() => UpdateCurrentTags(_lastListEntryId);
+
     public async Task UpdateCurrentTags(Guid? fileId)
     {
         var request = ++_tagsRequest;
@@ -120,7 +121,7 @@ internal partial class CurrentFileTagsVM : ObservableObject
             .ToList();
 
         var userTags = tagVmsCollection
-            .Where(x => x.Model.Source == FileTagSource.Manual)
+            .Where(x => x.Model.IsEditable)
             .ToList();
 
         if (userTags.Any())
@@ -132,26 +133,26 @@ internal partial class CurrentFileTagsVM : ObservableObject
                     .ThenBy(x => x.Tag.Title))));
         }
 
-        var parsedSources = tagVmsCollection.Select(x => x.Model.Source)
-            .Where(x => x != FileTagSource.Manual)
-            .OrderBy(x => x)
-            .Distinct();
+        var sources = tagVmsCollection
+            .Where(x => !x.Model.IsEditable)
+            .Where(x => Settings.Default.ShowSystemTags || x.Tag.Type.Title != "LocalMeta")
+            .GroupBy(x => x.Model.Source.Id)
+            .OrderBy(x => x.Key);
 
-        foreach (var parsedSource in parsedSources)
+        foreach (var source in sources)
         {
             CurrentTagsSources.Add(new TagSourceVM(
-                parsedSource.ToString(),
-                new ObservableCollection<BindedTagVM>(tagVmsCollection
-                    .Where(x => Settings.Default.ShowSystemTags || x.Tag.Type.Title != "LocalMeta")
-                    .Where(x => x.Model.Source == parsedSource)
+                source.First().Model.Source.DisplayName,
+                new ObservableCollection<BindedTagVM>(source
                     .OrderBy(x => x.TypePriority)
                     .ThenBy(x => x.Tag.Title))));
         }
 
-        GetFavorite(tags);
-        GetRate(tags);
-        GetUgoiraFrameData(tags);
-        GetPixelSize(tags);
+        var builtInTags = tags.Where(x => x.Source.IsBuiltIn).ToArray();
+        GetFavorite(builtInTags);
+        GetRate(builtInTags);
+        UgoiraFrameDelays = UgoiraFrameData.GetDelays(tags);
+        GetPixelSize(builtInTags);
         IsRateSet = true;
 
         SetShowHotKeys();
@@ -215,18 +216,6 @@ internal partial class CurrentFileTagsVM : ObservableObject
         var favTag = tags.FirstOrDefault(x => x.Tag.Title == "Favorite");
         _isFavorite = favTag != null;
         OnPropertyChanged(nameof(IsFavorite));
-    }
-
-    private void GetUgoiraFrameData(IReadOnlyCollection<FileTag> tags)
-    {
-        var frameDataTag = tags.FirstOrDefault(x => x.Tag.Title == "UgoiraFrameData");
-
-        if (frameDataTag == null || string.IsNullOrEmpty(frameDataTag.Value))
-            return;
-
-        var frameData = JsonConvert.DeserializeObject<UgoiraFrameData>(frameDataTag.Value)!;
-
-        UgoiraFrameDelays = frameData.Data.Select(x => new DelayItem(x.Delay, x.File)).ToList();
     }
 
     private void GetPixelSize(IReadOnlyCollection<FileTag> tags)

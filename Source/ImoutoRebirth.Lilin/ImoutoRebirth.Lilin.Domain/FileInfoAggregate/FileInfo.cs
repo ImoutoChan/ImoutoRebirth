@@ -1,5 +1,6 @@
-﻿using ImoutoRebirth.Common;
+using ImoutoRebirth.Common;
 using ImoutoRebirth.Common.Domain;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 
 namespace ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 
@@ -22,14 +23,14 @@ public class FileInfo
     }
 
     public DomainResult UpdateMetadata(
-        MetadataSource source,
+        int sourceId,
         IReadOnlyCollection<FileTag> newFileTags,
         IReadOnlyCollection<FileNote> newFileNotes)
     {
-        if (source != MetadataSource.Manual)
+        if (sourceId != WellKnownTagSources.Manual.Id)
         {
-            _tags = _tags.Where(x => x.Source != source).ToList();
-            _notes = _notes.Where(x => x.Source != source).ToList();
+            _tags = _tags.Where(x => x.Source != sourceId).ToList();
+            _notes = _notes.Where(x => x.Source != sourceId).ToList();
         }
 
         foreach (var tag in newFileTags)
@@ -46,42 +47,25 @@ public class FileInfo
             _notes.Add(note);
         }
 
-        return [new FileInfoUpdatedDomainEvent(this, source)];
+        return [new FileInfoUpdatedDomainEvent(this, sourceId)];
     }
 
     public DomainResult UpdateLocationTags(
         IReadOnlyCollection<FileTag> newLocationTags,
         IReadOnlyCollection<Guid> presentedLocationTagIds)
     {
-        var obsoleteLocationTagIds = presentedLocationTagIds.ToHashSet();
+        var locationTagIds = presentedLocationTagIds.ToHashSet();
+        _tags.RemoveAll(x => x.Source == WellKnownTagSources.Manual.Id && locationTagIds.Contains(x.TagId));
+        _tags.AddRange(newLocationTags.Distinct());
 
-        foreach (var tag in newLocationTags)
-        {
-            if (_tags.Any(x => x.Equals(tag)))
-            {
-                obsoleteLocationTagIds.Remove(tag.TagId);
-                continue;
-            }
-
-            _tags.Add(tag);
-        }
-
-        _tags = _tags.Where(x => !obsoleteLocationTagIds.Contains(x.TagId)).ToList();
-
-        return [new FileInfoUpdatedDomainEvent(this, MetadataSource.Manual)];
+        return [new FileInfoUpdatedDomainEvent(this, WellKnownTagSources.Manual.Id)];
     }
 
-    public DomainResult RemoveFileTag(Guid tagId, MetadataSource source, string? value)
+    public DomainResult RemoveFileTag(Guid tagId, int source, string? value)
     {
-        var tag = Tags.FirstOrDefault(
-            x => x.TagId == tagId
-                 && x.Source == source
-                 && value == x.Value);
+        _tags.Remove(new FileTag(FileId, tagId, value, source));
 
-        if (tag != null)
-            _tags.Remove(tag);
-        
-        return new DomainResult { new FileInfoUpdatedDomainEvent(this, source) };
+        return [new FileInfoUpdatedDomainEvent(this, source)];
     }
 
     public DomainResult UpdateTags(IReadOnlyCollection<FileTag> fileTags, SameTagHandleStrategy sameTagHandleStrategy)

@@ -1,3 +1,4 @@
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using AwesomeAssertions;
 using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 using ImoutoRebirth.Lilin.Domain.TagAggregate;
@@ -9,11 +10,34 @@ namespace ImoutoRebirth.Lilin.Domain.Tests;
 public class FileInfoUpdateMetadataTests
 {
     private const string CurrentTagValue = "Value";
-    private const MetadataSource CurrentSource = MetadataSource.Danbooru;
-    private const MetadataSource NewSource = MetadataSource.Sankaku;
     private const string NewTagValue = "NewValue";
 
+    private static readonly int CurrentSource = WellKnownTagSources.Danbooru.Id;
+    private static readonly int NewSource = WellKnownTagSources.Sankaku.Id;
+
     private readonly Guid _fileId = Guid.NewGuid();
+
+    [Fact]
+    public void LocationRefreshOnlyReplacesManualBindings()
+    {
+        var manual = WellKnownTagSources.Manual.Id;
+        var custom = WellKnownTagSources.FirstCustomId;
+        var removed = Guid.NewGuid();
+        var kept = Guid.NewGuid();
+        var file = new FileInfo(
+            [
+                new(_fileId, removed, null, manual),
+                new(_fileId, removed, null, custom),
+                new(_fileId, kept, null, custom)
+            ],
+            [],
+            _fileId);
+
+        file.UpdateLocationTags([new(_fileId, kept, null, manual)], [removed, kept]);
+
+        file.Tags.Select(x => (x.TagId, x.Source)).Should().BeEquivalentTo(
+            [(removed, custom), (kept, custom), (kept, manual)]);
+    }
 
     [Fact]
     public void ShouldPreserveOtherFileTags_WhenUpdateMetadata_WithDifferentSource()
@@ -110,7 +134,7 @@ public class FileInfoUpdateMetadataTests
 
         var eventObject = result.EventsCollection.OfType<FileInfoUpdatedDomainEvent>().First();
         eventObject.Aggregate.FileId.Should().Be(_fileId);
-        eventObject.MetadataSource.Should().Be(NewSource);
+        eventObject.SourceId.Should().Be(NewSource);
     }
 
     [Fact]
@@ -119,8 +143,8 @@ public class FileInfoUpdateMetadataTests
         // arrange
         var fileId = Guid.NewGuid();
 
-        var source1 = MetadataSource.Danbooru;
-        var source2 = MetadataSource.Yandere;
+        var source1 = WellKnownTagSources.Danbooru.Id;
+        var source2 = WellKnownTagSources.Yandere.Id;
         var source1Tag1 = Guid.NewGuid();
         var source1Tag2 = Guid.NewGuid();
         var source1Tag3 = Guid.NewGuid();
@@ -174,8 +198,8 @@ public class FileInfoUpdateMetadataTests
         // arrange
         var fileId = Guid.NewGuid();
 
-        var source1 = MetadataSource.Danbooru;
-        var source2 = MetadataSource.Yandere;
+        var source1 = WellKnownTagSources.Danbooru.Id;
+        var source2 = WellKnownTagSources.Yandere.Id;
         var source1Tag1 = Guid.NewGuid();
         var source1Tag2 = Guid.NewGuid();
         var source1Tag3 = Guid.NewGuid();
@@ -229,7 +253,7 @@ public class FileInfoUpdateMetadataTests
         // arrange
         var fileId = Guid.NewGuid();
 
-        var source1 = MetadataSource.Danbooru;
+        var source1 = WellKnownTagSources.Danbooru.Id;
         var source1Tag1 = Guid.NewGuid();
         var source1Tag2 = Guid.NewGuid();
         var source1Tag3 = Guid.NewGuid();
@@ -274,7 +298,7 @@ public class FileInfoUpdateMetadataTests
         // arrange
         var fileId = Guid.NewGuid();
 
-        var source1 = MetadataSource.Manual;
+        var source1 = WellKnownTagSources.Manual.Id;
         var source1Tag1 = Guid.NewGuid();
         var source1Tag2 = Guid.NewGuid();
         var source1Tag3 = Guid.NewGuid();
@@ -320,6 +344,6 @@ public class FileInfoUpdateMetadataTests
         return new Tag(Guid.NewGuid(), tagType, "Tag", true, Array.Empty<string>(), TagOptions.None, default);
     }
         
-    private static FileNote CreateSomeNote(Guid fileId, MetadataSource source, string text = "", int? sourceId = null)
+    private static FileNote CreateSomeNote(Guid fileId, int source, string text = "", int? sourceId = null)
         => new(fileId, text, default, default, default, default, source, sourceId.ToString());
 }

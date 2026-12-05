@@ -7,21 +7,22 @@ namespace ImoutoRebirth.Navigator.ViewModel;
 
 internal class SearchTagVM : ObservableObject
 {
-    private readonly SearchTag _model;
     private Brush? _typeBrush;
 
-    public SearchTagVM(SearchTag model) => _model = model;
+    public SearchTagVM(SearchTag model) => Model = model;
 
-    public Tag Tag => _model.Tag;
+    public SearchTag Model { get; private set; }
+
+    public Tag Tag => Model.Tag;
         
     public Brush TypeBrush => _typeBrush ??= new SolidColorBrush(Tag.Type.Color.ToColor());
 
     public string? Value
     {
-        get => _model.Value;
+        get => Model.Value;
         set
         {
-            _model.Value = value;
+            Model = Model with { Value = value };
             OnPropertyChanged();
             OnPropertyChanged(nameof(ValueView));
         }
@@ -36,10 +37,10 @@ internal class SearchTagVM : ObservableObject
 
     public SearchType SearchType
     {
-        get => _model.SearchType;
+        get => Model.SearchType;
         set
         {
-            _model.SearchType = value;
+            Model = Model with { SearchType = value };
             OnPropertyChanged();
         }
     }
@@ -48,6 +49,4 @@ internal class SearchTagVM : ObservableObject
         => Tag.SynonymsCollection != null && Tag.SynonymsCollection.Any()
             ? string.Join(", ", Tag.SynonymsCollection)
             : "none";
-
-    public SearchTag Model => _model;
 }

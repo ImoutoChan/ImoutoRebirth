@@ -1,5 +1,6 @@
-﻿using ImoutoRebirth.Lilin.Application.FileInfoSlice.Commands;
+using ImoutoRebirth.Lilin.Application.FileInfoSlice.Commands;
 using ImoutoRebirth.Lilin.Domain.TagAggregate;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using ImoutoRebirth.Lilin.MessageContracts;
 using MassTransit;
 using MediatR;
@@ -32,19 +33,19 @@ public class UpdateMetadataCommandConsumer : IConsumer<UpdateMetadataCommand>
         await _mediator.Send(command);
     }
 
-    private static ImoutoRebirth.Lilin.Domain.FileInfoAggregate.MetadataSource Convert(MetadataSource metadata)
+    private static int Convert(MetadataSource metadata)
     {
         return metadata switch
         {
-            MetadataSource.Yandere => Domain.FileInfoAggregate.MetadataSource.Yandere,
-            MetadataSource.Danbooru => Domain.FileInfoAggregate.MetadataSource.Danbooru,
-            MetadataSource.Sankaku => Domain.FileInfoAggregate.MetadataSource.Sankaku,
-            MetadataSource.Manual => Domain.FileInfoAggregate.MetadataSource.Manual,
-            MetadataSource.Gelbooru => Domain.FileInfoAggregate.MetadataSource.Gelbooru,
-            MetadataSource.Rule34 => Domain.FileInfoAggregate.MetadataSource.Rule34,
-            MetadataSource.ExHentai => Domain.FileInfoAggregate.MetadataSource.ExHentai,
-            MetadataSource.Schale => Domain.FileInfoAggregate.MetadataSource.Schale,
-            MetadataSource.Lamia => Domain.FileInfoAggregate.MetadataSource.Lamia,
+            MetadataSource.Yandere => WellKnownTagSources.Yandere.Id,
+            MetadataSource.Danbooru => WellKnownTagSources.Danbooru.Id,
+            MetadataSource.Sankaku => WellKnownTagSources.Sankaku.Id,
+            MetadataSource.Manual => WellKnownTagSources.Manual.Id,
+            MetadataSource.Gelbooru => WellKnownTagSources.Gelbooru.Id,
+            MetadataSource.Rule34 => WellKnownTagSources.Rule34.Id,
+            MetadataSource.ExHentai => WellKnownTagSources.ExHentai.Id,
+            MetadataSource.Schale => WellKnownTagSources.Schale.Id,
+            MetadataSource.Lamia => WellKnownTagSources.Lamia.Id,
             _ => throw new ArgumentOutOfRangeException(nameof(metadata), metadata, null)
         };
     }

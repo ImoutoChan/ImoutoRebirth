@@ -1,4 +1,5 @@
-﻿using ImoutoRebirth.Common.MassTransit;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
+using ImoutoRebirth.Common.MassTransit;
 using ImoutoRebirth.Lilin.Application.FileInfoSlice.Commands;
 using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 using ImoutoRebirth.Lilin.Domain.TagAggregate;
@@ -11,8 +12,12 @@ using Microsoft.Extensions.DependencyInjection;
 namespace ImoutoRebirth.Lilin.IntegrationTests;
 
 [Collection("WebApplication")]
-public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Program> _webApp)
+public class ActualizeFileInfoForSourceCommandTests
 {
+    private readonly TestWebApplicationFactory<Program> _webApp;
+
+    public ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Program> webApp) => _webApp = webApp;
+
     [Fact]
     public async Task ActualizeFileInfoForSourceCommand()
     {
@@ -32,7 +37,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command = new ActualizeFileInfoForSourceCommand(
             Guid.NewGuid(),
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             newTags,
             [
                 new(
@@ -95,7 +100,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         firstFileNote.Height.Should().Be(expectedFileNote.Height);
         
         harness.Sent
-            .AnyMessage<SavedCommand>(x => x?.FileId == command.FileId && x.SourceId == (int)command.MetadataSource)
+            .AnyMessage<SavedCommand>(x => x?.FileId == command.FileId && x.SourceId == command.SourceId)
             .Should().BeTrue();
     }
     
@@ -120,7 +125,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             Array.Empty<ActualizeTag>(),
             [noteVersion1]);
         await mediator.Send(command);
@@ -136,7 +141,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command2 = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             Array.Empty<ActualizeTag>(),
             [noteVersion2]);
         await mediator.Send(command2);
@@ -158,7 +163,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         harness.Sent
             .SelectMessages<SavedCommand>()
-            .Where(x => x.FileId == command.FileId && x.SourceId == (int)command.MetadataSource)
+            .Where(x => x.FileId == command.FileId && x.SourceId == command.SourceId)
             .Should()
             .HaveCount(2);
     }
@@ -184,7 +189,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             Array.Empty<ActualizeTag>(),
             [noteVersion1]);
         await mediator.Send(command);
@@ -200,7 +205,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command2 = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             Array.Empty<ActualizeTag>(),
             [noteVersion2]);
         await mediator.Send(command2);
@@ -222,7 +227,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         harness.Sent
             .SelectMessages<SavedCommand>()
-            .Where(x => x.FileId == command.FileId && x.SourceId == (int)command.MetadataSource)
+            .Where(x => x.FileId == command.FileId && x.SourceId == command.SourceId)
             .Should()
             .HaveCount(2);
     }
@@ -246,7 +251,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         // act
         var command = new ActualizeFileInfoForSourceCommand(
             Guid.NewGuid(),
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             newTags,
             Array.Empty<ActualizeNote>());
 
@@ -282,7 +287,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command = new ActualizeFileInfoForSourceCommand(
             Guid.NewGuid(),
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             [new("General" + Guid.NewGuid(), "1girl" + Guid.NewGuid(), null, null, Domain.TagAggregate.TagOptions.None)],
             Array.Empty<ActualizeNote>());
 
@@ -291,7 +296,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         // act
         var command2 = new ActualizeFileInfoForSourceCommand(
             Guid.NewGuid(),
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             [command.Tags.First() with
             {
                 Options = TagOptions.Counter, 
@@ -335,7 +340,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             newTags,
             [
                 new(
@@ -363,7 +368,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var command2 = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             newTags2,
             [
                 new(
@@ -411,7 +416,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         firstFileNote.Height.Should().Be(expectedFileNote.Height);
         
         harness.Sent
-            .AnyMessage<SavedCommand>(x => x?.FileId == fileId && x.SourceId == (int)command.MetadataSource)
+            .AnyMessage<SavedCommand>(x => x?.FileId == fileId && x.SourceId == command.SourceId)
             .Should().BeTrue();
     }
     
@@ -436,7 +441,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var commandDanbooru = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Danbooru,
+            WellKnownTagSources.Danbooru.Id,
             newTags,
             [
                 new(
@@ -460,7 +465,7 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         
         var commandYandere = new ActualizeFileInfoForSourceCommand(
             fileId,
-            Domain.FileInfoAggregate.MetadataSource.Yandere,
+            WellKnownTagSources.Yandere.Id,
             newTagsYandere,
             [
                 new(
@@ -481,14 +486,14 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
 
         foreach (var tag in commandDanbooru.Tags)
         {
-            var fileTag = fileTags.FirstOrDefault(x => x.Tag!.Name == tag.Name && x.FileId == fileId && x.Source == MetadataSource.Danbooru);
+            var fileTag = fileTags.FirstOrDefault(x => x.Tag!.Name == tag.Name && x.FileId == fileId && x.Source == WellKnownTagSources.Danbooru.Id);
             fileTag.Should().NotBeNull();
             fileTag!.Tag!.Type!.Name.Should().Be(tag.Type);
         }
         
         foreach (var tag in commandYandere.Tags)
         {
-            var fileTag = fileTags.FirstOrDefault(x => x.Tag!.Name == tag.Name && x.FileId == fileId && x.Source == MetadataSource.Yandere);
+            var fileTag = fileTags.FirstOrDefault(x => x.Tag!.Name == tag.Name && x.FileId == fileId && x.Source == WellKnownTagSources.Yandere.Id);
             fileTag.Should().NotBeNull();
             fileTag!.Tag!.Type!.Name.Should().Be(tag.Type);
         }
@@ -498,11 +503,11 @@ public class ActualizeFileInfoForSourceCommandTests(TestWebApplicationFactory<Pr
         firstFileNoteCount.Should().Be(2);
         
         harness.Sent
-            .AnyMessage<SavedCommand>(x => x?.FileId == fileId && x.SourceId == (int)MetadataSource.Danbooru)
+            .AnyMessage<SavedCommand>(x => x?.FileId == fileId && x.SourceId == WellKnownTagSources.Danbooru.Id)
             .Should().BeTrue();
         
         harness.Sent
-            .AnyMessage<SavedCommand>(x => x?.FileId == fileId && x.SourceId == (int)MetadataSource.Yandere)
+            .AnyMessage<SavedCommand>(x => x?.FileId == fileId && x.SourceId == WellKnownTagSources.Yandere.Id)
             .Should().BeTrue();
     }
 }
