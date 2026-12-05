@@ -1,5 +1,7 @@
 # Unreleased
 
+# v4.31.0
+
 **If you use Danbooru, enter your numeric user ID in Tori under Accounts → Danbooru when upgrading.** Some API requests can fail with HTTP 403 without it.
 
 ### Highlights
