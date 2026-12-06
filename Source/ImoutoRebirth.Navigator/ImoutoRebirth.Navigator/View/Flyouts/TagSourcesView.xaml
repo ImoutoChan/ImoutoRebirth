@@ -27,34 +27,58 @@
                   SelectionMode="Single"
                   HeadersVisibility="Column">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="Auto" />
-                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" />
-                <DataGridCheckBoxColumn Header="Built-in" Binding="{Binding IsBuiltIn}" />
-                <DataGridCheckBoxColumn Header="Archived" Binding="{Binding IsArchived}" />
+                <DataGridTextColumn Header="ID" Binding="{Binding Id, Mode=OneWay}" Width="Auto" />
+                <DataGridTextColumn Header="Name" Binding="{Binding Name, Mode=OneWay}" Width="*" />
+                <DataGridTemplateColumn Header="Status" Width="Auto">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Margin="6,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Text" Value="Active" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsArchived}" Value="True">
+                                                <Setter Property="Text" Value="Archived" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsBuiltIn}" Value="True">
+                                                <Setter Property="Text" Value="Built-in" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
             </DataGrid.Columns>
         </DataGrid>
 
         <StackPanel Grid.Row="2" Margin="0,14,0,0">
-            <TextBlock Text="Name" />
-            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
-                     IsEnabled="{Binding CanEdit}"
-                     MaxLength="128"
-                     Margin="0,4,0,10" />
-
-            <CheckBox Content="Archived"
-                      IsChecked="{Binding IsArchived}"
-                      IsEnabled="{Binding CanEdit}"
-                      Visibility="{Binding IsExisting, Converter={StaticResource BooleanToVisibilityConverter}}"
-                      Margin="0,0,0,10" />
+            <StackPanel Visibility="{Binding ShowEditor, Converter={StaticResource BooleanToVisibilityConverter}}">
+                <TextBlock Text="Name" />
+                <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
+                         IsEnabled="{Binding CanEdit}"
+                         MaxLength="128"
+                         Margin="0,4,0,10" />
+            </StackPanel>
 
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <TextBlock Text="{Binding Error}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <Button Grid.Column="1" Content="Save" Command="{Binding SaveCommand}" />
+                <Button Grid.Column="1"
+                        Content="{Binding ArchiveActionLabel}"
+                        Command="{Binding ChangeArchiveCommand}"
+                        Visibility="{Binding IsCustomSource, Converter={StaticResource BooleanToVisibilityConverter}}"
+                        Margin="0,0,8,0" />
+                <Button Grid.Column="2"
+                        Content="Save"
+                        Command="{Binding SaveCommand}"
+                        Visibility="{Binding ShowEditor, Converter={StaticResource BooleanToVisibilityConverter}}" />
             </Grid>
         </StackPanel>
     </Grid>

@@ -42,11 +42,11 @@ public class TagSourcesTests
     }
 
     [Fact]
-    public async Task FailedRefreshAfterUpdateKeepsTheSavedNameAndArchiveState()
+    public async Task RenamingKeepsTheArchiveStateWhenRefreshFails()
     {
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
-        var source = new TagSource(9, false, false, "Agent");
+        var source = new TagSource(9, true, false, "Agent");
         var other = new TagSource(10, false, false, "Other");
         client.Setup(x => x.GetTagSourcesAsync()).ThrowsAsync(new HttpRequestException());
         client.Setup(x => x.UpdateTagSourceAsync(source.Id, It.IsAny<UpdateTagSourceRequest>())).Returns(Task.CompletedTask);
@@ -54,8 +54,7 @@ public class TagSourcesTests
         {
             Sources = [source, other],
             SelectedSource = source,
-            Name = " Reviewed ",
-            IsArchived = true
+            Name = " Reviewed "
         };
 
         await vm.SaveCommand.ExecuteAsync(null);
@@ -64,11 +63,52 @@ public class TagSourcesTests
         vm.SelectedSource = other;
         vm.SelectedSource = vm.Sources.Single(x => x.Id == source.Id);
         vm.Name.Should().Be("Reviewed");
-        vm.IsArchived.Should().BeTrue();
+        vm.SelectedSource!.IsArchived.Should().BeTrue();
         await vm.SaveCommand.ExecuteAsync(null);
         client.Verify(
             x => x.UpdateTagSourceAsync(source.Id, It.Is<UpdateTagSourceRequest>(r => r.Name == "Reviewed" && r.IsArchived)),
             Times.Exactly(2));
+    }
+
+    [Theory]
+    [InlineData(false, "Archive", "Restore")]
+    [InlineData(true, "Restore", "Archive")]
+    public async Task ArchiveActionPreservesTheSavedNameAndUnsavedDraft(bool isArchived, string action, string nextAction)
+    {
+        using var http = new HttpClient();
+        var client = new Mock<TagSourcesClient>(http);
+        var source = new TagSource(9, isArchived, false, "Agent");
+        var updated = new TagSource(source.Id, !isArchived, false, source.Name);
+        client.Setup(x => x.UpdateTagSourceAsync(source.Id, It.IsAny<UpdateTagSourceRequest>())).Returns(Task.CompletedTask);
+        client.Setup(x => x.GetTagSourcesAsync()).ReturnsAsync([updated]);
+        var vm = new TagSourcesVM(client.Object) { Sources = [source], SelectedSource = source, Name = "Draft" };
+
+        vm.ArchiveActionLabel.Should().Be(action);
+        await vm.ChangeArchiveCommand.ExecuteAsync(null);
+
+        vm.ArchiveActionLabel.Should().Be(nextAction);
+        vm.SelectedSource.Should().BeSameAs(updated);
+        vm.Name.Should().Be("Draft");
+        client.Verify(
+            x => x.UpdateTagSourceAsync(source.Id, It.Is<UpdateTagSourceRequest>(r => r.Name == source.Name && r.IsArchived != isArchived)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task BuiltInSourceHasNoEditOrArchiveAction()
+    {
+        using var http = new HttpClient();
+        var client = new Mock<TagSourcesClient>(http);
+        var vm = new TagSourcesVM(client.Object) { SelectedSource = new TagSource(3, false, true, "Manual") };
+
+        vm.ShowEditor.Should().BeFalse();
+        vm.IsCustomSource.Should().BeFalse();
+        vm.SaveCommand.CanExecute(null).Should().BeFalse();
+        vm.ChangeArchiveCommand.CanExecute(null).Should().BeFalse();
+        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.ChangeArchiveCommand.ExecuteAsync(null);
+
+        client.VerifyNoOtherCalls();
     }
 
     [Fact]

@@ -15,8 +15,8 @@ internal partial class TagSourcesVM : ObservableObject
     public partial IReadOnlyCollection<TagSource> Sources { get; set; } = [];
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsExisting), nameof(CanEdit))]
-    [NotifyCanExecuteChangedFor(nameof(SaveCommand))]
+    [NotifyPropertyChangedFor(nameof(ShowEditor), nameof(CanEdit), nameof(IsCustomSource), nameof(ArchiveActionLabel))]
+    [NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(ChangeArchiveCommand))]
     public partial TagSource? SelectedSource { get; set; }
 
     [ObservableProperty]
@@ -24,21 +24,22 @@ internal partial class TagSourcesVM : ObservableObject
     public partial string Name { get; set; } = string.Empty;
 
     [ObservableProperty]
-    public partial bool IsArchived { get; set; }
-
-    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsIdle), nameof(CanEdit))]
-    [NotifyCanExecuteChangedFor(nameof(CreateCommand), nameof(RefreshCommand), nameof(SaveCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CreateCommand), nameof(RefreshCommand), nameof(SaveCommand), nameof(ChangeArchiveCommand))]
     public partial bool IsBusy { get; set; }
 
     [ObservableProperty]
     public partial string? Error { get; set; }
 
-    public bool IsExisting => SelectedSource is not null;
-
     public bool IsIdle => !IsBusy;
 
-    public bool CanEdit => IsIdle && SelectedSource is not { IsBuiltIn: true };
+    public bool ShowEditor => SelectedSource is not { IsBuiltIn: true };
+
+    public bool CanEdit => IsIdle && ShowEditor;
+
+    public bool IsCustomSource => SelectedSource is { IsBuiltIn: false };
+
+    public string ArchiveActionLabel => SelectedSource is { IsArchived: true } ? "Restore" : "Archive";
 
     public event EventHandler? SourcesChanged;
 
@@ -77,30 +78,50 @@ internal partial class TagSourcesVM : ObservableObject
     }
 
     [RelayCommand(CanExecute = nameof(CanSave))]
-    private async Task SaveAsync()
+    private Task SaveAsync()
+    {
+        if (!CanSave())
+            return Task.CompletedTask;
+
+        var name = Name.Trim();
+        return SelectedSource is { } source
+            ? SaveChanges(() => UpdateSource(source, name, source.IsArchived))
+            : SaveChanges(() => _client.CreateTagSourceAsync(new CreateTagSourceCommand(name)));
+    }
+
+    [RelayCommand(CanExecute = nameof(CanChangeArchive))]
+    private Task ChangeArchiveAsync()
+    {
+        if (!IsIdle || SelectedSource is not { IsBuiltIn: false } source)
+            return Task.CompletedTask;
+
+        var draftName = Name != source.Name ? Name : null;
+        return SaveChanges(() => UpdateSource(source, source.Name, !source.IsArchived), draftName);
+    }
+
+    private async Task<TagSource> UpdateSource(TagSource source, string name, bool isArchived)
+    {
+        await _client.UpdateTagSourceAsync(source.Id, new UpdateTagSourceRequest(isArchived, name));
+        return new TagSource(source.Id, isArchived, source.IsBuiltIn, name);
+    }
+
+    private async Task SaveChanges(Func<Task<TagSource>> save, string? draftName = null)
     {
         IsBusy = true;
         Error = null;
 
         try
         {
-            var name = Name.Trim();
-            if (SelectedSource is { } source)
-            {
-                var updated = new TagSource(source.Id, IsArchived, source.IsBuiltIn, name);
-                await _client.UpdateTagSourceAsync(source.Id, new UpdateTagSourceRequest(updated.IsArchived, name));
-                Sources = Sources.Select(x => x.Id == updated.Id ? updated : x).ToArray();
-                SelectedSource = updated;
-            }
-            else
-            {
-                var created = await _client.CreateTagSourceAsync(new CreateTagSourceCommand(name));
-                Sources = [.. Sources, created];
-                SelectedSource = created;
-            }
-
+            var saved = await save();
+            Sources = Sources.Any(x => x.Id == saved.Id)
+                ? Sources.Select(x => x.Id == saved.Id ? saved : x).ToArray()
+                : [.. Sources, saved];
+            SelectedSource = saved;
             SourcesChanged?.Invoke(this, EventArgs.Empty);
             await LoadSources();
+
+            if (draftName is not null && SelectedSource?.Id == saved.Id)
+                Name = draftName;
         }
         catch (Exception ex)
         {
@@ -116,10 +137,11 @@ internal partial class TagSourcesVM : ObservableObject
     private bool CanSave()
         => CanEdit && !string.IsNullOrWhiteSpace(Name);
 
+    private bool CanChangeArchive() => IsIdle && IsCustomSource;
+
     private void EditSource(TagSource? source)
     {
         Name = source?.Name ?? string.Empty;
-        IsArchived = source?.IsArchived ?? false;
         Error = null;
     }
 
