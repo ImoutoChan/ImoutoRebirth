@@ -31,7 +31,7 @@ public class TextSources
         while (_sources.ContainsKey(sourceId))
             sourceId = checked(sourceId + 1);
 
-        var source = new TagSource(sourceId, name, IsBuiltIn: false, IsArchived: false);
+        var source = new TagSource(sourceId, name, IsArchived: false);
         _sources.Add(sourceId, source);
 
         return source;

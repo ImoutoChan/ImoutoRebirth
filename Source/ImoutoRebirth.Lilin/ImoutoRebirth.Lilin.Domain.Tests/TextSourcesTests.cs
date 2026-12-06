@@ -29,7 +29,7 @@ public class TextSourcesTests
     [Fact]
     public void AddSkipsLegacyIdsAndPermitsDuplicateNames()
     {
-        var sources = new TextSources([.. WellKnownTagSources.All, new(9, "Legacy", false, true)]);
+        var sources = new TextSources([.. WellKnownTagSources.All, new(9, "Legacy", IsArchived: true)]);
         var first = sources.Add("  Manual  ");
         var second = sources.Add("Manual");
 

@@ -1,6 +1,7 @@
 using ImoutoRebirth.Common.Cqrs.Abstract;
 using ImoutoRebirth.Lilin.Application.FileInfoSlice.Queries;
 using ImoutoRebirth.Lilin.DataAccess;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using ImoutoRebirth.Lilin.Infrastructure.Mappers;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +20,7 @@ internal class FileInfoQueryHandler : IQueryHandler<FileInfoQuery, DetailedFileI
             .Include(x => x.Tag)
             .ThenInclude(x => x!.Type)
             .Include(x => x.TagSource)
-            .Where(x => x.FileId == request.FileId && (request.IncludeCustomSources || x.TagSource!.IsBuiltIn))
+            .Where(x => x.FileId == request.FileId && (request.IncludeCustomSources || WellKnownTagSources.Ids.Contains(x.Source)))
             .ToListAsync(cancellationToken: ct);
         
         var fileNotes = await _lilinDbContext.Notes

@@ -14,7 +14,7 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
     [DbContext(typeof(LilinDbContext))]
     partial class LilinDbContextModelSnapshot : ModelSnapshot
     {
-        public override string LastMigrationId => "20261205205605_AddTagSources";
+        public override string LastMigrationId => "20261206191510_DropTagSourceIsBuiltIn";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -179,9 +179,6 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
                         .HasColumnType("integer");
 
                     b.Property<bool>("IsArchived")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsBuiltIn")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Name")

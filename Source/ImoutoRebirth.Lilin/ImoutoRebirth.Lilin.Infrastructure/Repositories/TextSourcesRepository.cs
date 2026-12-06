@@ -18,7 +18,7 @@ internal class TextSourcesRepository : ITextSourcesRepository
 
     public Task<TextSources> GetForBinding(IReadOnlyCollection<int> sourceIds, CancellationToken ct)
     {
-        if (sourceIds.All(id => WellKnownTagSources.Find(id) is not null))
+        if (sourceIds.All(WellKnownTagSources.Ids.Contains))
             return Get(ct);
 
         return Load(_dbContext.TagSources.FromSqlRaw("""SELECT * FROM "TagSources" FOR SHARE""").AsNoTracking(), ct);
@@ -50,7 +50,6 @@ internal class TextSourcesRepository : ITextSourcesRepository
                 {
                     Id = source.Id,
                     Name = source.Name,
-                    IsBuiltIn = source.IsBuiltIn,
                     IsArchived = source.IsArchived
                 });
             }

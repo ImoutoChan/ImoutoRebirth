@@ -1,6 +1,7 @@
 using ImoutoRebirth.Common.Cqrs.Abstract;
 using ImoutoRebirth.Lilin.Application.FileInfoSlice.Queries;
 using ImoutoRebirth.Lilin.DataAccess;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using Microsoft.EntityFrameworkCore;
 
 namespace ImoutoRebirth.Lilin.Infrastructure.Queries;
@@ -15,7 +16,7 @@ internal class FileRatingsQueryHandler : IQueryHandler<FileRatingsQuery, IReadOn
     {
         var tags = await _db.FileTags
             .Where(x => request.FileIds.Contains(x.FileId)
-                        && x.TagSource!.IsBuiltIn
+                        && WellKnownTagSources.Ids.Contains(x.Source)
                         && (x.Tag!.Name == "Favorite" || x.Tag.Name == "Rate"))
             .Select(x => new { x.FileId, x.Tag!.Name, x.Value })
             .ToListAsync(ct);

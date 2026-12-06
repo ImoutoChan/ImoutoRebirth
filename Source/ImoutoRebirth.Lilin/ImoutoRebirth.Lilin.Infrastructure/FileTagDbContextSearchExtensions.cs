@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using ImoutoRebirth.Lilin.Application.FileInfoSlice.Queries;
 using ImoutoRebirth.Lilin.DataAccess;
 using ImoutoRebirth.Lilin.DataAccess.Entities;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using Microsoft.EntityFrameworkCore;
 
 namespace ImoutoRebirth.Lilin.Infrastructure;
@@ -112,7 +113,7 @@ internal static class FileTagDbContextSearchExtensions
         SearchEntry entry)
     {
         if (entry.BuiltInSourcesOnly)
-            query = query.Where(x => x.TagSource!.IsBuiltIn);
+            query = query.Where(x => WellKnownTagSources.Ids.Contains(x.Source));
 
         if (entry.TagIds.Count == 1)
         {

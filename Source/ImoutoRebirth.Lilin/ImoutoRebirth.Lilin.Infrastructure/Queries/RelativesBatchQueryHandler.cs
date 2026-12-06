@@ -1,6 +1,7 @@
 ﻿using ImoutoRebirth.Common.Cqrs.Abstract;
 using ImoutoRebirth.Lilin.Application.FileInfoSlice.Queries;
 using ImoutoRebirth.Lilin.DataAccess;
+using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 using Microsoft.EntityFrameworkCore;
 using NinjaNye.SearchExtensions;
 
@@ -19,7 +20,7 @@ internal class RelativesBatchQueryHandler : IQueryHandler<RelativesBatchQuery, I
             return [];
 
         var request = _lilinDbContext.FileTags
-            .Where(x => x.TagSource!.IsBuiltIn)
+            .Where(x => WellKnownTagSources.Ids.Contains(x.Source))
             .Where(x => x.Tag!.Name == "ParentMd5" || x.Tag.Name == "Child")
             .Search(x => x.Value).Containing(hashes.ToArray())
             .Select(x => new

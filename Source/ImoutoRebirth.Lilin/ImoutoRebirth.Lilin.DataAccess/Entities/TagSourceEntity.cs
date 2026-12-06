@@ -6,7 +6,5 @@ public class TagSourceEntity
 
     public required string Name { get; set; }
 
-    public bool IsBuiltIn { get; set; }
-
     public bool IsArchived { get; set; }
 }
