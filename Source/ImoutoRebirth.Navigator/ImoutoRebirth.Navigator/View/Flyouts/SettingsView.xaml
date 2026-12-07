@@ -166,6 +166,15 @@
                         Click="TagSourcesButton_Click"
                         Margin="0,25,0,0" />
 
+                <Button Content="Backups..."
+                        Click="Backups_Click"
+                        Margin="0,25,0,0" />
+                <TextBlock x:Name="BackupStatus"
+                           Margin="0,6,0,0"
+                           TextWrapping="Wrap"
+                           Opacity=".8"
+                           IsVisibleChanged="BackupStatusChanged" />
+
                 <Button Content="Integrity Reports..."
                         Click="IntegrityReportsButton_Click"
                         Margin="0,25,0,0" />

@@ -23,6 +23,7 @@
                           xmlns:navigator="clr-namespace:ImoutoRebirth.Navigator"
                           xmlns:tz="http://schemas.abtsoftware.co.uk/transitionz"
                           xmlns:vwp="clr-namespace:WpfToolkit.Controls;assembly=VirtualizingWrapPanel"
+                          xmlns:backups="clr-namespace:ImoutoRebirth.Navigator.Slices.Backups"
                           xmlns:integrityReport="clr-namespace:ImoutoRebirth.Navigator.Slices.IntegrityReport"
                           xmlns:fileInfo="clr-namespace:ImoutoRebirth.Navigator.Slices.FileInfo"
                           d:DataContext="{d:DesignInstance viewModel:MainWindowVM, IsDesignTimeCreatable=False}"
@@ -143,6 +144,27 @@
                 </b:Interaction.Triggers>
 
                 <integrityReport:IntegrityReportsView />
+            </metroControl:Flyout>
+
+            <metroControl:Flyout x:Name="BackupsFlyout"
+                                 Width="550"
+                                 Header="Backups"
+                                 Position="Right">
+                <backups:BackupsView x:Name="BackupsPanel" />
+            </metroControl:Flyout>
+
+            <metroControl:Flyout x:Name="BackupDetailsFlyout"
+                                 Width="550"
+                                 Header="Backup Details"
+                                 Position="Right">
+                <backups:BackupDetailsView x:Name="BackupDetailsPanel" />
+            </metroControl:Flyout>
+
+            <metroControl:Flyout x:Name="BackupSettingsFlyout"
+                                 Width="550"
+                                 Header="Backup Settings"
+                                 Position="Right">
+                <backups:BackupSettingsView x:Name="BackupSettingsPanel" />
             </metroControl:Flyout>
         </metroControl:FlyoutsControl>
     </metroControl:MetroWindow.Flyouts>

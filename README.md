@@ -84,6 +84,33 @@ The main idea of the app is that you have different collections with media that 
 
 Old video guide with installation and initial configuration, while obsolete still can give you some insights: https://youtu.be/rEg0WMQgmoE
 
+# Backups
+
+ImoutoRebirth automatically backs up your collections, tags, notes and other library metadata together with Navigator, Viewer and service settings. You can use the archive to restore them on a clean installation. Backups are enabled on installation or the first update that includes this feature.
+
+> **Back up images, videos and other collection files separately.** The archive does not contain your media files.
+
+Tori enables a Windows scheduled task at 03:00 local time every day. It runs while you are signed in, even with Navigator closed, and catches up on missed runs. Open **Navigator → Settings → Backups** to create a manual copy, verify, pin or delete archives, change the schedule or choose another drive.
+
+The default location is `%LocalAppData%\ImoutoRebirth\Backups`. Copy your backups to another drive before reinstalling Windows. Changing the folder leaves old archives in place. The defaults keep 7 daily, 4 weekly and 12 monthly backups. Yearly, manual and pinned copies are kept indefinitely. A single archive can cover several periods.
+
+Database dumps always include webhook URLs, which may contain tokens. Backup uses the PostgreSQL connections configured in Tori and does not create database roles or change passwords. Account export and password protection are independent and off by default. Exporting credentials without encryption exposes passwords, API keys and database connection strings to anyone who can read the archive. Store the password separately. Older backups still require their original password after a password change.
+
+## Restoring a backup
+
+On a clean installation, open Tori, choose **Restore from backup** on the **Prerequisites** screen and select a trusted `.imoutorebirth.backup` file or folder. Database dumps can execute SQL. Enter the archive password if required, review the new installation settings and install. Tori restores all collections to new databases, applies migrations and lists their original paths. Reconnect unavailable drives or manage the affected collections in Navigator. Updates never restore a backup. Check your folders and run Integrity Reports in Navigator after restoring.
+
+Open the ZIP64 file with 7-Zip to inspect `manifest.json`, `checksums.json`, desktop, service and schedule settings under `settings` and three independent PostgreSQL custom-format dumps under `databases`. Password-protected archives use ZIP AES-256. Integrity report history and MassTransit queues are excluded. The databases are captured independently and can reflect slightly different points in time.
+
+For manual recovery, extract the archive and use a **new empty database** on a compatible PostgreSQL server. Run these commands from the extracted directory for Room.
+
+```powershell
+createdb -h localhost -U postgres imouto_room_restore
+pg_restore -h localhost -U postgres -d imouto_room_restore --no-owner --no-acl --exit-on-error --single-transaction .\databases\Room.dump
+```
+
+Repeat with separate fresh databases for `Lilin.dump` and `Meido.dump`. Review paths and connection strings before applying settings on a new machine.
+
 # Internal configuration
 
 ## configuration.json

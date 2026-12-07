@@ -1,6 +1,7 @@
 using System.Windows.Controls;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Messaging;
+using ImoutoRebirth.Tori.Services;
 using ImoutoRebirth.Tori.UI.Services;
 using Microsoft.Extensions.Options;
 using InstallationStepViewModel = ImoutoRebirth.Tori.UI.Steps.InstallationStepViewModel;
@@ -66,6 +67,14 @@ public partial class InstallerViewModel : ObservableObject
         if (isInstallationStarted)
             return;
             
+        if (step is InstallerStep.Prerequisites or InstallerStep.Welcome && RestoreSession.Current is { } restore)
+        {
+            if (restore.OriginalConfiguration is { } original)
+                _configurationStorage.UpdateConfiguration(_ => original);
+
+            restore.Dispose();
+        }
+
         CurrentStep = step;
         CurrentStepControl = _viewFactory.CreateStepControl(step);
     }

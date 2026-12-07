@@ -26,7 +26,14 @@ public class ConfigurationBuilder : IConfigurationBuilder
         var serviceDirectories = updaterLocation.GetDirectories();
         foreach (var serviceDirectory in serviceDirectories)
         {
-            object? configuration = serviceDirectory.Name switch
+            var component = serviceDirectory.Name switch
+            {
+                "Viewer" => "Imouto.Viewer",
+                "Arachne" or "Harpy" or "Kekkai" or "Lilin" or "Meido" or "Room" or "Lamia"
+                    => "ImoutoRebirth." + serviceDirectory.Name,
+                _ => serviceDirectory.Name
+            };
+            object? configuration = component switch
             {
                 "Imouto.Viewer" => new
                 {

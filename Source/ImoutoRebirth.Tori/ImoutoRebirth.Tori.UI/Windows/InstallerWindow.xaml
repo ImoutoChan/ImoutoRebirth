@@ -33,7 +33,8 @@
 
             <userControls:InstallWizardStepsProgress 
                 Grid.Column="1" 
-                State="{Binding CurrentStepControl.DataContext.State}" 
+                IsEnabled="{Binding CurrentStepControl.IsEnabled}"
+                State="{Binding CurrentStepControl.DataContext.State}"
                 OnStateClicked="InstallWizardStepsProgress_OnOnStateClicked" />
         </Grid>
         

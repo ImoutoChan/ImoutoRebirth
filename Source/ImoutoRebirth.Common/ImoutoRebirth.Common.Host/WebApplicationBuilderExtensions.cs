@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ImoutoRebirth.Common.Host;
 
@@ -12,6 +13,7 @@ public static class WebApplicationBuilderExtensions
         Directory.SetCurrentDirectory(
             Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!);
 
+        appBuilder.Services.AddHostedService<RestoreBarrier>();
         return appBuilder;
     }
 
@@ -20,6 +22,7 @@ public static class WebApplicationBuilderExtensions
         Directory.SetCurrentDirectory(
             Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!);
 
+        appBuilder.Services.AddHostedService<RestoreBarrier>();
         return appBuilder;
     }
 

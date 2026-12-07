@@ -1,4 +1,5 @@
-﻿using System.IO;
+using System.Diagnostics;
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
@@ -50,6 +51,18 @@ public partial class InstallationStepViewModel : ObservableValidator, IStep
 
     [ObservableProperty]
     private bool _displayPleaseWait = false;
+
+    [ObservableProperty]
+    private bool _isRestored;
+
+    [ObservableProperty]
+    private string _restoreSummary = "";
+
+    [ObservableProperty]
+    private IReadOnlyCollection<RestoredLocation> _restoredLocations = [];
+
+    [ObservableProperty]
+    private bool _hasUnavailableFolders;
 
     public InstallationStepViewModel(
         IMessenger messenger,
@@ -105,7 +118,6 @@ public partial class InstallationStepViewModel : ObservableValidator, IStep
             Application.Current.Shutdown();
         };
 
-
         if (appSettings.Value.AutoUpdate)
         {
             _ = Install();
@@ -149,7 +161,8 @@ public partial class InstallationStepViewModel : ObservableValidator, IStep
         if (isInstalled)
         {
             _installationFinished = DateTimeOffset.UtcNow;
-            _dispatcherTimerOnSuccess.Start();
+            if (RestoreSession.Current == null)
+                _dispatcherTimerOnSuccess.Start();
         }
     }
 
@@ -204,10 +217,32 @@ public partial class InstallationStepViewModel : ObservableValidator, IStep
         }
         ProgressValue = 20;
 
-        await _installer.WizardInstallOrUpdate(
-            _appSettings.Value.UpdaterLocation,
-            _appSettings.Value.ForcedUpdate,
-            _configurationStorage.CurrentConfiguration);
+        var restore = RestoreSession.Current;
+        var configuration = _configurationStorage.CurrentConfiguration;
+        if (restore == null)
+        {
+            await _installer.WizardInstallOrUpdate(
+                _appSettings.Value.UpdaterLocation,
+                _appSettings.Value.ForcedUpdate,
+                configuration);
+        }
+        else
+        {
+            if (_configurationStorage.IsUpdating)
+                throw new InvalidOperationException("Restoration requires a clean installation.");
+
+            AppendLog("Restoring all collections and settings to a new installation…");
+            await _installer.RestoreNewInstallation(_appSettings.Value.UpdaterLocation, configuration, restore);
+
+            RestoredLocations = restore.Locations;
+            HasUnavailableFolders = RestoredLocations.Any(location => !location.Available && location.Path.Length > 0);
+
+            RestoreSummary = restore.Summary;
+            AppendLog(RestoreSummary);
+
+            RemainingSecondsUntilClosed = null;
+            IsRestored = true;
+        }
 
         _logger.LogInformation("Installation process finished");
 
@@ -219,24 +254,45 @@ public partial class InstallationStepViewModel : ObservableValidator, IStep
     [RelayCommand]
     public void CloseApp() => Application.Current.Shutdown();
 
+    [RelayCommand]
+    private void OpenNavigator()
+    {
+        var config = _configurationStorage.CurrentConfiguration;
+
+        try
+        {
+            var exe = Path.Combine(config.InstallLocation, "Navigator", "ImoutoRebirth.Navigator.exe");
+            Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { exe } });
+            CloseApp();
+        }
+        catch (Exception error)
+        {
+            AppendLog(error.Message);
+        }
+    }
+
     private async Task LogConfiguration()
     {
         await _configurationStorage.ConfigurationLoaded;
 
-        var configuration = JsonSerializer.Serialize(
+        var configuration = ImoutoRebirth.Backup.Core.Configuration.Profiles.Sanitize(JsonSerializer.Serialize(
             _configurationStorage.CurrentConfiguration.WriteToDictionary(),
-            new JsonSerializerOptions { WriteIndented = true });
-        
+            new JsonSerializerOptions { WriteIndented = true }));
+
         LogString = null;
+
         AppendLog("Preparing to install with the following configuration");
         AppendLog();
+
         AppendLog($"Install Location: {_configurationStorage.CurrentConfiguration.InstallLocation}");
         AppendLog($"Installing PostgreSQL: {_configurationStorage.ShouldInstallPostgreSql}");
         AppendLog($"Installing Runtimes: {_configurationStorage.ShouldInstallRuntimes}");
         AppendLog();
+
         AppendLog($"Current version: {await _versionService.GetLocalVersion(new(_configurationStorage.CurrentConfiguration.InstallLocation))}");
         AppendLog($"New version: {_versionService.GetNewVersion()}");
         AppendLog();
+
         AppendLog($"Configuration:");
         AppendLog(configuration);
         AppendLog();

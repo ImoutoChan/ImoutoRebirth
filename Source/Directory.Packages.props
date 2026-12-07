@@ -100,6 +100,8 @@
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageVersion>
         <PackageVersion Include="NodaTime.Serialization.SystemTextJson" Version="1.4.0"/>
+        <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15"/>
+        <PackageVersion Include="System.Configuration.ConfigurationManager" Version="10.0.15"/>
         <PackageVersion Include="SharpCompress" Version="0.50.12"/>
         <PackageVersion Include="stbychkov.AutoLoggerMessage" Version="1.0.17"/>
         <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(MicrosoftMinorVersion)"/>

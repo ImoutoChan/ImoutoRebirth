@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using ImoutoViewer.ImoutoRebirth.NavigatorArgs;
 using ImoutoViewer.ImoutoRebirth.Services;
 using ImoutoViewer.ViewModel;
@@ -31,6 +31,7 @@ partial class App
         }
 
         SettingsUpgradeService.UpgradeSettingsIfRequired();
+        global::ImoutoRebirth.Backup.Core.Configuration.Profiles.Initialize("Viewer", ImoutoViewer.Properties.Settings.Default);
 
         //Start the main window
         _mainWindowVm = new MainWindowVM();

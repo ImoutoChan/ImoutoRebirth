@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Common.EntityFrameworkCore;
+using ImoutoRebirth.Common.EntityFrameworkCore;
 using ImoutoRebirth.Common.Host;
 using ImoutoRebirth.Common.Logging;
 using ImoutoRebirth.Common.MassTransit;
@@ -44,6 +44,7 @@ var app = builder.Build();
 
 app.MapWebEndpoints();
 app.MigrateIfNecessary<LilinDbContext>();
-app.Run();
+if (Environment.GetEnvironmentVariable("IMOUTO_MIGRATE_ONLY") != "1")
+    app.Run();
 
 public partial class Program;

@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Common.Host;
+using ImoutoRebirth.Common.Host;
 using ImoutoRebirth.Common.Logging;
 using ImoutoRebirth.Common.MassTransit;
 using ImoutoRebirth.Common.OpenTelemetry;
@@ -39,6 +39,6 @@ builder.Services
     .AddMeidoInfrastructure()
     .AddSqlMassTransit(builder.Configuration, "meido", с => с.AddMeidoMassTransitSetup(), true, typeof(NewFileCommandConsumer).Assembly);
 
-await builder.Build()
-    .MigrateMeido()
-    .RunAsync();
+var host = builder.Build().MigrateMeido();
+if (Environment.GetEnvironmentVariable("IMOUTO_MIGRATE_ONLY") != "1")
+    await host.RunAsync();

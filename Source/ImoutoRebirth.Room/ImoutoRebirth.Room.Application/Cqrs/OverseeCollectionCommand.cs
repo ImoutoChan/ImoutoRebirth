@@ -1,4 +1,4 @@
-﻿using System.Runtime.CompilerServices;
+using System.Runtime.CompilerServices;
 using ImoutoRebirth.Common.Cqrs.Abstract;
 using ImoutoRebirth.Common.Domain;
 
@@ -47,9 +47,15 @@ internal class OverseeCollectionCommandHandler : ICommandHandler<OverseeCollecti
         var collectionId = command.CollectionId;
         var collection = await _collectionRepository.GetById(collectionId).GetAggregateOrThrow();
 
+        if (collection.DestinationFolder.DestinationDirectory is { Exists: false })
+            return new(false);
+
         var anyFileAdded = false;
         foreach (var sourceFolder in collection.SourceFolders)
         {
+            if (!Directory.Exists(sourceFolder.Path))
+                continue;
+
             var prepared = PrepareNewFiles(collectionId, sourceFolder, collection.DestinationFolder, ct);
             var withoutDuplicates = RemoveMd5Duplicates(prepared);
             

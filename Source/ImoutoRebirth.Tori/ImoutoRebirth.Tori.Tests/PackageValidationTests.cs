@@ -47,14 +47,14 @@ public class PackageValidationTests : IDisposable
 
     private void CreateLegacyPackage()
     {
-        foreach (var name in new[] { "Room", "Lilin", "Arachne", "Harpy", "Kekkai", "Lamia", "Meido", "Navigator" })
+        foreach (var name in new[] { "Room", "Lilin", "Arachne", "Harpy", "Kekkai", "Lamia", "Meido", "Navigator", "Backup" })
         {
             var service = "ImoutoRebirth." + name;
-            var assembly = name is "Kekkai" or "Navigator" ? service : service + ".Host";
+            var assembly = name is "Kekkai" or "Navigator" or "Backup" ? service : service + ".Host";
             var directory = _package.CreateSubdirectory(service);
             foreach (var suffix in new[] { ".exe", ".dll", ".deps.json", ".runtimeconfig.json" })
                 File.WriteAllBytes(Path.Combine(directory.FullName, assembly + suffix), [1]);
-            if (name != "Navigator")
+            if (name is not ("Navigator" or "Backup"))
                 File.WriteAllText(Path.Combine(directory.FullName, "appsettings.Production.json"), "{}");
         }
 

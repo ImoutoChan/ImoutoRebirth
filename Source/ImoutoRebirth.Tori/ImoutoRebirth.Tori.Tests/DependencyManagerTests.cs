@@ -13,6 +13,14 @@ public class DependencyManagerTests
     public DependencyManagerTests(ITestOutputHelper output) => _output = output;
 
     [Fact]
+    public async Task PostgresInstaller_WhenDownloadIsCorrupt_ShouldRejectBeforeExecution()
+    {
+        using var file = new MemoryStream("Invalid installer"u8.ToArray());
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => PostgresInstaller.Verify(file));
+    }
+
+    [Fact]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "Postgres")]
     public async Task DependencyManager_WhenCalledOnLocal_ShouldReturnVersions()

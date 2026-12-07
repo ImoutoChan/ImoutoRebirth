@@ -25,6 +25,7 @@ class Build : NukeBuild
     Project[] ProjectsToPublish =>
     [
         SolutionX.ImoutoRebirth_Arachne.ImoutoRebirth_Arachne_Host,
+        SolutionX.ImoutoRebirth_Backup.ImoutoRebirth_Backup,
         SolutionX.ImoutoRebirth_Harpy.ImoutoRebirth_Harpy_Host,
         SolutionX.ImoutoRebirth_Kekkai.ImoutoRebirth_Kekkai,
         SolutionX.ImoutoRebirth_Lilin.ImoutoRebirth_Lilin_Host,

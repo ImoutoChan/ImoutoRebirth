@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using CommunityToolkit.Mvvm.Messaging;
 using ImoutoRebirth.Tori.Services;
 using ImoutoRebirth.Tori.UI.Services;
@@ -97,6 +97,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _serviceProvider.Dispose();
+        RestoreSession.Current?.Dispose();
         base.OnExit(e);
     }
 

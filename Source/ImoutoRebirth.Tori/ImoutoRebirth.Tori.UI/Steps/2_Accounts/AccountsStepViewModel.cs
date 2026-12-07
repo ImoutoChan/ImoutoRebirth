@@ -2,6 +2,7 @@
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using ImoutoRebirth.Tori.Configuration;
+using ImoutoRebirth.Tori.Services;
 using ImoutoRebirth.Tori.UI.Services;
 using ImoutoRebirth.Tori.UI.Windows;
 using System.Diagnostics;
@@ -15,51 +16,51 @@ public partial class AccountsStepViewModel : ObservableObject, IStep
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDanbooruFilled))]
-    private string _danbooruLogin;
+    private string _danbooruLogin = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDanbooruFilled))]
-    private string _danbooruApiKey;
+    private string _danbooruApiKey = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsDanbooruFilled))]
-    private string _danbooruUserId;
+    private string _danbooruUserId = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSankakuFilled))]
-    private string _sankakuLogin;
+    private string _sankakuLogin = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSankakuFilled))]
-    private string _sankakuPassword;
+    private string _sankakuPassword = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsYandereFilled))]
-    private string _yandereLogin;
+    private string _yandereLogin = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsYandereFilled))]
-    private string _yandereApiKey;
+    private string _yandereApiKey = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGelbooruFilled))]
-    private string _gelbooruUserId;
+    private string _gelbooruUserId = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGelbooruFilled))]
-    private string _gelbooruApiKey;
+    private string _gelbooruApiKey = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRule34Filled))]
-    private string _rule34UserId;
+    private string _rule34UserId = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsRule34Filled))]
-    private string _rule34ApiKey;
+    private string _rule34ApiKey = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExhentaiFilled))]
-    private string _exHentaiIpbMemberId;
+    private string _exHentaiIpbMemberId = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExhentaiFilled))]
@@ -67,11 +68,11 @@ public partial class AccountsStepViewModel : ObservableObject, IStep
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExhentaiFilled))]
-    private string _exHentaiIgneous;
+    private string _exHentaiIgneous = "";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsExhentaiFilled))]
-    private string _exHentaiUserAgent;
+    private string _exHentaiUserAgent = "";
 
     public bool IsDanbooruFilled
         => !string.IsNullOrWhiteSpace(DanbooruLogin)
@@ -97,19 +98,30 @@ public partial class AccountsStepViewModel : ObservableObject, IStep
         _messenger = messenger;
         _configurationStorage = configurationStorage;
 
-        var currentConfiguration = configurationStorage.CurrentConfiguration;
+        LoadAccounts();
+    }
+
+    public void LoadAccounts()
+    {
+        var currentConfiguration = _configurationStorage.CurrentConfiguration;
+
 
         DanbooruApiKey = currentConfiguration.Api.DanbooruApiKey;
         DanbooruLogin = currentConfiguration.Api.DanbooruLogin;
         DanbooruUserId = currentConfiguration.Api.DanbooruUserId;
+
         SankakuLogin = currentConfiguration.Api.SankakuLogin;
         SankakuPassword = currentConfiguration.Api.SankakuPassword;
+
         YandereLogin = currentConfiguration.Api.YandereLogin;
         YandereApiKey = currentConfiguration.Api.YandereApiKey;
+
         GelbooruApiKey = currentConfiguration.Api.GelbooruApiKey;
         GelbooruUserId = currentConfiguration.Api.GelbooruUserId;
         Rule34UserId = currentConfiguration.Api.Rule34UserId;
+
         Rule34ApiKey = currentConfiguration.Api.Rule34ApiKey;
+
         ExHentaiIpbMemberId = currentConfiguration.ExHentai.IpbMemberId;
         ExHentaiIpbPassHash = currentConfiguration.ExHentai.IpbPassHash;
         ExHentaiIgneous = currentConfiguration.ExHentai.Igneous;
@@ -128,7 +140,11 @@ public partial class AccountsStepViewModel : ObservableObject, IStep
     }
 
     [RelayCommand]
-    private void GoBack() => _messenger.Send(new NavigateTo(InstallerStep.Prerequisites));
+    private void GoBack()
+    {
+        var previous = RestoreSession.Current == null ? InstallerStep.Prerequisites : InstallerStep.Welcome;
+        _messenger.Send(new NavigateTo(previous));
+    }
 
     [RelayCommand]
     private void OpenHyperlink(string url)

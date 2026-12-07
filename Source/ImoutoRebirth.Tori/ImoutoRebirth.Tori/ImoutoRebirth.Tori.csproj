@@ -23,6 +23,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="ImoutoRebirth.Tori.Tests" />
+        <InternalsVisibleTo Include="ImoutoRebirth.Backup.Tests" />
+        <ProjectReference Include="..\..\ImoutoRebirth.Backup\ImoutoRebirth.Backup.Core\ImoutoRebirth.Backup.Core.csproj" />
         <ProjectReference Include="..\..\ImoutoRebirth.Common\ImoutoRebirth.Common\ImoutoRebirth.Common.csproj" />
     </ItemGroup>
 

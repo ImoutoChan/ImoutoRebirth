@@ -1,0 +1,60 @@
+<UserControl x:Class="ImoutoRebirth.Navigator.Slices.Backups.BackupDetailsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="http://metro.mahapps.com/winfx/xaml/controls">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="BackupStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <DataTemplate x:Key="DetailRow">
+                <Grid Margin="0,5">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.1*" />
+                        <ColumnDefinition Width="1.3*" />
+                    </Grid.ColumnDefinitions>
+
+                    <TextBlock Text="{Binding Key}" Opacity=".78" FontSize="14" />
+                    <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" FontSize="14" FontWeight="SemiBold" TextAlignment="Right" />
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24,4,24,20">
+            <Button Style="{StaticResource TextAction}" Content="← Backups" Click="Back"
+                    Padding="0,2,12,2" HorizontalAlignment="Left" />
+
+            <DockPanel Margin="0,18,0,10">
+                <TextBlock Style="{StaticResource Glyph}" Text="&#xE81C;" FontSize="24" Margin="0,0,14,0" />
+                <StackPanel>
+                    <TextBlock x:Name="Title" Style="{StaticResource Heading}" FontSize="18" />
+                    <TextBlock x:Name="Subtitle" Style="{StaticResource Hint}" Margin="0,4,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <ItemsControl x:Name="Info" ItemTemplate="{StaticResource DetailRow}" />
+            <Border Style="{StaticResource Divider}" Margin="0,14" />
+
+            <TextBlock Text="Contents" Style="{StaticResource Heading}" Margin="0,0,0,8" />
+            <ItemsControl x:Name="Contents" ItemTemplate="{StaticResource DetailRow}" />
+
+            <Border Style="{StaticResource Divider}" Margin="0,14" />
+            <DockPanel>
+                <Button Style="{StaticResource Primary}" DockPanel.Dock="Left" Click="Verify" Content="Verify backup" />
+                <Button Style="{StaticResource Secondary}" DockPanel.Dock="Left" Margin="12,0,0,0"
+                        Click="Show" Content="Show in Explorer" />
+                <Button Style="{StaticResource Secondary}" HorizontalAlignment="Right"
+                        Click="Pin" x:Name="PinAction" Content="Keep forever" />
+            </DockPanel>
+            <DockPanel Margin="0,8,0,0">
+                <Button Style="{StaticResource Secondary}" Click="Delete" DockPanel.Dock="Right"
+                        Content="Delete backup" />
+                <Button Style="{StaticResource Secondary}" Click="Restore" HorizontalAlignment="Left"
+                        Content="How to restore →" />
+            </DockPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

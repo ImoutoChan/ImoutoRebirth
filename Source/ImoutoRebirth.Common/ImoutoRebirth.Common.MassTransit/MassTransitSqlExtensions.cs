@@ -5,12 +5,26 @@ using MassTransit.SqlTransport.PostgreSql;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Npgsql;
 
 namespace ImoutoRebirth.Common.MassTransit;
 
 public static class MassTransitSqlExtensions
 {
+    private static void AddTransportMigration(IServiceCollection services)
+    {
+        var start = services.Count;
+        services.AddPostgresMigrationHostedService();
+
+        if (!File.Exists(Path.Combine(AppContext.BaseDirectory, "..", "restore.lock")))
+            return;
+
+        var migration = services.Skip(start).Single(x => x.ServiceType == typeof(IHostedService));
+        services.Remove(migration);
+        services.Insert(0, migration);
+    }
+
     public static IServiceCollection AddSqlMassTransit(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -38,7 +52,7 @@ public static class MassTransitSqlExtensions
             options.AdminPassword = builder.Password;
             options.Port = builder.Port;
         });
-        services.AddPostgresMigrationHostedService();
+        AddTransportMigration(services);
         
         services.RemoveAll<ISqlTransportDatabaseMigrator>();
         services.AddTransient<PostgresDatabaseMigrator>();

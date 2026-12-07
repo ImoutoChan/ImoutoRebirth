@@ -13,13 +13,13 @@ public interface IWindowsServicesManager
 {
     Task LogServices();
 
-    Task StopServices();
+    Task StopServices(IReadOnlyCollection<string>? names = null);
 
-    Task DeleteServices();
+    Task DeleteServices(IReadOnlyCollection<string>? names = null);
 
-    Task CreateServices(IReadOnlyCollection<(string Name, string ExePath)> newServices);
+    Task CreateServices(IReadOnlyCollection<(string Name, string ExePath)> newServices, Action<string>? created = null);
 
-    Task StartServices();
+    Task StartServices(IReadOnlyCollection<string>? names = null);
 }
 
 [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility")]
@@ -35,9 +35,9 @@ public class FakeWindowsServicesManager : IWindowsServicesManager
         _logger.LogInformation("Installed services: {InstalledServices}", installedServicesString);
     }
 
-    public async Task StopServices()
+    public async Task StopServices(IReadOnlyCollection<string>? names = null)
     {
-        var services = await GetWindowsServices();
+        var services = (await GetWindowsServices()).Where(x => names == null || names.Contains(x.ServiceName));
         
         foreach (var service in services)
         {
@@ -50,9 +50,9 @@ public class FakeWindowsServicesManager : IWindowsServicesManager
         }
     }
 
-    public async Task DeleteServices()
+    public async Task DeleteServices(IReadOnlyCollection<string>? names = null)
     {
-        var services = await GetWindowsServices();
+        var services = (await GetWindowsServices()).Where(x => names == null || names.Contains(x.ServiceName));
 
         foreach (var service in services)
         {
@@ -62,21 +62,22 @@ public class FakeWindowsServicesManager : IWindowsServicesManager
         }
     }
 
-    public Task CreateServices(IReadOnlyCollection<(string Name, string ExePath)> newServices)
+    public Task CreateServices(IReadOnlyCollection<(string Name, string ExePath)> newServices, Action<string>? created = null)
     {
         foreach (var service in newServices)
         {
             _logger.LogInformation("Creating {ServiceName} with exe {ServiceExe}", service.Name, service.ExePath);
             _logger.LogInformation("RUN sc create {ServiceName} binPath= \"{ServiceExe}\"", service.Name, service.ExePath);
+            created?.Invoke(service.Name);
             _logger.LogInformation("Created {ServiceName}", service.Name);
         }
 
         return Task.CompletedTask;
     }
 
-    public async Task StartServices()
+    public async Task StartServices(IReadOnlyCollection<string>? names = null)
     {
-        var services = await GetWindowsServices();
+        var services = (await GetWindowsServices()).Where(x => names == null || names.Contains(x.ServiceName));
         
         foreach (var service in services)
         {
@@ -118,9 +119,9 @@ public class WindowsServicesManager : IWindowsServicesManager
         _logger.LogInformation("Installed services: {InstalledServices}", installedServicesString);
     }
 
-    public async Task StopServices()
+    public async Task StopServices(IReadOnlyCollection<string>? names = null)
     {
-        var services = await GetWindowsServices();
+        var services = (await GetWindowsServices()).Where(x => names == null || names.Contains(x.ServiceName));
 
         foreach (var service in services.OrderBy(x => x.ServiceName != HarpyServiceName))
         {
@@ -134,9 +135,9 @@ public class WindowsServicesManager : IWindowsServicesManager
         }
     }
 
-    public async Task StartServices()
+    public async Task StartServices(IReadOnlyCollection<string>? names = null)
     {
-        var services = await GetWindowsServices();
+        var services = (await GetWindowsServices()).Where(x => names == null || names.Contains(x.ServiceName));
         
         foreach (var service in services.OrderBy(x => x.ServiceName != RoomServiceName))
         {
@@ -208,9 +209,9 @@ public class WindowsServicesManager : IWindowsServicesManager
         }
     }
 
-    public async Task DeleteServices()
+    public async Task DeleteServices(IReadOnlyCollection<string>? names = null)
     {
-        var services = await GetWindowsServices();
+        var services = (await GetWindowsServices()).Where(x => names == null || names.Contains(x.ServiceName));
 
         foreach (var service in services)
         {
@@ -234,13 +235,16 @@ public class WindowsServicesManager : IWindowsServicesManager
 
             using var process = Process.Start(startInfo);
             await process!.WaitForExitAsync();
+            if (process.ExitCode != 0)
+                throw new InvalidOperationException($"Unable to delete service {service.ServiceName}.");
+
             _logger.LogInformation("Deleted {ServiceName}", service.ServiceName);
         }
     }
 
-    public async Task CreateServices(IReadOnlyCollection<(string Name, string ExePath)> newServices)
+    public async Task CreateServices(IReadOnlyCollection<(string Name, string ExePath)> newServices, Action<string>? created = null)
     {
-        if (newServices.Count == 0)
+        if (newServices.None())
             return;
 
         //sc.exe create <new_service_name> binPath= "<path_to_the_service_executable>"
@@ -288,6 +292,7 @@ public class WindowsServicesManager : IWindowsServicesManager
                     $"Unable to create service {service.Name}: sc.exe exited with code {process.ExitCode}. {output} {error}");
             }
 
+            created?.Invoke(service.Name);
             _logger.LogInformation("Created {ServiceName}", service.Name);
         }
     }

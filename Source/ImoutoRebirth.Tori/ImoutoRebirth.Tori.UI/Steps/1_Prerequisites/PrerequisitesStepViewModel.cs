@@ -30,6 +30,7 @@ public partial class PrerequisitesStepViewModel : ObservableObject, IStep
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ServiceName), nameof(ServiceVersion), nameof(Port))]
+    [NotifyCanExecuteChangedFor(nameof(RestoreCommand))]
     private bool _isLoading;
 
     [ObservableProperty]
@@ -64,6 +65,8 @@ public partial class PrerequisitesStepViewModel : ObservableObject, IStep
     public string Title => "Prerequisites";
 
     public int State => 1;
+
+    public bool CanRestore => !_configurationStorage.IsUpdating;
 
     public string ServiceName => PostgresWindowsServices.FirstOrDefault()?.ServiceName
                                  ?? (IsLoading ? "loading..." : "not found");
@@ -121,12 +124,23 @@ public partial class PrerequisitesStepViewModel : ObservableObject, IStep
     }
 
     [RelayCommand]
-    private void GoNext()
+    private void GoNext() => ContinueTo(InstallerStep.Accounts);
+
+    private bool CanStartRestore() => CanRestore && !IsLoading;
+
+    [RelayCommand(CanExecute = nameof(CanStartRestore))]
+    private void Restore()
+    {
+        if (CanRestore)
+            ContinueTo(InstallerStep.Welcome);
+    }
+
+    private void ContinueTo(InstallerStep step)
     {
         _configurationStorage.ShouldInstallPostgreSql = ShouldInstallPostgres;
         _configurationStorage.ShouldInstallRuntimes = ShouldInstallRuntimes;
 
-        _messenger.Send(new NavigateTo(InstallerStep.Accounts));
+        _messenger.Send(new NavigateTo(step));
     }
 }
 

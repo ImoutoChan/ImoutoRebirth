@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using ImoutoRebirth.Common;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Win32;
 
 namespace ImoutoRebirth.Tori.Services;
 
@@ -43,7 +44,6 @@ public class DependencyManagerOptions
 [SuppressMessage("Interoperability", "CA1416:Validate platform compatibility")]
 public partial class DependencyManager : IDependencyManager
 {
-    private const string DefaultPostgresVersion = "16.8.0";
     private const int DefaultPostgresPort = 5432;
     private const string DefaultPostgresPassword = "postgres";
 
@@ -52,14 +52,12 @@ public partial class DependencyManager : IDependencyManager
     private readonly ILogger<DependencyManager> _logger;
     private readonly IOptions<DependencyManagerOptions> _options;
     private readonly Lazy<Task<ExecuteCommandResult>> _dotnetRuntimesOutput;
-    private readonly Lazy<Task<bool>> _ensureChocoInstalled;
 
     public DependencyManager(ILogger<DependencyManager> logger, IOptions<DependencyManagerOptions> options)
     {
         _logger = logger;
         _options = options;
         _dotnetRuntimesOutput = new(() => ExecuteDotnetCommand("--list-runtimes"), LazyThreadSafetyMode.ExecutionAndPublication);
-        _ensureChocoInstalled = new(() => EnsureChocoInstalled(), LazyThreadSafetyMode.ExecutionAndPublication);
 
         _isDryRun = options.Value.IsDryRun;
     }
@@ -107,10 +105,10 @@ public partial class DependencyManager : IDependencyManager
     }
 
     public Task<bool> IsDotnetAspNetRuntimeInstalled(string version)
-        => IsDotnetRuntimeInstalled("Microsoft.AspNetCore.App", version);
+        => IsDotnetRuntimeInstalled(DotnetRuntime.AspNet.Framework, version);
 
     public Task<bool> IsDotnetDesktopRuntimeInstalled(string version)
-        => IsDotnetRuntimeInstalled("Microsoft.WindowsDesktop.App", version);
+        => IsDotnetRuntimeInstalled(DotnetRuntime.Desktop.Framework, version);
 
     private async Task<bool> IsDotnetRuntimeInstalled(string runtimeName, string requiredVersion)
     {
@@ -119,11 +117,11 @@ public partial class DependencyManager : IDependencyManager
         if (!Version.TryParse(requiredVersion, out var required))
             return false;
 
-        var pattern = $@"{Regex.Escape(runtimeName)}\s+(?<version>\d+\.\d+\.\d+)";
+        var pattern = $@"{Regex.Escape(runtimeName)}\s+(?<version>\d+\.\d+\.\d+)\s";
 
         return Regex.Matches(outputResult.Output, pattern)
             .Select(match => Version.TryParse(match.Groups["version"].Value, out var v) ? v : null)
-            .Any(v => v is not null && v.Major == required.Major && v >= required);
+            .Any(v => v is not null && v.Major == required.Major && v.Minor == required.Minor && v >= required);
     }
 
     public async Task<IReadOnlyCollection<string>> GetDotnetRuntimes()
@@ -134,55 +132,70 @@ public partial class DependencyManager : IDependencyManager
 
     public async Task<bool> InstallPostgres(int port = DefaultPostgresPort, string pass = DefaultPostgresPassword)
     {
-        _logger.LogInformation("Installing PostgreSQL {Version}...", DefaultPostgresVersion);
+        _logger.LogInformation("Installing PostgreSQL {Version}...", PostgresInstaller.Release);
 
-        var arguments = $"install postgresql16 --version {DefaultPostgresVersion} -y --params \"'/Password:{pass} /Port:{port}'\"";
-        var result = await ExecuteChocoCommand(arguments);
+        if (_isDryRun)
+            return true;
 
-        if (result.ExitCode == 0)
+        try
         {
+            if (GetPostgresWindowsServices().Any(x => x.Version?.Major == PostgresInstaller.MajorVersion))
+            {
+                _logger.LogWarning("PostgreSQL is already installed. Use the existing instance");
+                return false;
+            }
+
+            await PostgresInstaller.Install(port, pass);
+
             _logger.LogInformation("PostgreSQL installed");
             return true;
         }
-        else
+        catch (Exception ex)
         {
-            _logger.LogWarning("PostgreSQL installation failed: {Error}", result.Error);
+            _logger.LogWarning(ex, "PostgreSQL installation failed");
             return false;
         }
     }
 
-    public async Task<bool> InstallDotnetAspNetRuntime(string version)
+    public Task<bool> InstallDotnetAspNetRuntime(string version)
+        => InstallRuntime(DotnetRuntime.AspNet, version);
+
+    public Task<bool> InstallDotnetDesktopRuntime(string version)
+        => InstallRuntime(DotnetRuntime.Desktop, version);
+
+    private async Task<bool> InstallRuntime(DotnetRuntime runtime, string version)
     {
-        _logger.LogInformation("Installing ASP.NET Core runtime {Version}...", version);
+        if (_isDryRun)
+            return true;
 
-        var result = await ExecuteChocoCommand($"install dotnet-aspnetruntime --version {version} -y");
-
-        if (result.ExitCode == 0)
+        try
         {
-            _logger.LogInformation("ASP.NET Core runtime installation completed");
+            if (await IsDotnetRuntimeInstalled(runtime.Framework, version))
+            {
+                _logger.LogInformation("{Framework} is already installed", runtime.Framework);
+                return true;
+            }
+
+            _logger.LogInformation("Downloading {Framework} from Microsoft", runtime.Framework);
+            var installer = await runtime.Resolve(Version.Parse(version));
+
+            _logger.LogInformation("Installing {Installer}", installer.Url.Segments.Last());
+            var code = await installer.Run(["/install", "/quiet", "/norestart"]);
+
+            if (code == 3010)
+            {
+                _logger.LogWarning("Windows needs a restart to finish installing {Framework}", runtime.Framework);
+            }
+            else if (code != 0)
+            {
+                throw new InvalidOperationException($"Runtime installer exited with code {code}");
+            }
+
             return true;
         }
-        else
+        catch (Exception ex)
         {
-            _logger.LogWarning("ASP.NET Core runtime installation failed: {Error}", result.Error);
-            return false;
-        }
-    }
-
-    public async Task<bool> InstallDotnetDesktopRuntime(string version)
-    {
-        _logger.LogInformation("Installing .NET Desktop runtime {Version}...", version);
-
-        var result = await ExecuteChocoCommand($"install dotnet-desktopruntime --version {version} -y");
-
-        if (result.ExitCode == 0)
-        {
-            _logger.LogInformation(".NET Desktop runtime installation completed");
-            return true;
-        }
-        else
-        {
-            _logger.LogWarning(".NET Desktop runtime installation failed: {Error}", result.Error);
+            _logger.LogWarning(ex, "Failed to install {Framework}", runtime.Framework);
             return false;
         }
     }
@@ -191,14 +204,24 @@ public partial class DependencyManager : IDependencyManager
     {
         try
         {
+            var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+            const string registryKey = @"HKEY_LOCAL_MACHINE\SOFTWARE\dotnet\Setup\InstalledVersions\x64";
+            var location = Registry.GetValue(registryKey, "InstallLocation", null) as string
+                ?? Path.Combine(programFiles, "dotnet");
+
+            var dotnet = Path.Combine(location, "dotnet.exe");
+            if (!File.Exists(dotnet))
+                return new ExecuteCommandResult(-1, "", "The x64 .NET host was not found");
+
             var startInfo = new ProcessStartInfo
             {
-                FileName = "dotnet",
+                FileName = dotnet,
                 Arguments = arguments,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
-                CreateNoWindow = true
+                CreateNoWindow = true,
+                Environment = { ["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1" }
             };
 
             LogProcessStartInfo(startInfo);
@@ -213,44 +236,6 @@ public partial class DependencyManager : IDependencyManager
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to execute dotnet command: {Arguments}", arguments);
-            return new ExecuteCommandResult(-1, "", ex.ToString());
-        }
-    }
-
-    private async Task<ExecuteCommandResult> ExecuteChocoCommand(string arguments)
-    {
-        try
-        {
-            if (!await _ensureChocoInstalled.Value)
-                return new ExecuteCommandResult(-1, "", "Chocolatey not installed");
-
-            if (_isDryRun)
-            {
-                arguments = $"{arguments} --noop";
-                _logger.LogInformation("Running in dry run mode, command will not make actual changes");
-            }
-
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = "choco",
-                Arguments = arguments,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            LogProcessStartInfo(startInfo);
-
-            using var process = Process.Start(startInfo);
-            if (process == null)
-                return new ExecuteCommandResult(-1, string.Empty, "Failed to start process");
-
-            return await TraceProcessOutputAndWaitForExitWithResult(process);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to execute choco command: {Arguments}", arguments);
             return new ExecuteCommandResult(-1, "", ex.ToString());
         }
     }
@@ -301,98 +286,12 @@ public partial class DependencyManager : IDependencyManager
         }
     }
 
-    private async Task<bool> EnsureChocoInstalled()
-    {
-        try
-        {
-            var startInfo = new ProcessStartInfo
-            {
-                FileName = "powershell",
-                Arguments = "-Command \"Get-Command choco -ErrorAction SilentlyContinue\"",
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            LogProcessStartInfo(startInfo);
-
-            using var process = Process.Start(startInfo);
-            if (process == null)
-                return false;
-
-            var result = await TraceProcessOutputAndWaitForExitWithResult(process);
-
-            if (result.ExitCode != 0)
-            {
-                if (_isDryRun)
-                {
-                    _logger.LogInformation(
-                        "Chocolatey not found, installation of Chocolatey in dry run mode is impossible");
-                    return true;
-                }
-
-                _logger.LogInformation("Chocolatey not found, installing...");
-
-                var installStartInfo = new ProcessStartInfo
-                {
-                    FileName = "powershell",
-                    Arguments = "-Command \"Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))\"",
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    UseShellExecute = false,
-                    CreateNoWindow = true
-                };
-
-                LogProcessStartInfo(installStartInfo);
-
-                using var installProcess = Process.Start(installStartInfo);
-                if (installProcess == null)
-                    return false;
-
-                var chocoInstall = await TraceProcessOutputAndWaitForExitWithResult(installProcess);
-
-                _logger.LogInformation(
-                    "Chocolatey installation completed with exit code: {ExitCode}",
-                    chocoInstall.ExitCode);
-
-                UpdateEnvPath();
-
-                return true;
-            }
-            else
-            {
-                _logger.LogInformation("Chocolatey is already installed");
-                return true;
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to check or install Chocolatey");
-            return false;
-        }
-    }
-
-    private void UpdateEnvPath()
-    {
-        const string chocoBinPath = @"C:\ProgramData\chocolatey\bin";
-
-        var currentPath = Environment.GetEnvironmentVariable("PATH") ?? "";
-        if (currentPath.Split(';').ContainsIgnoreCase(chocoBinPath))
-            return;
-
-        var newPath = currentPath + ";" + chocoBinPath;
-        Environment.SetEnvironmentVariable("PATH", newPath);
-        _logger.LogInformation("Appended Chocolatey bin path to current process PATH");
-    }
-
     private static Version? ExtractPostgresVersion(string? text)
     {
         if (string.IsNullOrEmpty(text))
             return null;
 
-        // Special case for "postgresql-x64-16" pattern
-        var serviceNameMatch = Postgres16VersionRegex().Match(text);
+        var serviceNameMatch = PostgresServiceVersionRegex().Match(text);
         if (serviceNameMatch.Success)
         {
             var major = int.Parse(serviceNameMatch.Groups[1].Value);
@@ -415,7 +314,7 @@ public partial class DependencyManager : IDependencyManager
     private static partial Regex PostgresVersionRegex();
 
     [GeneratedRegex(@"postgresql-x64-(\d+)")]
-    private static partial Regex Postgres16VersionRegex();
+    private static partial Regex PostgresServiceVersionRegex();
 }
 
 public record ExecuteCommandResult(int ExitCode, string Output, string Error);

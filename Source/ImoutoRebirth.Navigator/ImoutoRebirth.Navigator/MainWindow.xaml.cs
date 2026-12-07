@@ -188,6 +188,24 @@ internal partial class MainWindow
         SelectedItemsChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void ShowBackups()
+    {
+        OpenSettingsFlyout(BackupsFlyout);
+        BackupsPanel.Refresh();
+    }
+
+    public void ShowBackupSettings()
+    {
+        BackupSettingsPanel.LoadSettings();
+        OpenSettingsFlyout(BackupSettingsFlyout);
+    }
+
+    public void ShowBackupDetails()
+    {
+        BackupDetailsPanel.Display(BackupsPanel);
+        OpenSettingsFlyout(BackupDetailsFlyout);
+    }
+
     public void OpenTagSourcesFlyout() => OpenSettingsFlyout(TagSourcesFlyout);
 
     public void OpenIntegrityReportsFlyout() => OpenSettingsFlyout(IntegrityReportsFlyout);

@@ -10,6 +10,11 @@
     <Project Path="ImoutoRebirth.Arachne/ImoutoRebirth.Arachne.Service/ImoutoRebirth.Arachne.Service.csproj" />
     <Project Path="ImoutoRebirth.Arachne/ImoutoRebirth.Arachne.Tests/ImoutoRebirth.Arachne.Tests.csproj" />
   </Folder>
+  <Folder Name="/ImoutoRebirth.Backup/">
+    <Project Path="ImoutoRebirth.Backup/ImoutoRebirth.Backup/ImoutoRebirth.Backup.csproj" />
+    <Project Path="ImoutoRebirth.Backup/ImoutoRebirth.Backup.Core/ImoutoRebirth.Backup.Core.csproj" />
+    <Project Path="ImoutoRebirth.Backup/ImoutoRebirth.Backup.Tests/ImoutoRebirth.Backup.Tests.csproj" />
+  </Folder>
   <Folder Name="/ImoutoRebirth.Common/">
     <Project Path="ImoutoRebirth.Common/ImoutoRebirth.Common.Application/ImoutoRebirth.Common.Application.csproj" />
     <Project Path="ImoutoRebirth.Common/ImoutoRebirth.Common.Cqrs/ImoutoRebirth.Common.Cqrs.csproj" />

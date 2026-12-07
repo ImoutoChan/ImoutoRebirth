@@ -14,7 +14,8 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="1" Margin="144, 73, 144, 0">
+        <Grid Grid.Row="1" Margin="144, 73, 144, 0"
+              Visibility="{Binding IsRestored, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=false}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -28,7 +29,7 @@
                 IsReadOnly="True"
                 Margin="0,21,0,0"
                 Grid.Row="1"
-                Text="{Binding LogString}"
+                Text="{Binding LogString, Mode=OneWay}"
                 FontSize="16"
                 TextChanged="TextBoxBase_OnTextChanged" />
 
@@ -41,7 +42,40 @@
                 Visibility="{Binding DisplayPleaseWait, Converter={StaticResource BooleanToVisibilityConverter}}" />
         </Grid>
 
-        <StackPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal" Margin="50, 40, 50, 40">
+        <Grid Grid.Row="1" Grid.RowSpan="2" Margin="74,24,74,32"
+              Visibility="{Binding IsRestored, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <DockPanel Margin="0,0,0,20">
+                <Border Width="48" Height="48" CornerRadius="24" Background="#2451CDC6"
+                        Margin="0,0,16,0" VerticalAlignment="Top">
+                    <TextBlock FontFamily="Segoe Fluent Icons" FontSize="24" Text="&#xE73E;"
+                               Foreground="#61D8CC" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel>
+                    <TextBlock FontSize="24" FontWeight="SemiBold" Text="Your library has been restored" />
+                    <TextBlock Text="{Binding RestoreSummary}" FontSize="15" Opacity=".8" Margin="0,6,0,0" />
+                </StackPanel>
+            </DockPanel>
+
+            <local:CollectionLocations Grid.Row="1" />
+
+            <DockPanel Grid.Row="2" Margin="0,24,0,0" LastChildFill="False">
+                <Button DockPanel.Dock="Right" Width="190" FontSize="17" Margin="16,0,0,0"
+                        Style="{DynamicResource Styles.Button.Accent}"
+                        Content="Open Navigator" Command="{Binding OpenNavigatorCommand}" />
+                <Button DockPanel.Dock="Right" Width="110" FontSize="17" Margin="0"
+                        Style="{DynamicResource Styles.Button.Regular}"
+                        Content="Close" Command="{Binding CloseAppCommand}" />
+            </DockPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" HorizontalAlignment="Right" Orientation="Horizontal" Margin="50, 40, 50, 40"
+                    Visibility="{Binding IsRestored, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=false}">
             <Button
                 Style="{DynamicResource Styles.Button.Regular}"
                 Command="{Binding GoBackCommand}"

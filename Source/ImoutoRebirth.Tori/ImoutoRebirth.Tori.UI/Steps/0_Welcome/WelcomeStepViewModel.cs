@@ -18,6 +18,7 @@ public partial class WelcomeStepViewModel : ObservableObject, IStep
     private string _newVersion = "loading...";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Title), nameof(State))]
     private bool _isUpdating;
 
     public WelcomeStepViewModel(IConfigurationStorage configurationStorage, IMessenger messenger)
@@ -28,9 +29,18 @@ public partial class WelcomeStepViewModel : ObservableObject, IStep
         _ = FillProperties();
     }
 
-    public string Title => "ImoutoRebirth";
+    public void UseRestore(ImoutoRebirth.Tori.Services.RestoreSession session)
+    {
+        if (_configurationStorage.IsUpdating)
+            throw new InvalidOperationException("Restoration requires a clean installation.");
 
-    public int State => 0;
+        _configurationStorage.UpdateConfiguration(session.Merge);
+        _messenger.Send(new NavigateTo(InstallerStep.Accounts));
+    }
+
+    public string Title => IsUpdating ? "ImoutoRebirth" : "Restore from backup";
+
+    public int State => IsUpdating ? 0 : 1;
 
     [RelayCommand]
     private void Customize() => _messenger.Send(new NavigateTo(InstallerStep.Prerequisites));

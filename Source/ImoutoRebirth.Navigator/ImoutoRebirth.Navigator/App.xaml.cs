@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using ImoutoRebirth.Navigator.Services;
@@ -35,6 +35,7 @@ public partial class App : Application
         
         var settingsUpgradeService = ServiceLocator.GetService<ISettingsUpgradeService>();
         settingsUpgradeService.UpgradeSettingsIfRequired();
+        ImoutoRebirth.Backup.Core.Configuration.Profiles.Initialize("Navigator", Settings.Default);
 
         MainWindowVM = new MainWindowVM();
         await MainWindowVM.InitializeContextAsync();

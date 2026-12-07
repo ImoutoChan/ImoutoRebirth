@@ -1,4 +1,4 @@
-﻿using ImoutoRebirth.Common.Quartz;
+using ImoutoRebirth.Common.Quartz;
 using ImoutoRebirth.Meido.Application.ParsingStatusSlice.Commands;
 using MediatR;
 using Microsoft.Extensions.Options;
@@ -22,10 +22,14 @@ public class FaultToleranceJob : IJob
 
     public async ValueTask Execute(IJobExecutionContext context, CancellationToken ct)
     {
-        if (!_faultToleranceSettings.Value.IsEnabled)
+        var marker = Path.Combine(AppContext.BaseDirectory, "restore.pending");
+        var restored = File.Exists(marker);
+        if (!restored && !_faultToleranceSettings.Value.IsEnabled)
             return;
 
-        await _mediator.Send(new RequeueFaultedParsingsCommand(), ct);
+        await _mediator.Send(new RequeueFaultedParsingsCommand(restored), ct);
+        if (restored)
+            File.Delete(marker);
     }
 
     public class Description : IQuartzJobDescription
