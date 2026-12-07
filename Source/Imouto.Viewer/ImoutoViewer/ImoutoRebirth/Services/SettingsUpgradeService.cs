@@ -66,6 +66,7 @@ internal static class SettingsUpgradeService
             return;
 
         var previousFiles = companyDirectory.EnumerateDirectories("ImoutoViewer_Url_*")
+            .Concat(companyDirectory.EnumerateDirectories("ImoutoViewer_Path_*"))
             .Where(profile => !StringComparer.OrdinalIgnoreCase.Equals(profile.FullName, profileDirectory.FullName))
             .SelectMany(profile => profile.EnumerateDirectories())
             .Select(directory => new

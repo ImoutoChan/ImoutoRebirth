@@ -5,7 +5,7 @@
         <MicrosoftMinorVersion>11.0.0</MicrosoftMinorVersion>
         <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
         <!-- Depends on .net core SDK/VS version, see https://github.com/dotnet/roslyn/blob/main/docs/wiki/NuGet-packages.md-->
-        <RoslynVersion>5.0.0</RoslynVersion>
+        <RoslynVersion>5.12.0</RoslynVersion>
     </PropertyGroup>
     <ItemGroup>
         <PackageVersion Include="AspNetCoreInjection.TypedFactories" Version="1.2.0"/>
@@ -73,16 +73,16 @@
         <PackageVersion Include="OpenTelemetry.Instrumentation.AspNetCore" Version="$(OpenTelemetryVersion)"/>
         <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)"/>
         <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="$(OpenTelemetryVersion)"/>
-        <PackageVersion Include="Quartz" Version="4.8.1"/>
+        <PackageVersion Include="Quartz" Version="4.9.2"/>
         <PackageVersion Include="ResQueue.MassTransit" Version="1.4.1"/>
         <PackageVersion Include="SciChart.Wpf.UI.Transitionz" Version="4.0.271"/>
-        <PackageVersion Include="Serilog" Version="4.4.1"/>
+        <PackageVersion Include="Serilog" Version="4.4.2"/>
         <PackageVersion Include="Serilog.Enrichers.Thread" Version="4.0.0"/>
         <PackageVersion Include="Serilog.Exceptions" Version="8.4.0"/>
-        <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.0"/>
-        <PackageVersion Include="Serilog.Settings.Configuration" Version="11.0.0"/>
-        <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1"/>
-        <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0"/>
+        <PackageVersion Include="Serilog.Extensions.Logging" Version="11.0.1"/>
+        <PackageVersion Include="Serilog.Settings.Configuration" Version="11.0.1"/>
+        <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.2"/>
+        <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0"/>
         <PackageVersion Include="Serilog.Sinks.OpenSearch" Version="2.0.0"/>
         <PackageVersion Include="SixLabors.ImageSharp" Version="4.1.4" ExcludeAssets="build;buildTransitive"/>
         <PackageVersion Include="Swashbuckle.AspNetCore" Version="11.0.1"/>
@@ -96,17 +96,17 @@
         <PackageVersion Include="XamlAnimatedGif" Version="2.3.2"/>
         <PackageVersion Include="XAMLTools.MSBuild" Version="1.0.0-alpha0178"/>
         <PackageVersion Include="xunit" Version="2.9.3"/>
-        <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1">
+        <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageVersion>
         <PackageVersion Include="NodaTime.Serialization.SystemTextJson" Version="1.4.0"/>
-        <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15"/>
-        <PackageVersion Include="System.Configuration.ConfigurationManager" Version="10.0.15"/>
+        <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="$(MicrosoftMinorVersion)"/>
+        <PackageVersion Include="System.Configuration.ConfigurationManager" Version="$(MicrosoftMinorVersion)"/>
         <PackageVersion Include="SharpCompress" Version="0.50.12"/>
         <PackageVersion Include="stbychkov.AutoLoggerMessage" Version="1.0.17"/>
         <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="$(MicrosoftMinorVersion)"/>
-        <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0"/>
+        <PackageVersion Include="Scalar.AspNetCore" Version="3.4.3"/>
         <PackageVersion Include="Verify.Xunit" Version="31.12.5"/>
         <PackageVersion Include="Xabe.FFmpeg" Version="6.1.1"/>
         <PackageVersion Include="Xabe.FFmpeg.Downloader" Version="6.1.1"/>

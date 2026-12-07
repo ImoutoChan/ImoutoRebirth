@@ -3,7 +3,6 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net11.0-windows</TargetFramework>
-        <TieredCompilation>true</TieredCompilation>
         <UseWPF>true</UseWPF>
 
         <Nullable>enable</Nullable>

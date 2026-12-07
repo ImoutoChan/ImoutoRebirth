@@ -91,7 +91,8 @@ public static class Profiles
         if (!File.Exists(path))
         {
             path = Directory.EnumerateDirectories(root, "Imouto*")
-                .SelectMany(x => Directory.EnumerateDirectories(x, name + "*_Url_*"))
+                .SelectMany(x => Directory.EnumerateDirectories(x, name + "*_Url_*")
+                    .Concat(Directory.EnumerateDirectories(x, name + "*_Path_*")))
                 .SelectMany(Directory.EnumerateDirectories)
                 .Select(x => Path.Combine(x, "user.config")).Where(File.Exists)
                 .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
