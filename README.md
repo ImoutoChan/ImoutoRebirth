@@ -84,6 +84,16 @@ The main idea of the app is that you have different collections with media that 
 
 Old video guide with installation and initial configuration, while obsolete still can give you some insights: https://youtu.be/rEg0WMQgmoE
 
+## Verify a release download
+
+Signed releases include a `.minisig` file for each installer and archive. Keep a trusted copy of the [release public key](Source/ImoutoRebirth.Navigator/ImoutoRebirth.Navigator/Slices/Updates/imoutorebirth-release.pub).
+
+Put the package and its matching signature in the same folder and run Minisign before opening the package. Replace `<version>` with the release version and use the extension of the file you downloaded.
+
+```text
+minisign -Vm "ImoutoRebirth-<version>.exe" -p imoutorebirth-release.pub
+```
+
 # Backups
 
 ImoutoRebirth automatically backs up your collections, tags, notes and other library metadata together with Navigator, Viewer and service settings. You can use the archive to restore them on a clean installation. Backups are enabled on installation or the first update that includes this feature.

@@ -1,13 +1,15 @@
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Reflection;
+using System.Text;
 using ImoutoRebirth.Navigator.Slices.Updates.Models;
 using Semver;
 
 namespace ImoutoRebirth.Navigator.Slices.Updates.Services;
 
-internal sealed class UpdateService : IUpdateService
+internal class UpdateService : IUpdateService
 {
     private const string GitHubApiBaseUrl = "https://api.github.com/repos/ImoutoChan/ImoutoRebirth/releases";
 
@@ -40,19 +42,93 @@ internal sealed class UpdateService : IUpdateService
         return latestPrerelease is null ? null : ReleaseInfo.FromGitHubRelease(latestPrerelease);
     }
 
-    public async Task DownloadInstallerAsync(
-        string url,
-        string destinationPath,
+    public async Task<string> DownloadInstallerAsync(
+        ReleaseInfo release,
         IProgress<double>? progress = null,
         CancellationToken ct = default)
     {
-        var file = new System.IO.FileInfo(destinationPath);
+        var signatureUrl = release.InstallerSignatureUrl
+                           ?? throw new InvalidDataException("This release has no installer signature.");
+        var signature = await DownloadSignatureAsync(signatureUrl, ct);
+        var publicKey = ReadReleasePublicKey();
 
-        if (file.Directory?.Exists == true)
-            file.Directory?.Delete(true);
+        var directory = new DirectoryInfo(Path.Combine(Path.GetTempPath(), "ImoutoRebirth Update"));
+        if (directory.Exists)
+            directory.Delete(recursive: true);
 
-        file.Directory?.Create();
+        directory.Create();
+        var destinationPath = Path.Combine(directory.FullName, release.InstallerName);
+        var downloadPath = destinationPath + ".download";
+        var installer = File.Open(
+            downloadPath,
+            new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.ReadWrite,
+                Share = FileShare.None,
+                Options = FileOptions.Asynchronous
+            });
+        try
+        {
+            await using (installer)
+            {
+                await DownloadFileAsync(
+                    release.InstallerUrl,
+                    installer,
+                    progress,
+                    ct);
 
+                installer.Position = 0;
+                if (!await MinisignSignature.VerifyAsync(
+                        installer,
+                        signature,
+                        publicKey,
+                        release.InstallerName,
+                        ct))
+                {
+                    throw new InvalidDataException("The installer signature could not be verified.");
+                }
+            }
+
+            File.Move(downloadPath, destinationPath);
+            return destinationPath;
+        }
+        finally
+        {
+            File.Delete(downloadPath);
+        }
+    }
+
+    private async Task<string> DownloadSignatureAsync(string url, CancellationToken ct)
+    {
+        using var response = await _httpClient.GetAsync(
+            url,
+            HttpCompletionOption.ResponseHeadersRead,
+            ct);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            throw new InvalidDataException("This release has no installer signature.");
+
+        response.EnsureSuccessStatusCode();
+        await using var content = await response.Content.ReadAsStreamAsync(ct);
+        var buffer = new byte[2048];
+        var length = await content.ReadAtLeastAsync(
+            buffer,
+            buffer.Length,
+            throwOnEndOfStream: false,
+            ct);
+
+        if (length == buffer.Length)
+            throw new InvalidDataException("The installer signature is too large.");
+
+        return Encoding.UTF8.GetString(buffer, 0, length);
+    }
+
+    private async Task DownloadFileAsync(
+        string url,
+        Stream destination,
+        IProgress<double>? progress,
+        CancellationToken ct)
+    {
         using var response = await _httpClient.GetAsync(
             url,
             HttpCompletionOption.ResponseHeadersRead,
@@ -62,22 +138,14 @@ internal sealed class UpdateService : IUpdateService
 
         var totalBytes = response.Content.Headers.ContentLength ?? -1;
         var downloadedBytes = 0L;
-
         await using var contentStream = await response.Content.ReadAsStreamAsync(ct);
-        await using var fileStream = new FileStream(
-            destinationPath,
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            bufferSize: 81920,
-            useAsync: true);
 
         var buffer = new byte[81920];
         int bytesRead;
 
         while ((bytesRead = await contentStream.ReadAsync(buffer, ct)) > 0)
         {
-            await fileStream.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
+            await destination.WriteAsync(buffer.AsMemory(0, bytesRead), ct);
             downloadedBytes += bytesRead;
 
             if (totalBytes > 0 && progress is not null)
@@ -111,5 +179,14 @@ internal sealed class UpdateService : IUpdateService
         }
 
         return new SemVersion(0, 0, 0);
+    }
+
+    private static string ReadReleasePublicKey()
+    {
+        using var stream = typeof(UpdateService).Assembly.GetManifestResourceStream("ImoutoRebirth.ReleasePublicKey")
+                           ?? throw new InvalidOperationException("The release public key is missing.");
+        using var reader = new StreamReader(stream);
+        reader.ReadLine();
+        return reader.ReadLine() ?? throw new InvalidOperationException("The release public key is empty.");
     }
 }

@@ -178,22 +178,13 @@ internal partial class UpdatesVM : ObservableObject
 
         try
         {
-            var fileName = Path.GetFileName(latestForChannel.InstallerUrl);
-            var tempPath = Path.Combine(
-                Path.GetTempPath(),
-                "ImoutoRebirth Update",
-                fileName);
-
             var progress = new Progress<double>(p =>
             {
                 DownloadProgress = p;
                 SetStatus($"Downloading... {p:F1}%");
             });
 
-            await _updateService.DownloadInstallerAsync(
-                latestForChannel.InstallerUrl,
-                tempPath,
-                progress);
+            var tempPath = await _updateService.DownloadInstallerAsync(latestForChannel, progress);
 
             SetStatus("Starting installer...");
 
@@ -213,7 +204,9 @@ internal partial class UpdatesVM : ObservableObject
 
             await process.WaitForExitAsync();
 
-            var installationFolder = Path.Combine(Path.GetDirectoryName(tempPath)!, fileName.Replace(".exe", ""));
+            var installationFolder = Path.Combine(
+                Path.GetDirectoryName(tempPath)!,
+                Path.GetFileNameWithoutExtension(tempPath));
 
             var installingProcess = Process.Start(new ProcessStartInfo
             {
@@ -232,6 +225,11 @@ internal partial class UpdatesVM : ObservableObject
             await installingProcess.WaitForExitAsync();
 
             // the installer will close all running instances of the ImoutoNavigator
+        }
+        catch (InvalidDataException ex)
+        {
+            Log.Warning(ex, "Failed to verify the update installer");
+            SetStatus("The installer signature is missing or invalid. The update was blocked.");
         }
         catch (HttpRequestException ex)
         {

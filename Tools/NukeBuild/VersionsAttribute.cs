@@ -12,9 +12,9 @@ public partial class VersionsAttribute : ValueInjectionAttributeBase
     {
         try
         {
-            var tag = GitTasks.Git("describe --tags --exact-match")
-                .Select(x => x.Text.Trim())
-                .FirstOrDefault();
+            var tag = System.Environment.GetEnvironmentVariable("GITHUB_REF_TYPE") == "tag"
+                ? System.Environment.GetEnvironmentVariable("GITHUB_REF_NAME")
+                : GitTasks.Git("describe --tags --exact-match").Select(x => x.Text.Trim()).FirstOrDefault();
 
             if (!string.IsNullOrWhiteSpace(tag))
             {

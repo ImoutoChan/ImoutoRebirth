@@ -17,7 +17,7 @@ using static Z7Tasks;
 [CustomBuildCmdPathGitHubActions(
     "release",
     GitHubActionsImage.WindowsLatest,
-    OnPushTags = ["*"],
+    OnPushTags = ["v*"],
     InvokedTargets = [nameof(Test), nameof(Pack7ZSfx)],
     AutoGenerate = false)]
 class Build : NukeBuild

@@ -50,6 +50,11 @@
     </ItemGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="Slices\Updates\imoutorebirth-release.pub" LogicalName="ImoutoRebirth.ReleasePublicKey" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="BouncyCastle.Cryptography" />
         <PackageReference Include="CommunityToolkit.Mvvm" />
         <PackageReference Include="ImoutoRebirth.ApngWpfPlayer" />
         <PackageReference Include="MahApps.Metro" />

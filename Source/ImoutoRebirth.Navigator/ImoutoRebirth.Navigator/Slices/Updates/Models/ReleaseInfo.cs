@@ -13,22 +13,27 @@ public class ReleaseInfo
 
     public required string InstallerUrl { get; init; }
 
+    public string? InstallerSignatureUrl { get; init; }
+
     public required bool IsPrerelease { get; init; }
+
+    public string InstallerName => $"ImoutoRebirth-{Version}.exe";
 
     public string VersionDisplay => Version.ToString();
 
     public static ReleaseInfo? FromGitHubRelease(GitHubRelease release)
     {
-        var installerAsset = release.Assets
-            .FirstOrDefault(a => a.Name.StartsWithIgnoreCase("ImoutoRebirth") && a.Name.EndsWithIgnoreCase(".exe"));
+        var version = release.TagName.StartsWithIgnoreCase("v") ? release.TagName[1..] : release.TagName;
+        if (!SemVersion.TryParse(version, SemVersionStyles.Strict, out var semver))
+            return null;
+
+        var installerName = $"ImoutoRebirth-{semver}.exe";
+        var installerAsset = release.Assets.FirstOrDefault(a => a.Name == installerName);
 
         if (installerAsset is null)
             return null;
 
-        var version = release.TagName.EndsWithIgnoreCase("v") ? release.TagName[1..] : release.TagName;
-
-        if (!SemVersion.TryParse(version, SemVersionStyles.Any, out var semver))
-            return null;
+        var signatureAsset = release.Assets.FirstOrDefault(a => a.Name == installerName + ".minisig");
 
         return new ReleaseInfo
         {
@@ -36,6 +41,7 @@ public class ReleaseInfo
             Version = semver,
             PublishedAt = release.PublishedAt,
             InstallerUrl = installerAsset.BrowserDownloadUrl,
+            InstallerSignatureUrl = signatureAsset?.BrowserDownloadUrl,
             IsPrerelease = release.Prerelease
         };
     }

@@ -9,9 +9,8 @@ internal interface IUpdateService
 
     Task<ReleaseInfo?> GetLatestAlphaAsync(CancellationToken ct = default);
 
-    Task DownloadInstallerAsync(
-        string url,
-        string destinationPath,
+    Task<string> DownloadInstallerAsync(
+        ReleaseInfo release,
         IProgress<double>? progress = null,
         CancellationToken ct = default);
 

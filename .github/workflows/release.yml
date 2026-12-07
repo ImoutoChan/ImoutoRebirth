@@ -3,20 +3,23 @@ name: Release
 on:
   push:
     tags:
-      - '*'
+      - 'v*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  windows-latest:
-    name: windows-latest
+  pack:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      isPrerelease: ${{ steps.ver.outputs.isPrerelease }}
     steps:
       - name: Checkout code
         uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4.1.0
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - uses: actions/setup-dotnet@3447fd6a9f9e57506b15f895c5b76d3b197dc7c2 # v3.2.0
         with:
@@ -34,8 +37,11 @@ jobs:
         id: ver
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
-          $version = $tag.TrimStart('v','V')
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$') {
+            throw "Invalid release tag: $tag"
+          }
+          $version = $tag.Substring(1)
           $isPrerelease = $version -match '-'
           
           "version=$version"       >> $env:GITHUB_OUTPUT
@@ -46,31 +52,121 @@ jobs:
       - name: Pack 7ZSfx installer
         run: .\Tools\NukeBuild\build.cmd Test Pack7ZSfx PrepareChangelog
 
+      - name: Upload packages for signing
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: imoutorebirth-release
+          overwrite: true
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+          path: |
+            Artifacts/ImoutoRebirth-${{ steps.ver.outputs.version }}.exe
+            Artifacts/ImoutoRebirth-${{ steps.ver.outputs.version }}.7z
+            CHANGELOG.RESULT.md
+
+  release:
+    needs: pack
+    runs-on: windows-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      RELEASE_VERSION: ${{ needs.pack.outputs.version }}
+      RELEASE_PUBLIC_KEY: Source/ImoutoRebirth.Navigator/ImoutoRebirth.Navigator/Slices/Updates/imoutorebirth-release.pub
+    steps:
+      - name: Checkout release public key
+        uses: actions/checkout@8ade135a41bc03ea155e62e844d188df1ea18608 # v4.1.0
+        with:
+          persist-credentials: false
+          sparse-checkout: Source/ImoutoRebirth.Navigator/ImoutoRebirth.Navigator/Slices/Updates/imoutorebirth-release.pub
+          sparse-checkout-cone-mode: false
+
+      - name: Download packages
+        uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: imoutorebirth-release
+
+      - name: Install Minisign
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'minisign.zip'
+          Invoke-WebRequest 'https://github.com/jedisct1/minisign/releases/download/2.0.0/minisign-2.0.0-win64.zip' -OutFile $archive
+          if ((Get-FileHash -LiteralPath $archive).Hash -ne '36853768a2b621f8b8366837563e16cdab8425ee94dafd921acb9f364774442a') {
+            throw 'Unexpected Minisign archive checksum.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath $env:RUNNER_TEMP
+
+      - name: Sign and verify release packages
+        shell: pwsh
+        env:
+          RELEASE_MINISIGN_KEY: ${{ secrets.RELEASE_MINISIGN_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:RELEASE_MINISIGN_KEY)) {
+            throw 'The release signing key is missing.'
+          }
+
+          $minisign = Join-Path $env:RUNNER_TEMP 'minisign-win64/x86_64/minisign.exe'
+          $keyPath = Join-Path $env:RUNNER_TEMP ("minisign-" + [Guid]::NewGuid() + ".key")
+          $packages = @(
+            "Artifacts/ImoutoRebirth-$env:RELEASE_VERSION.exe"
+            "Artifacts/ImoutoRebirth-$env:RELEASE_VERSION.7z"
+          )
+
+          try {
+            [IO.File]::WriteAllText($keyPath, $env:RELEASE_MINISIGN_KEY)
+            Remove-Item Env:RELEASE_MINISIGN_KEY
+
+            foreach ($package in $packages) {
+              $fileName = [IO.Path]::GetFileName($package)
+              & $minisign -S -s $keyPath -m $package -t $fileName
+              if ($LASTEXITCODE -ne 0) { throw "Failed to sign $fileName." }
+              & $minisign -V -H -p $env:RELEASE_PUBLIC_KEY -m $package
+              if ($LASTEXITCODE -ne 0) { throw "Failed to verify $fileName." }
+            }
+          } finally {
+            if (Test-Path -LiteralPath $keyPath) { Remove-Item -LiteralPath $keyPath }
+          }
+
+          Copy-Item -LiteralPath $env:RELEASE_PUBLIC_KEY -Destination 'Artifacts'
+
       # STABLE tag v1.2.3
       - name: Upload 7ZSfx installer to github release
-        if: ${{ steps.ver.outputs.isPrerelease == 'False' }}
+        if: ${{ needs.pack.outputs.isPrerelease == 'False' }}
         uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
         with:
-          files: ./Artifacts/ImoutoRebirth-*.*
+          fail_on_unmatched_files: true
+          files: |
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.exe
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.exe.minisig
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.7z
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.7z.minisig
+            ./Artifacts/imoutorebirth-release.pub
           body_path: ./CHANGELOG.RESULT.md
-          name: ImoutoRebirth ${{ steps.ver.outputs.version }}
+          name: ImoutoRebirth ${{ env.RELEASE_VERSION }}
 
       # ALPHA tag v1.2.3-alpha.4
       - name: Upload 7ZSfx installer to github prerelease draft
-        if: ${{ steps.ver.outputs.isPrerelease == 'True' }}
+        if: ${{ needs.pack.outputs.isPrerelease == 'True' }}
         uses: softprops/action-gh-release@718ea10b132b3b2eba29c1007bb80653f286566b # v3.0.1
         with:
-          files: ./Artifacts/ImoutoRebirth-*.*
+          fail_on_unmatched_files: true
+          files: |
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.exe
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.exe.minisig
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.7z
+            ./Artifacts/ImoutoRebirth-${{ env.RELEASE_VERSION }}.7z.minisig
+            ./Artifacts/imoutorebirth-release.pub
           prerelease: true
           draft: true
           body: |
             Unstable. Please download the [latest stable release](https://github.com/ImoutoChan/ImoutoRebirth/releases/latest) instead.
           name: |
-            🕯️ ImoutoRebirth ${{ steps.ver.outputs.version }}
+            🕯️ ImoutoRebirth ${{ env.RELEASE_VERSION }}
 
       - name: Publish prerelease draft
-        if: ${{ steps.ver.outputs.isPrerelease == 'True' }}
+        if: ${{ needs.pack.outputs.isPrerelease == 'True' }}
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "${{ github.ref_name }}" --draft=false --prerelease
+        run: gh release edit "$env:GITHUB_REF_NAME" --draft=false --prerelease
