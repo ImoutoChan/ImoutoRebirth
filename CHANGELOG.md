@@ -1,5 +1,40 @@
 # Unreleased
 
+### Highlights
+
+* **Automatic backups and clean-install restore.** Back up your collections, tags, notes, and settings, then restore them with Tori on a clean installation. Back up your images, videos, and other collection files separately.
+* **Custom tag sources.** Manage named sources for imported tags and notes in Navigator.
+* **Signed releases.** Installer and archive downloads include Minisign signatures. Navigator verifies the installer signature before launching an in-app update.
+
+### Navigator
+
+* Use **Settings → Backups** to create, verify, pin, or delete backups, change the schedule and retention, or choose another folder. Password protection and account credential export are optional.
+* Use **Settings → Tag Sources** to create, rename, archive, and restore custom sources. Navigator and Viewer display the names of custom sources alongside built-in sources.
+* Reorganize Settings and show a dot on the **Settings** button when an update is available.
+
+### Viewer
+
+* Recover settings from more legacy installation profiles. Backups also recognize these profiles.
+
+### Tori
+
+* Enable daily backups at 03:00 local time on installation or upgrade. Backups run while you are signed in, even with Navigator closed, and catch up on missed runs.
+* Use **Restore from backup** on the **Prerequisites** screen to restore a trusted archive into fresh databases and review the original collection paths.
+* Install missing .NET runtimes and PostgreSQL silently through the setup wizard.
+* Start Room before Harpy so favorite downloads can check which files are already in the collection.
+
+### Lilin
+
+* Add API endpoints under `/tag-sources` to list, create, and update custom sources for tags and notes.
+
+### Arachne and Meido
+
+* Catch up on Danbooru tag history in batches and pause when Danbooru rate-limits requests. Prevent duplicate fallback searches when metadata jobs retry.
+
+### Harpy
+
+* Retry favorite checks while Room starts and resume on the next scheduled run if Room is still unavailable.
+
 # v4.31.0
 
 **If you use Danbooru, enter your numeric user ID in Tori under Accounts → Danbooru when upgrading.** Some API requests can fail with HTTP 403 without it.
