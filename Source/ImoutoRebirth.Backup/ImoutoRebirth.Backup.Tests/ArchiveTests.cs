@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using Xunit;
 using ImoutoRebirth.Backup.Core.Archives;
 using ImoutoRebirth.Backup.Core.RetentionPolicy;
@@ -40,7 +43,17 @@ public class ArchiveTests : IDisposable
             credentials,
             1,
             sizes);
-        BackupArchive.Write(path, _root.FullName, header, password, default);
+
+        var partial = path + ".partial";
+        BackupArchive.Write(partial, _root.FullName, header, password, default);
+
+        if (OperatingSystem.IsWindows())
+            AssertPrivateArchive(partial);
+
+        File.Move(partial, path);
+
+        if (OperatingSystem.IsWindows())
+            AssertPrivateArchive(path);
 
         Assert.Equal(header.BackupId, BackupArchive.Inspect(path).BackupId);
         Assert.Equal(credentials, BackupArchive.Verify(path, password, Path.Combine(_root.FullName, "restore")).IncludesCredentials);
@@ -67,6 +80,31 @@ public class ArchiveTests : IDisposable
             file.SetLength(file.Length / 2);
 
         Assert.ThrowsAny<Exception>(() => BackupArchive.Verify(path, password));
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void AssertPrivateArchive(string path)
+    {
+        using var identity = WindowsIdentity.GetCurrent();
+        var allowed = new[]
+        {
+            identity.User!,
+            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
+            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null)
+        };
+
+        var security = new FileInfo(path).GetAccessControl();
+        var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier)).Cast<FileSystemAccessRule>().ToArray();
+
+        Assert.True(security.AreAccessRulesProtected);
+        Assert.Equal(allowed.Length, rules.Length);
+        Assert.All(rules, rule =>
+        {
+            Assert.False(rule.IsInherited);
+            Assert.Equal(AccessControlType.Allow, rule.AccessControlType);
+            Assert.Equal(FileSystemRights.FullControl, rule.FileSystemRights);
+        });
+        Assert.Equal(allowed.Select(x => x.Value).Order(), rules.Select(x => x.IdentityReference.Value).Order());
     }
 
     [Fact]

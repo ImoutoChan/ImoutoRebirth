@@ -1,5 +1,7 @@
 using System.IO.Compression;
+using System.Security.AccessControl;
 using System.Security.Cryptography;
+using System.Security.Principal;
 using System.Text.Json;
 using ImoutoRebirth.Backup.Core.Configuration;
 
@@ -22,7 +24,7 @@ public static class BackupArchive
         if (manifest.Encrypted != !string.IsNullOrEmpty(password))
             throw new InvalidDataException("Encryption settings and password do not match.");
 
-        using var file = File.Open(path, FileMode.CreateNew);
+        using var file = CreateArchive(path);
         using var zip = new ZipArchive(file, ZipArchiveMode.Create);
 
         var hashes = new Dictionary<string, string>();
@@ -37,6 +39,47 @@ public static class BackupArchive
 
         using var checks = new MemoryStream(JsonSerializer.SerializeToUtf8Bytes(hashes, Storage.Json));
         Add(zip, "checksums.json", checks, password, ct);
+    }
+
+    private static FileStream CreateArchive(string path)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return new FileStream(path, new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.ReadWrite,
+                Share = FileShare.None,
+                UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite
+            });
+        }
+
+        using var identity = WindowsIdentity.GetCurrent();
+        var owner = identity.User ?? throw new InvalidOperationException("Cannot identify the backup owner.");
+
+        var security = new FileSecurity();
+        security.SetSecurityDescriptorSddlForm($"D:P(A;;FA;;;{owner.Value})(A;;FA;;;BA)(A;;FA;;;SY)");
+
+        var file = new FileInfo(path).Create(
+            FileMode.CreateNew,
+            FileSystemRights.FullControl,
+            FileShare.None,
+            4096,
+            FileOptions.None,
+            security);
+
+        try
+        {
+            if (!file.GetAccessControl().AreAccessRulesProtected)
+                throw new IOException("Choose a backup location that supports Windows file permissions.");
+
+            return file;
+        }
+        catch
+        {
+            file.Dispose();
+            throw;
+        }
     }
 
     private static string Add(ZipArchive zip, string name, Stream input, string? password, CancellationToken ct)
