@@ -61,29 +61,45 @@ public partial class BackupsView : UserControl
         return $"Next · {next:MMM d} at {next:HH:mm}";
     }
 
-    public static string Summary()
+    public static (bool? Succeeded, string Detailed, string IndicatorDetails) ReadSummary()
     {
+        string? settingsStatus = null;
+
         try
         {
             if (!File.Exists(Storage.SettingsPath))
-                return "Backup component unavailable. Run the installer to configure backups.";
+            {
+                const string unavailable = "Backup component unavailable. Run the installer to configure backups.";
+                return (null, unavailable, unavailable);
+            }
 
             if (!Storage.Read<BackupSettings>(Storage.SettingsPath).Enabled)
-                return "Automatic backups disabled";
+                settingsStatus = "Automatic backups disabled";
 
             if (!File.Exists(Storage.ResultPath))
-                return "Waiting for the first backup";
+            {
+                var message = settingsStatus ?? "Waiting for the first backup";
+                return (null, message, message);
+            }
 
             var result = Storage.Read<RunStatus>(Storage.ResultPath);
             var last = result.Started.LocalDateTime;
+            var time = last.Date == DateTime.Today ? $"today at {last:HH:mm}" : $"· {last:MMM d, yyyy} at {last:HH:mm}";
 
-            return result.Error ?? (last.Date == DateTime.Today
-                ? $"Last backup today at {last:HH:mm}"
-                : $"Last backup · {last:MMM d, yyyy} at {last:HH:mm}");
+            var succeeded = result.Error is null;
+            var detailed = settingsStatus ?? result.Error ?? $"Last backup {time}";
+            var indicatorDetails = succeeded
+                ? $"Last successful backup {time}"
+                : $"Last backup failed {time}\n{result.Error}";
+
+            if (settingsStatus != null)
+                indicatorDetails += $"\n{settingsStatus}";
+
+            return (succeeded, detailed, indicatorDetails);
         }
         catch (Exception e)
         {
-            return e.Message;
+            return (null, settingsStatus ?? e.Message, $"Backup status unavailable\n{e.Message}");
         }
     }
 
@@ -122,7 +138,7 @@ public partial class BackupsView : UserControl
         try
         {
             _lastResult = File.GetLastWriteTimeUtc(Storage.ResultPath);
-            Status.Text = Summary();
+            Status.Text = ReadSummary().Detailed;
 
             if (!File.Exists(Storage.SettingsPath))
             {

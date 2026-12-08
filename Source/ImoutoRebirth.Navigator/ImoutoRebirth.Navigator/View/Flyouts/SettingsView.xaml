@@ -16,30 +16,43 @@
         <converters:ConditionVisibilityConverter x:Key="ConditionVisibilityConverter" />
     </UserControl.Resources>
 
-    <Grid Margin="20">
+    <Grid Margin="12,20">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ScrollViewer Grid.Row="1"
-                      VerticalScrollBarVisibility="Auto">
-            <StackPanel Orientation="Vertical">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <StackPanel.Style>
+                    <Style TargetType="StackPanel">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ComputedVerticalScrollBarVisibility, RelativeSource={RelativeSource AncestorType=ScrollViewer}}"
+                                         Value="Visible">
+                                <Setter Property="Margin" Value="0,0,8,0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </StackPanel.Style>
 
-                <DockPanel LastChildFill="False"
-                           Margin="0,25,0,0">
-                    <StackPanel DockPanel.Dock="Left">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
                         <TextBlock Text="Accent" />
 
                         <ComboBox Margin="0,5,0,0"
+                                  Padding="3,2,0,2"
                                   ItemsSource="{Binding AccentColors, Mode=OneWay}"
                                   SelectedItem="{Binding SelectedAccentColor, Mode=TwoWay}">
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <Grid>
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="20" />
+                                            <ColumnDefinition Width="16" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
 
@@ -48,23 +61,28 @@
                                                  Height="16"
                                                  Fill="{Binding ColorBrush, Mode=OneWay}" />
 
-                                        <Label Grid.Column="1"
-                                               Content="{Binding Name, Mode=OneWay}" />
+                                        <TextBlock Grid.Column="1"
+                                                   Margin="4,0,0,0"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding Name, Mode=OneWay}"
+                                                   TextTrimming="CharacterEllipsis" />
                                     </Grid>
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
 
-                    <StackPanel DockPanel.Dock="Right">
+                    <StackPanel Grid.Column="1"
+                                Margin="8,0,0,0">
                         <TextBlock Text="Theme" />
 
                         <ComboBox SelectedIndex="{Binding SelectedIndexTheme, Mode=TwoWay}"
-                                  Margin="0,5,0,0">
+                                  Margin="0,5,0,0"
+                                  Padding="3,2,0,2">
                             <ComboBoxItem>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="16" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Ellipse Grid.Column="0"
@@ -74,15 +92,17 @@
                                              Stroke="Black"
                                              Fill="White" />
 
-                                    <Label Grid.Column="1"
-                                           Content="Light" />
+                                    <TextBlock Grid.Column="1"
+                                               Margin="4,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Text="Light" />
                                 </Grid>
                             </ComboBoxItem>
 
                             <ComboBoxItem>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="16" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Ellipse Grid.Column="0"
@@ -92,15 +112,17 @@
                                              Stroke="Black"
                                              Fill="Black" />
 
-                                    <Label Grid.Column="1"
-                                           Content="Night" />
+                                    <TextBlock Grid.Column="1"
+                                               Margin="4,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Text="Night" />
                                 </Grid>
                             </ComboBoxItem>
 
                             <ComboBoxItem>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="20" />
+                                        <ColumnDefinition Width="16" />
                                         <ColumnDefinition Width="*" />
                                     </Grid.ColumnDefinitions>
                                     <Ellipse Grid.Column="0"
@@ -110,23 +132,25 @@
                                              Stroke="DarkSlateGray"
                                              Fill="DarkSlateGray" />
 
-                                    <Label Grid.Column="1"
-                                           Content="Random" />
+                                    <TextBlock Grid.Column="1"
+                                               Margin="4,0,0,0"
+                                               VerticalAlignment="Center"
+                                               Text="Random" />
                                 </Grid>
                             </ComboBoxItem>
                         </ComboBox>
                     </StackPanel>
-                </DockPanel>
+                </Grid>
 
-                <controls:ToggleSwitch Margin="0,25,0,0"
+                <controls:ToggleSwitch Margin="0,16,0,0"
                                        Header="Show preview on select"
                                        IsOn="{Binding ShowPreviewOnSelect}" />
 
-                <controls:ToggleSwitch Margin="0,25,0,0"
+                <controls:ToggleSwitch Margin="0,10,0,0"
                                        Header="Show system tags"
                                        IsOn="{Binding ShowSystemTags}" />
 
-                <StackPanel Margin="0,25,0,0">
+                <StackPanel Margin="0,16,0,0">
                     <TextBlock Text="Order mode" />
 
                     <ComboBox Margin="0,5,0,0"
@@ -134,59 +158,94 @@
                               SelectedItem="{Binding SelectedOrderMode, Mode=TwoWay}" />
                 </StackPanel>
 
-                <TextBlock Margin="0,25,0,0"
+                <TextBlock Margin="0,14,0,0"
                            Text="Path Overrides" />
 
                 <TextBox Text="{Binding PathOverrides, UpdateSourceTrigger=PropertyChanged}"
                          controls:TextBoxHelper.Watermark="Format: art->ART;;;tag->TAG"
                          controls:TextBoxHelper.UseFloatingWatermark="True"
-                         Margin="0,0,0,5" />
+                         Margin="0,3,0,0" />
 
-                <TextBlock Margin="0,25,0,0"
+                <TextBlock Margin="0,14,0,0"
                            Text="Room Host" />
 
                 <TextBox Text="{Binding RoomHost, UpdateSourceTrigger=PropertyChanged}"
                          controls:TextBoxHelper.Watermark="http://miyu:11301/"
                          controls:TextBoxHelper.UseFloatingWatermark="True"
-                         Margin="0,0,0,5" />
+                         Margin="0,3,0,0" />
 
-                <TextBlock Margin="0,25,0,0"
+                <TextBlock Margin="0,10,0,0"
                            Text="Lilin Host" />
 
                 <TextBox Text="{Binding LilinHost, UpdateSourceTrigger=PropertyChanged}"
                          controls:TextBoxHelper.Watermark="http://miyu:11302/"
                          controls:TextBoxHelper.UseFloatingWatermark="True"
-                         Margin="0,0,0,5" />
+                         Margin="0,3,0,0" />
 
-                <Button Content="Reset last played positions"
-                        Command="{Binding ResetLastPlayedPositionsCommand}"
-                        Margin="0,25,0,0" />
+                <StackPanel Margin="0,16,0,0">
+                    <Button Content="Reset last played positions"
+                            Command="{Binding ResetLastPlayedPositionsCommand}" />
 
-                <Button Content="Tag Sources..."
-                        Click="TagSourcesButton_Click"
-                        Margin="0,25,0,0" />
+                    <Button Content="Tag Sources..."
+                            Click="TagSourcesButton_Click"
+                            Margin="0,8,0,0" />
 
-                <Button Content="Backups..."
-                        Click="Backups_Click"
-                        Margin="0,25,0,0" />
-                <TextBlock x:Name="BackupStatus"
-                           Margin="0,6,0,0"
-                           TextWrapping="Wrap"
-                           Opacity=".8"
-                           IsVisibleChanged="BackupStatusChanged" />
+                    <Button x:Name="BackupsButton"
+                            Margin="0,8,0,0"
+                            Padding="6"
+                            HorizontalContentAlignment="Stretch"
+                            AutomationProperties.Name="Backups"
+                            Click="Backups_Click"
+                            IsVisibleChanged="BackupStatusVisibilityChanged"
+                            ToolTipOpening="BackupToolTipOpening">
+                        <Button.ToolTip>
+                            <ToolTip>
+                                <StackPanel MaxWidth="320">
+                                    <TextBlock Text="Backup settings"
+                                               FontWeight="SemiBold" />
 
-                <Button Content="Integrity Reports..."
-                        Click="IntegrityReportsButton_Click"
-                        Margin="0,25,0,0" />
+                                    <TextBlock x:Name="BackupTooltipDetails"
+                                               Margin="0,4,0,0"
+                                               TextWrapping="Wrap" />
+                                </StackPanel>
+                            </ToolTip>
+                        </Button.ToolTip>
+
+                        <Grid x:Name="BackupsButtonContent">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{Binding ActualHeight, ElementName=BackupsButtonContent}" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="{Binding ActualHeight, ElementName=BackupsButtonContent}" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Column="1"
+                                       Text="BACKUPS..."
+                                       HorizontalAlignment="Center" />
+
+                            <Ellipse x:Name="BackupStatusDot"
+                                     Grid.Column="2"
+                                     Width="8"
+                                     Height="8"
+                                     Fill="Gray"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"
+                                     IsHitTestVisible="False" />
+                        </Grid>
+                    </Button>
+
+                    <Button Content="Integrity Reports..."
+                            Click="IntegrityReportsButton_Click"
+                            Margin="0,8,0,0" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
 
         <!-- Updates Section -->
-        <StackPanel Margin="0,35,0,0"
-                    Grid.Row="2">
+        <StackPanel Grid.Row="1"
+                    Margin="0,16,0,0">
 
             <!-- Current Version -->
-            <TextBlock Margin="0,10,0,0">
+            <TextBlock>
                 <Run Text="Current version:"
                      FontWeight="SemiBold"
                      FontSize="14" />
@@ -198,12 +257,12 @@
 
                 <TextBlock Text="!new version is available!"
                            FontSize="12"
-                           Foreground="Pink"
+                           FontWeight="SemiBold"
                            Visibility="{Binding Updates.IsUpdateAvailable, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                 <TextBlock Text="up to date"
                            FontSize="10"
-                           Foreground="LightGray"
+                           Opacity=".75"
                            Visibility="{Binding Updates.IsUpdateAvailable, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=false}"/>
 
                 <!-- <TextBlock HorizontalAlignment="Right"> -->
