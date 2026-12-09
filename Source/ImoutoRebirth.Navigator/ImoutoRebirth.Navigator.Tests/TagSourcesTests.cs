@@ -42,6 +42,29 @@ public class TagSourcesTests
     }
 
     [Fact]
+    public async Task ConflictingNameKeepsTheDraftAndExplainsTheError()
+    {
+        using var http = new HttpClient();
+        var client = new Mock<TagSourcesClient>(http);
+        var source = new TagSource(9, false, false, "Agent");
+        var archived = new TagSource(10, true, false, "Proposed name");
+        var vm = new TagSourcesVM(client.Object)
+        {
+            Sources = [source, archived],
+            SelectedSource = source,
+            Name = " PROPOSED NAME "
+        };
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.Error.Should().Be("A tag source with this name already exists.");
+        vm.Name.Should().Be(" PROPOSED NAME ");
+        vm.SelectedSource.Should().BeSameAs(source);
+        vm.IsIdle.Should().BeTrue();
+        client.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task RenamingKeepsTheArchiveStateWhenRefreshFails()
     {
         using var http = new HttpClient();
@@ -109,6 +132,27 @@ public class TagSourcesTests
         await vm.ChangeArchiveCommand.ExecuteAsync(null);
 
         client.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData(3, true, true, true)]
+    [InlineData(1, true, false, false)]
+    [InlineData(8, true, false, false)]
+    [InlineData(9, false, true, false)]
+    public void TagsFromCustomSourcesCanBeUnboundButNotIncremented(
+        int sourceId,
+        bool isBuiltIn,
+        bool expectedCanUnbind,
+        bool expectedIsEditable)
+    {
+        var source = new FileTagSourceInfo(sourceId, "Agent", isBuiltIn);
+        var fileTag = CreateFileTag("Counter", "Counter:1", source, isCounter: true);
+        var vm = new BindedTagVM(fileTag, fileTag.FileId, null);
+
+        fileTag.CanUnbind.Should().Be(expectedCanUnbind);
+        vm.CanUnbind.Should().Be(expectedCanUnbind);
+        fileTag.IsEditable.Should().Be(expectedIsEditable);
+        vm.CanIncrementCounter.Should().Be(expectedIsEditable);
     }
 
     [Fact]

@@ -84,6 +84,12 @@ internal partial class TagSourcesVM : ObservableObject
             return Task.CompletedTask;
 
         var name = Name.Trim();
+        if (Sources.Any(x => x.Id != SelectedSource?.Id && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            Error = "A tag source with this name already exists.";
+            return Task.CompletedTask;
+        }
+
         return SelectedSource is { } source
             ? SaveChanges(() => UpdateSource(source, name, source.IsArchived))
             : SaveChanges(() => _client.CreateTagSourceAsync(new CreateTagSourceCommand(name)));

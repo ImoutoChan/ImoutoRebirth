@@ -357,7 +357,7 @@
                                     HorizontalAlignment="Left"
                                     Command="{Binding UnbindCommand}"
                                     Visibility="{Binding 
-                                        IsEditable,
+                                        CanUnbind,
                                         Mode=OneWay,
                                         Converter={StaticResource ConditionVisibilityConverter},
                                         ConverterParameter=true,

@@ -26,6 +26,7 @@ public class TextSources
     public TagSource Add(string name)
     {
         name = NormalizeName(name);
+        EnsureNameIsAvailable(name);
 
         var sourceId = WellKnownTagSources.FirstCustomId;
         while (_sources.ContainsKey(sourceId))
@@ -45,7 +46,15 @@ public class TextSources
         if (source.IsBuiltIn)
             throw new BuiltInTagSourceException(sourceId);
 
+        EnsureNameIsAvailable(name, sourceId);
+
         _sources[sourceId] = source with { Name = name, IsArchived = isArchived };
+    }
+
+    private void EnsureNameIsAvailable(string name, int? currentSourceId = null)
+    {
+        if (_sources.Values.Any(x => x.Id != currentSourceId && x.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+            throw new TagSourceNameAlreadyExistsException();
     }
 
     private TagSource GetSource(int sourceId)

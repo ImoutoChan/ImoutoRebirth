@@ -76,6 +76,8 @@ internal partial class BindedTagVM : ObservableObject
     public string CounterCountTitle => CounterCount == null ? string.Empty : $"[{CounterCount}]";
 
     public bool IsEditable => Model.IsEditable;
+
+    public bool CanUnbind => Model.CanUnbind;
     
     public bool IsCounterTag => CounterCount.HasValue;
 

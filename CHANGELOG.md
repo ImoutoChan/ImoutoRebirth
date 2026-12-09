@@ -9,12 +9,15 @@
 ### Navigator
 
 * Use **Settings → Backups** to create, verify, pin, or delete backups, change the schedule and retention, or choose another folder. Password protection and account credential export are optional.
-* Use **Settings → Tag Sources** to create, rename, archive, and restore custom sources. Navigator and Viewer display the names of custom sources alongside built-in sources.
+* Use **Settings → Tag Sources** to create, rename, archive, and restore custom sources. Navigator and Viewer display the names of custom sources alongside built-in sources. Creating or renaming a source requires a unique name. The tag list shows source names without their IDs and lists **Lamia** last.
+* Remove tags that come from custom sources with the same delete button used for your own tags. Tags from built-in sources stay read-only.
+* Copy file paths from the gallery context menu with **Copy as path**. Selected files are copied together, one quoted path per line.
 * Reorganize Settings and show a dot on the **Settings** button when an update is available.
 
 ### Viewer
 
 * Recover settings from more legacy installation profiles. Backups also recognize these profiles.
+* Remove tags that come from custom sources, and see custom source names without their IDs. The **Lamia** source is always listed last.
 
 ### Tori
 

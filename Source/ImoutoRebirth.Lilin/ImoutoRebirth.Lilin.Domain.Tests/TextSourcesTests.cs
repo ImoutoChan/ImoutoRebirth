@@ -27,16 +27,35 @@ public class TextSourcesTests
     }
 
     [Fact]
-    public void AddSkipsLegacyIdsAndPermitsDuplicateNames()
+    public void AddRejectsDuplicateNamesAndSkipsOccupiedIds()
     {
         var sources = new TextSources([.. WellKnownTagSources.All, new(9, "Legacy", IsArchived: true)]);
-        var first = sources.Add("  Manual  ");
-        var second = sources.Add("Manual");
+        var created = sources.Add("Agent");
 
-        first.Id.Should().Be(10);
-        second.Id.Should().Be(11);
-        first.Name.Should().Be(second.Name);
-        first.IsBuiltIn.Should().BeFalse();
+        sources.Invoking(x => x.Add("  manual  ")).Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
+        sources.Invoking(x => x.Add("LEGACY")).Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
+        sources.Invoking(x => x.Add("agent")).Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
+
+        created.Id.Should().Be(10);
+        sources.Sources.Should().HaveCount(WellKnownTagSources.All.Count + 2);
+    }
+
+    [Fact]
+    public void RenameRejectsAnotherSourcesNameAndAllowsUpdatingItsOwnName()
+    {
+        var sources = new TextSources(WellKnownTagSources.All);
+        var source = sources.Add("Agent");
+        var other = sources.Add("Other");
+
+        sources.Invoking(x => x.Update(source.Id, " other ", true))
+            .Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
+        sources.Invoking(x => x.Update(source.Id, "lamia", true))
+            .Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
+        sources.Sources.Single(x => x.Id == source.Id).Should().Be(source);
+
+        sources.Update(other.Id, "OTHER", true);
+
+        sources.Sources.Single(x => x.Id == other.Id).Should().Be(other with { Name = "OTHER", IsArchived = true });
     }
 
     [Fact]
@@ -50,13 +69,13 @@ public class TextSourcesTests
         sources.Update(created.Id, " Updated ", true);
         var updated = sources.Sources.Single(x => x.Id == created.Id);
         updated.Name.Should().Be("Updated");
-        Assert.Throws<DomainException>(() => sources.ValidateIds([updated.Id]));
+        sources.Invoking(x => x.ValidateIds([updated.Id])).Should().ThrowExactly<DomainException>();
         sources.ValidateIds([updated.Id], allowArchived: true);
 
         foreach (var invalidName in new[] { "", "  ", name + "x" })
         {
-            Assert.Throws<DomainException>(() => sources.Add(invalidName));
-            Assert.Throws<DomainException>(() => sources.Update(updated.Id, invalidName, false));
+            sources.Invoking(x => x.Add(invalidName)).Should().ThrowExactly<DomainException>();
+            sources.Invoking(x => x.Update(updated.Id, invalidName, false)).Should().ThrowExactly<DomainException>();
         }
 
         sources.Sources.Single(x => x.Id == updated.Id).Should().Be(updated);

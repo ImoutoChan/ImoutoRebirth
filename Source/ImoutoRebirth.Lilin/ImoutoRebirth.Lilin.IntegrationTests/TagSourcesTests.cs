@@ -39,8 +39,8 @@ public class TagSourcesTests
         var filesClient = new FilesClient(httpClient);
         var fileId = Guid.NewGuid();
         var tag = await CreateTag(httpClient);
-        var created = await sourcesClient.CreateTagSourceAsync(new CreateTagSourceCommand("Agent"));
-        created.Name.Should().Be("Agent");
+        var created = await sourcesClient.CreateTagSourceAsync(new CreateTagSourceCommand("Managed agent"));
+        created.Name.Should().Be("Managed agent");
 
         var manualTag = new FileTagRequest(fileId, WellKnownTagSources.Manual.Id, tag.Id, "manual value");
         var agentTag = new FileTagRequest(fileId, created.Id, tag.Id, "agent value");
@@ -64,11 +64,12 @@ public class TagSourcesTests
         customTag.TagSource.Should().BeEquivalentTo(source);
         customTag.Value.Should().Be(agentTag.Value);
 
-        await Assert.ThrowsAsync<DomainException>(
-            () => mediator.Send(
-                new BindTagsCommand(
-                    [new BindTag(fileId, tag.Id, agentTag.Value, created.Id)],
-                    DomainStrategy.ReplaceExistingValue)));
+        var bindArchivedTag = () => mediator.Send(
+            new BindTagsCommand(
+                [new BindTag(fileId, tag.Id, agentTag.Value, created.Id)],
+                DomainStrategy.ReplaceExistingValue));
+
+        await bindArchivedTag.Should().ThrowExactlyAsync<DomainException>();
 
         await filesClient.UnbindTagsAsync(new UnbindTagsRequest([agentTag]));
         info = await filesClient.GetFileInfoAsync(fileId, true);
@@ -83,19 +84,40 @@ public class TagSourcesTests
     }
 
     [Fact]
-    public async Task ConcurrentSourcesWithSameNameGetDifferentIds()
+    public async Task ConcurrentCreationAcceptsOnlyOneSourceWithTheSameName()
     {
         using var httpClient = _webApp.Client;
         var sourcesClient = new TagSourcesClient(httpClient);
         var name = $"Agent-{Guid.NewGuid():N}";
 
-        var created = await Task.WhenAll(
-            sourcesClient.CreateTagSourceAsync(new CreateTagSourceCommand(name)),
-            sourcesClient.CreateTagSourceAsync(new CreateTagSourceCommand(name)));
+        var firstRequest = httpClient.PostAsJsonAsync("/tag-sources", new CreateTagSourceCommand(name));
+        var secondRequest = httpClient.PostAsJsonAsync(
+            "/tag-sources",
+            new CreateTagSourceCommand($" {name.ToUpperInvariant()} "));
+        using var first = await firstRequest;
+        using var second = await secondRequest;
 
-        created.Select(x => x.Id).Should().OnlyHaveUniqueItems();
+        new[] { first.IsSuccessStatusCode, second.IsSuccessStatusCode }
+            .Should().BeEquivalentTo([true, false]);
         var sources = await sourcesClient.GetTagSourcesAsync();
-        sources.Where(x => x.Name == name).Select(x => x.Id).Should().BeEquivalentTo(created.Select(x => x.Id));
+        sources.Should().ContainSingle(x => x.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task RenameToAnArchivedSourcesNameIsRejected()
+    {
+        using var httpClient = _webApp.Client;
+        var client = new TagSourcesClient(httpClient);
+        var source = await client.CreateTagSourceAsync(new CreateTagSourceCommand("Rename conflict"));
+        var archived = await client.CreateTagSourceAsync(new CreateTagSourceCommand("Reserved archive name"));
+        await client.UpdateTagSourceAsync(archived.Id, new UpdateTagSourceRequest(true, archived.Name));
+
+        var rename = () => client.UpdateTagSourceAsync(
+            source.Id,
+            new UpdateTagSourceRequest(true, "reserved archive name"));
+
+        await rename.Should().ThrowExactlyAsync<WebApiException>();
+        (await client.GetTagSourcesAsync()).Single(x => x.Id == source.Id).Should().BeEquivalentTo(source);
     }
 
     [Fact]
@@ -122,8 +144,10 @@ public class TagSourcesTests
             ],
             DomainStrategy.AddNewFileTag);
 
-        var error = await Assert.ThrowsAsync<DomainException>(() => mediator.Send(command));
-        error.Message.Should().Be("Unable to update tags with different sources.");
+        var bindMixedSources = () => mediator.Send(command);
+
+        var error = await bindMixedSources.Should().ThrowExactlyAsync<DomainException>();
+        error.Which.Message.Should().Be("Unable to update tags with different sources.");
 
         (await filesClient.GetFileInfoAsync(firstFile, true)).Tags.Should().BeEmpty();
         (await filesClient.GetFileInfoAsync(secondFile, true)).Tags.Should().BeEmpty();
@@ -158,15 +182,16 @@ public class TagSourcesTests
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
         var unknownTag = new BindTag(Guid.NewGuid(), Guid.NewGuid(), null, int.MaxValue);
 
-        await Assert.ThrowsAsync<TagSourceNotFoundException>(
-            () => mediator.Send(new BindTagsCommand([unknownTag], DomainStrategy.AddNewFileTag)));
-        await Assert.ThrowsAsync<TagSourceNotFoundException>(
-            () => mediator.Send(new UnbindTagsCommand([unknownTag])));
-        await Assert.ThrowsAsync<TagSourceNotFoundException>(
-            () => mediator.Send(new UpdateTagSourceCommand(unknownTag.SourceId, "Unknown", true)));
-        var error = await Assert.ThrowsAsync<BuiltInTagSourceException>(
-            () => mediator.Send(new UpdateTagSourceCommand(WellKnownTagSources.Manual.Id, "Manual", true)));
-        error.SourceId.Should().Be(WellKnownTagSources.Manual.Id);
+        var bindUnknown = () => mediator.Send(new BindTagsCommand([unknownTag], DomainStrategy.AddNewFileTag));
+        var unbindUnknown = () => mediator.Send(new UnbindTagsCommand([unknownTag]));
+        var updateUnknown = () => mediator.Send(new UpdateTagSourceCommand(unknownTag.SourceId, "Unknown", true));
+        var updateBuiltIn = () => mediator.Send(new UpdateTagSourceCommand(WellKnownTagSources.Manual.Id, "Manual", true));
+
+        await bindUnknown.Should().ThrowExactlyAsync<TagSourceNotFoundException>();
+        await unbindUnknown.Should().ThrowExactlyAsync<TagSourceNotFoundException>();
+        await updateUnknown.Should().ThrowExactlyAsync<TagSourceNotFoundException>();
+        var error = await updateBuiltIn.Should().ThrowExactlyAsync<BuiltInTagSourceException>();
+        error.Which.SourceId.Should().Be(WellKnownTagSources.Manual.Id);
     }
 
     [Fact]
@@ -186,9 +211,10 @@ public class TagSourcesTests
         current.Notes.Single().Source.Should().Be("12345");
 
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-        var error = await Assert.ThrowsAsync<TagSourceNotFoundException>(
-            () => mediator.Send(new ActualizeFileInfoForSourceCommand(fileId, unknownSource, [], [])));
-        error.SourceId.Should().Be(unknownSource);
+        var actualize = () => mediator.Send(new ActualizeFileInfoForSourceCommand(fileId, unknownSource, [], []));
+
+        var error = await actualize.Should().ThrowExactlyAsync<TagSourceNotFoundException>();
+        error.Which.SourceId.Should().Be(unknownSource);
     }
 
     [Fact]
@@ -197,7 +223,7 @@ public class TagSourcesTests
         using var httpClient = _webApp.Client;
         var sources = new TagSourcesClient(httpClient);
         var files = new FilesClient(httpClient);
-        var source = await sources.CreateTagSourceAsync(new CreateTagSourceCommand("Agent"));
+        var source = await sources.CreateTagSourceAsync(new CreateTagSourceCommand("Archived blank tags"));
         var tag = await CreateTag(httpClient);
         var request = new FileTagRequest(Guid.NewGuid(), source.Id, tag.Id, "   ");
 
@@ -258,7 +284,7 @@ public class TagSourcesTests
     {
         using var httpClient = _webApp.Client;
         var files = new FilesClient(httpClient);
-        var source = await new TagSourcesClient(httpClient).CreateTagSourceAsync(new CreateTagSourceCommand("Agent"));
+        var source = await new TagSourcesClient(httpClient).CreateTagSourceAsync(new CreateTagSourceCommand("Concurrent bindings"));
         var tag = await CreateTag(httpClient);
         var fileIds = new[] { Guid.NewGuid(), Guid.NewGuid() };
 
@@ -281,7 +307,7 @@ public class TagSourcesTests
     public async Task ArchiveCannotCommitBeforeAnInFlightBinding()
     {
         using var httpClient = _webApp.Client;
-        var source = await new TagSourcesClient(httpClient).CreateTagSourceAsync(new CreateTagSourceCommand("Agent"));
+        var source = await new TagSourcesClient(httpClient).CreateTagSourceAsync(new CreateTagSourceCommand("In-flight binding"));
         var tag = await CreateTag(httpClient);
         using var binding = _webApp.GetScope();
         using var archive = _webApp.GetScope();
@@ -293,10 +319,11 @@ public class TagSourcesTests
         await mediator.Send(
             new BindTagsCommand([new(Guid.NewGuid(), tag.Id, null, source.Id)], DomainStrategy.AddNewFileTag));
 
-        var error = await Assert.ThrowsAsync<PostgresException>(
-            () => archiveDb.Database.ExecuteSqlAsync(
-                $"""SELECT "Id" FROM "TagSources" WHERE "Id" = {source.Id} FOR NO KEY UPDATE NOWAIT"""));
-        error.SqlState.Should().Be(PostgresErrorCodes.LockNotAvailable);
+        var acquireArchiveLock = () => archiveDb.Database.ExecuteSqlAsync(
+            $"""SELECT "Id" FROM "TagSources" WHERE "Id" = {source.Id} FOR NO KEY UPDATE NOWAIT""");
+
+        var error = await acquireArchiveLock.Should().ThrowExactlyAsync<PostgresException>();
+        error.Which.SqlState.Should().Be(PostgresErrorCodes.LockNotAvailable);
         await transaction.CommitAsync();
 
         await new TagSourcesClient(httpClient).UpdateTagSourceAsync(source.Id, new UpdateTagSourceRequest(true, source.Name));
@@ -307,7 +334,7 @@ public class TagSourcesTests
     {
         using var httpClient = _webApp.Client;
         var files = new FilesClient(httpClient);
-        var source = await new TagSourcesClient(httpClient).CreateTagSourceAsync(new CreateTagSourceCommand("Agent"));
+        var source = await new TagSourcesClient(httpClient).CreateTagSourceAsync(new CreateTagSourceCommand("Mixed search scope"));
         var tag = await CreateTag(httpClient);
         var second = await CreateTag(httpClient);
         var fileId = Guid.NewGuid();

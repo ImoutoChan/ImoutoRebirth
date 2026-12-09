@@ -1139,7 +1139,7 @@ public class FileTagsTests
         using var client = _webApp.Client;
         var files = new FilesClient(client);
         var sources = new TagSourcesClient(client);
-        var source = await sources.CreateTagSourceAsync(new CreateTagSourceCommand("Agent"));
+        var source = await sources.CreateTagSourceAsync(new CreateTagSourceCommand("Mixed source values"));
         var types = await client.GetFromJsonAsync<IReadOnlyCollection<TagType>>("/tags/types");
         var parent = await CreateNewTag(client, types, "ParentMd5", true, true);
         var child = await CreateNewTag(client, types, "Child", true, true);

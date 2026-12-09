@@ -43,7 +43,9 @@ internal class BindedTagVM : VMBase
 
     public Brush TypeBrush => _typeBrush ?? (_typeBrush = new SolidColorBrush(ColorExtensions.ToColor(_modelTag.Tag.Type.Color)));
 
-    public string Source => _modelTag.Source.DisplayName;
+    public string Source => _modelTag.Source.Name;
+
+    public bool CanUnbind => _modelTag.CanUnbind;
 
     public bool IsEditable => _modelTag.IsEditable;
 

@@ -137,12 +137,13 @@ internal partial class CurrentFileTagsVM : ObservableObject
             .Where(x => !x.Model.IsEditable)
             .Where(x => Settings.Default.ShowSystemTags || x.Tag.Type.Title != "LocalMeta")
             .GroupBy(x => x.Model.Source.Id)
-            .OrderBy(x => x.Key);
+            .OrderBy(x => TagSourceDisplayOrder(x.Key))
+            .ThenBy(x => x.Key);
 
         foreach (var source in sources)
         {
             CurrentTagsSources.Add(new TagSourceVM(
-                source.First().Model.Source.DisplayName,
+                source.First().Model.Source.Name,
                 new ObservableCollection<BindedTagVM>(source
                     .OrderBy(x => x.TypePriority)
                     .ThenBy(x => x.Tag.Title))));
@@ -189,6 +190,9 @@ internal partial class CurrentFileTagsVM : ObservableObject
     {
         ShowHotKeys = ForcedShowHotKeys || CurrentTagsSources.None(x => Enumerable.Any<BindedTagVM>(x.Tags));
     }
+
+    private static int TagSourceDisplayOrder(int sourceId)
+        => sourceId == (int)FileTagSource.Lamia ? 1 : 0;
 
     private void GetRate(IReadOnlyCollection<FileTag> tags)
     {

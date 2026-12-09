@@ -19,4 +19,6 @@ internal class FileTag
     public FileTagSourceInfo Source { get; }
 
     public bool IsEditable => Source.Id == FileTagSourceInfo.Manual.Id;
+
+    public bool CanUnbind => IsEditable || !Source.IsBuiltIn;
 }

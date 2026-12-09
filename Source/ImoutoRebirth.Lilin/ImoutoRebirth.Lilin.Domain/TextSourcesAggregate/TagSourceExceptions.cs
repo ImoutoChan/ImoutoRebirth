@@ -2,6 +2,13 @@ using ImoutoRebirth.Common;
 
 namespace ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
 
+public class TagSourceNameAlreadyExistsException : DomainException
+{
+    public TagSourceNameAlreadyExistsException() : base("A tag source with this name already exists.")
+    {
+    }
+}
+
 public class TagSourceNotFoundException : DomainException
 {
     public TagSourceNotFoundException(int sourceId) : base($"Unknown tag source ID {sourceId}.")

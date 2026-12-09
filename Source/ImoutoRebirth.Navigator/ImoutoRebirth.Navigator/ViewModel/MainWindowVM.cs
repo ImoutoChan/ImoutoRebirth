@@ -689,6 +689,22 @@ internal partial class MainWindowVM : ObservableObject
     }
 
     [RelayCommand]
+    private void CopyAsPath(INavigatorListEntry? entry)
+    {
+        if (entry == null)
+            return;
+
+        var selected = SelectedEntries.ToList();
+        var paths = selected.Contains(entry) && selected.Count > 1
+            ? selected.Select(x => x.Path)
+            : [entry.Path];
+
+        var quotedPaths = paths.Select(x => $"\"{x}\"");
+        Clipboard.SetText(string.Join(Environment.NewLine, quotedPaths));
+        Status = "Path copied to clipboard";
+    }
+
+    [RelayCommand]
     private void ToggleQuickTagging() => ShowQuickTagging = !ShowQuickTagging;
 
     public async Task InitializeContextAsync()

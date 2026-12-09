@@ -619,7 +619,7 @@
                                                             ToolTip="Remove tag from image"
                                                             AutomationProperties.Name="Remove tag from image"
                                                             Command="{Binding UnbindCommand}"
-                                                            Visibility="{Binding IsEditable, Mode=OneWay, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=true, FallbackValue=Collapsed}">
+                                                            Visibility="{Binding CanUnbind, Mode=OneWay, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=true, FallbackValue=Collapsed}">
                                                         <Path Width="8"
                                                               Height="8"
                                                               Data="M 0,0 L 6,6 M 6,0 L 0,6"

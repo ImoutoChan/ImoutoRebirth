@@ -120,7 +120,7 @@ public class FileWriteConcurrencyTests
         var db = _webApp.GetDbContext(first);
         var fileId = Guid.NewGuid();
         var tag = await CreateTag(first);
-        var source = await first.ServiceProvider.GetRequiredService<IMediator>().Send(new CreateTagSourceCommand("Agent"));
+        var source = await first.ServiceProvider.GetRequiredService<IMediator>().Send(new CreateTagSourceCommand("Binding waits for first writer"));
         await using var transaction = await db.Database.BeginTransactionAsync();
         await Send(first, Bind(fileId, tag.Id, source.Id));
 
@@ -228,7 +228,7 @@ public class FileWriteConcurrencyTests
         var fileId = Guid.NewGuid();
         var from = await CreateTag(first);
         var to = await CreateTag(first);
-        var source = await first.ServiceProvider.GetRequiredService<IMediator>().Send(new CreateTagSourceCommand("Agent"));
+        var source = await first.ServiceProvider.GetRequiredService<IMediator>().Send(new CreateTagSourceCommand("Merge with changed bindings"));
         await Send(first, Bind(fileId, from.Id, source.Id));
         await using var transaction = await db.Database.BeginTransactionAsync();
         var files = first.ServiceProvider.GetRequiredService<IFileInfoRepository>();
@@ -283,7 +283,8 @@ public class FileWriteConcurrencyTests
         using var second = _webApp.GetScope();
         var db = _webApp.GetDbContext(first);
         var tag = await CreateTag(first);
-        var source = await first.ServiceProvider.GetRequiredService<IMediator>().Send(new CreateTagSourceCommand("Agent"));
+        var sourceName = archiveFirst ? "Archive before bind" : "Archive after bind";
+        var source = await first.ServiceProvider.GetRequiredService<IMediator>().Send(new CreateTagSourceCommand(sourceName));
         var fileId = Guid.NewGuid();
         var archive = new UpdateTagSourceCommand(source.Id, source.Name, true);
         var bind = Bind(fileId, tag.Id, source.Id);
@@ -296,7 +297,8 @@ public class FileWriteConcurrencyTests
 
         if (archiveFirst)
         {
-            await Assert.ThrowsAsync<DomainException>(() => waiting);
+            var bindArchivedSource = () => waiting;
+            await bindArchivedSource.Should().ThrowExactlyAsync<DomainException>();
         }
         else
         {

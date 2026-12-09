@@ -151,7 +151,7 @@ internal class TagsVM : VMBase
 
     public async void UnbindTagAsync(BindedTagVM bindedTagVM)
     {
-        if (CurrentId != bindedTagVM.Model.FileId || !bindedTagVM.IsEditable)
+        if (CurrentId != bindedTagVM.Model.FileId || !bindedTagVM.CanUnbind)
         {
             _parent.View.ShowMessageDialog("Removing tag from current image", "Can't remove tag: image is not in database");
             return;
@@ -287,7 +287,7 @@ internal class TagsVM : VMBase
 
         var groups = TagsCollection
             .GroupBy(x => x.Model.Source.Id)
-            .OrderByDescending(x => x.First().Model.Source.IsBuiltIn)
+            .OrderBy(x => TagSourceDisplayOrder(x.Key, x.First().Model.Source.IsBuiltIn))
             .ToArray();
 
         var builtInCount = groups.Count(x => x.First().Model.Source.IsBuiltIn);
@@ -309,6 +309,14 @@ internal class TagsVM : VMBase
             if (source.TagsCollection.Count > 0)
                 SourcesCollection.Add(source);
         }
+    }
+
+    private static int TagSourceDisplayOrder(int sourceId, bool isBuiltIn)
+    {
+        if (sourceId == (int)FileTagSource.Lamia)
+            return 2;
+
+        return isBuiltIn ? 0 : 1;
     }
 
     #endregion Private methods
