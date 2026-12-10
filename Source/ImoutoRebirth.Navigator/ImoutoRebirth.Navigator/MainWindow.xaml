@@ -45,6 +45,7 @@
     <metroControl:MetroWindow.Resources>
         <converters1:ConditionVisibilityConverter x:Key="ConditionVisibilityConverter" />
         <converters:MultiBooleanVisibilityConverter x:Key="MultiBooleanVisibilityConverter" />
+        <converters:WindowTitleIsLightConverter x:Key="WindowTitleIsLightConverter" />
 
         <dialog:CustomDialog x:Key="SuccessRenameCollectionDialog"
                              Title="Rename collection"
@@ -205,23 +206,20 @@
             <Button Content="Settings"
                     Click="Button_Click"
                     Tag="{Binding ElementName=SettingFlyout}">
-                <Button.ContentTemplate>
-                    <DataTemplate>
-                        <Grid>
-                            <TextBlock Text="{Binding}" />
-                            <Ellipse Width="8"
-                                     Height="8"
-                                     HorizontalAlignment="Right"
-                                     VerticalAlignment="Top"
-                                     Margin="0,-5,-5,0"
-                                     Fill="#FFD71948"
-                                     Stroke="{DynamicResource MahApps.Brushes.IdealForeground}"
-                                     StrokeThickness="1"
-                                     IsHitTestVisible="False"
-                                     Visibility="{Binding DataContext.Settings.Updates.IsUpdateAvailable, RelativeSource={RelativeSource AncestorType=Button}, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=true}" />
-                        </Grid>
-                    </DataTemplate>
-                </Button.ContentTemplate>
+                <b:Interaction.Behaviors>
+                    <behaviors:SettingsUpdatePulseBehavior IsUpdateAvailable="{Binding Settings.Updates.IsUpdateAvailable}">
+                        <behaviors:SettingsUpdatePulseBehavior.IsTitleLight>
+                            <MultiBinding Converter="{StaticResource WindowTitleIsLightConverter}">
+                                <Binding Path="IsActive"
+                                         RelativeSource="{RelativeSource AncestorType=metroControl:MetroWindow}" />
+                                <Binding Path="WindowTitleBrush"
+                                         RelativeSource="{RelativeSource AncestorType=metroControl:MetroWindow}" />
+                                <Binding Path="NonActiveWindowTitleBrush"
+                                         RelativeSource="{RelativeSource AncestorType=metroControl:MetroWindow}" />
+                            </MultiBinding>
+                        </behaviors:SettingsUpdatePulseBehavior.IsTitleLight>
+                    </behaviors:SettingsUpdatePulseBehavior>
+                </b:Interaction.Behaviors>
             </Button>
         </metroControl:WindowCommands>
     </metroControl:MetroWindow.RightWindowCommands>
