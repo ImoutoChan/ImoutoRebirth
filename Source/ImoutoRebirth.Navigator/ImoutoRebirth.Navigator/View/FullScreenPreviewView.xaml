@@ -39,6 +39,7 @@
             <Image
                 SizeChanged="ViewPort_OnSizeChanged"
                 Source="{Binding Path=PreviewImage, TargetNullValue={x:Null}}"
+                RenderOptions.BitmapScalingMode="Fant"
                 Visibility="{Binding Path=Type, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=Image}"
                 IsVisibleChanged="OnIsVisibleChanged" />
 
@@ -63,6 +64,7 @@
             <Image
                 SizeChanged="ViewPort_OnSizeChanged"
                 Source="{Binding Path=PreviewImage, TargetNullValue={x:Null}}"
+                RenderOptions.BitmapScalingMode="Fant"
                 Visibility="{Binding Path=Type, Converter={StaticResource ConditionVisibilityConverter}, ConverterParameter=WebP}" 
                 IsVisibleChanged="OnIsVisibleChanged" />
 
