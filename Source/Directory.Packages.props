@@ -31,6 +31,7 @@
         <PackageVersion Include="Microsoft-WindowsAPICodePack-Shell" Version="1.1.5"/>
         <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="$(RoslynVersion)"/>
         <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="$(MicrosoftMinorVersion)"/>
+        <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16"/>
         <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="$(MicrosoftMinorVersion)"/>
         <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="$(MicrosoftMinorVersion)">
             <PrivateAssets>all</PrivateAssets>

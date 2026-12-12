@@ -10,6 +10,7 @@
     <ItemGroup>
         <PackageReference Include="Imouto.BooruParser" />
         <PackageReference Include="Mackiovello.Maybe" />
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
         <PackageReference Include="Microsoft.Extensions.Http" />
         <PackageReference Include="Microsoft.Extensions.Http.Polly" />
         <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
