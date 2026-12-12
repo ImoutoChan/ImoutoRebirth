@@ -277,6 +277,8 @@ internal partial class TagsEditVM : ObservableObject, IDropable, IRecipient<Sele
 
     private async void SearchTagsAsync()
     {
+        FoundTags.Clear();
+
         var searchPattern = SearchText;
 
         if (string.IsNullOrWhiteSpace(searchPattern))

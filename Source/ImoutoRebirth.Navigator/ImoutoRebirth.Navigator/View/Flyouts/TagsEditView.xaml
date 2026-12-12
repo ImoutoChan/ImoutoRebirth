@@ -13,10 +13,10 @@
              IsVisibleChanged="TagsEditView_OnIsVisibleChanged">
     <Grid Margin="15,15,15,15">
         <Grid.ColumnDefinitions>
-            <!-- 0 --><ColumnDefinition Width="200" />
+            <!-- 0 --><ColumnDefinition Width="15*" MaxWidth="200" />
             <!-- 1 --><ColumnDefinition Width="*"
                                         MinWidth="15" />
-            <!-- 2 --><ColumnDefinition Width="200" />
+            <!-- 2 --><ColumnDefinition Width="15*" MaxWidth="200" />
             <!-- 2 --><ColumnDefinition Width="*"
                                         MinWidth="15" />
             <!-- 2 --><ColumnDefinition Width="Auto" />
@@ -37,6 +37,7 @@
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Column="0"
+                   Grid.ColumnSpan="3"
                    Text="{Binding SelectedItems.Count, StringFormat='{}Selected {0} items.'}" />
 
         <Border Grid.Column="0"
@@ -82,6 +83,7 @@
 
                                 <Label.Content>
                                     <TextBlock Text="{Binding Tag.Title}"
+                                               TextWrapping="Wrap"
                                                TextAlignment="Left"
                                                Foreground="{Binding Tag.Type.Color, Converter={StaticResource IntToColorConverter}}"
                                                FontFamily="Comic Sans MS"
@@ -140,6 +142,7 @@
 
                                 <Label.Content>
                                     <TextBlock Text="{Binding Tag.Title}"
+                                               TextWrapping="Wrap"
                                                TextAlignment="Left"
                                                Foreground="{Binding Tag.Type.Color, Converter={StaticResource IntToColorConverter}}"
                                                FontFamily="Comic Sans MS"
@@ -172,6 +175,7 @@
         </Border>
 
         <TextBox x:Name="SearchTagTextBox"
+                 PreviewKeyDown="TagSearch_OnPreviewKeyDown"
                  Grid.Column="6"
                  Grid.Row="0"
                  Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
@@ -179,65 +183,66 @@
                  controls:TextBoxHelper.UseFloatingWatermark="True"
                  Margin="0,0,0,5" />
 
-        <Border Grid.Column="6"
-                Grid.Row="1"
-                BorderThickness="1"
-                BorderBrush="{DynamicResource MahApps.Brushes.ThemeForeground}">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled"
-                          VerticalScrollBarVisibility="Auto">
-                <ItemsControl ItemsSource="{Binding FoundTags}">
-                    <ItemsControl.ItemContainerStyle>
-                        <Style TargetType="ContentPresenter">
-                            <Setter Property="HorizontalAlignment"
-                                    Value="Stretch" />
-                        </Style>
-                    </ItemsControl.ItemContainerStyle>
+        <ListBox x:Name="FoundTagsListBox"
+                 Grid.Column="6"
+                 Grid.Row="1"
+                 ItemsSource="{Binding FoundTags}"
+                 PreviewKeyDown="TagSearch_OnPreviewKeyDown"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 BorderThickness="1"
+                 BorderBrush="{DynamicResource MahApps.Brushes.ThemeForeground}"
+                 Background="Transparent"
+                 Padding="0">
+            <ListBox.ItemContainerStyle>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Row"
+                                        BorderThickness="3,0,0,0"
+                                        Background="Transparent">
+                                    <ContentPresenter />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource MahApps.Brushes.Accent3}" />
+                                    </Trigger>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Row" Property="Background" Value="{DynamicResource MahApps.Brushes.Accent4}" />
+                                        <Setter TargetName="Row" Property="BorderBrush" Value="{DynamicResource MahApps.Brushes.Accent}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </ListBox.ItemContainerStyle>
 
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Label Name="Label"
-                                   HorizontalContentAlignment="Stretch"
-                                   Padding="10,4,5,2">
-                                <Label.Style>
-                                    <Style TargetType="Label">
-                                        <Setter Property="Background"
-                                                Value="Transparent" />
-                                        <Style.Triggers>
-                                            <Trigger Property="IsMouseOver"
-                                                     Value="True">
-                                                <Setter Property="Background"
-                                                        Value="{StaticResource MahApps.Brushes.Accent3}" />
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Label.Style>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <TextBlock TextWrapping="Wrap"
+                               Background="Transparent"
+                               Padding="7,4,5,2"
+                               ToolTip="{Binding Tag.Title}">
+                        <TextBlock.InputBindings>
+                            <MouseBinding Gesture="LeftClick"
+                                          Command="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.AddTagsCommand}"
+                                          CommandParameter="{Binding}" />
+                        </TextBlock.InputBindings>
 
-                                <Label.InputBindings>
-                                    <MouseBinding Gesture="LeftClick"
-                                                  Command="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.AddTagsCommand}"
-                                                  CommandParameter="{Binding}" />
-                                </Label.InputBindings>
+                        <Run Text="{Binding Tag.Title, Mode=OneWay}"
+                             Foreground="{Binding TypeBrush}"
+                             FontFamily="Comic Sans MS"
+                             FontSize="13"
+                             FontWeight="Bold" />
 
-                                <Label.Content>
-                                    <TextBlock TextWrapping="Wrap"
-                                               ToolTip="{Binding Tag.Title}"
-                                               VerticalAlignment="Center">
-                                        <Run Text="{Binding Tag.Title, Mode=OneWay}"
-                                             Foreground="{Binding TypeBrush}"
-                                             FontFamily="Comic Sans MS"
-                                             FontSize="13"
-                                             FontWeight="Bold" />
-
-                                        <Run Text="{Binding Tag.Count, StringFormat=' ({0})', Mode=OneWay}"
-                                             Foreground="{StaticResource MahApps.Brushes.Gray3}" />
-                                    </TextBlock>
-                                </Label.Content>
-                            </Label>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-        </Border>
+                        <Run Text="{Binding Tag.Count, StringFormat=' ({0})', Mode=OneWay}"
+                             Foreground="{DynamicResource MahApps.Brushes.ThemeForeground}" />
+                    </TextBlock>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
 
         <Grid Grid.Column="6"
               Grid.Row="2">
@@ -299,6 +304,7 @@
 
                                 <Label.Content>
                                     <TextBlock Text="{Binding Tag.Title}"
+                                               TextWrapping="Wrap"
                                                TextAlignment="Left"
                                                Foreground="{Binding Tag.Type.Color, Converter={StaticResource IntToColorConverter}}"
                                                FontFamily="Comic Sans MS"
