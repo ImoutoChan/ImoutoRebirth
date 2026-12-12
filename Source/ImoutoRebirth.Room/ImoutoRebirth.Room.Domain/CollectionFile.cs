@@ -32,6 +32,24 @@ public class CollectionFile
 
     public string OriginalPath { get; }
 
+    public IReadOnlyCollection<string> NormalizeAlternativeMd5s(IReadOnlyCollection<string> alternatives)
+    {
+        var hashes = new List<string>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Md5 };
+
+        foreach (var alternative in alternatives)
+        {
+            var hash = alternative?.Trim();
+            if (hash is not { Length: 32 } || !hash.All(char.IsAsciiHexDigit))
+                throw new DomainException("Expected 32 hexadecimal characters per MD5.");
+
+            if (seen.Add(hash))
+                hashes.Add(hash.ToLowerInvariant());
+        }
+
+        return hashes;
+    }
+
     public void Rename(string newFileName)
     {
         var directory = System.IO.Path.GetDirectoryName(Path);

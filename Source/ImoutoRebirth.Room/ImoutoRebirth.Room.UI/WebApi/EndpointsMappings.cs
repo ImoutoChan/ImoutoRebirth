@@ -42,6 +42,16 @@ internal static class EndpointsMappings
     {
         var files = app.MapGroup("/collection-files");
 
+        files.MapGet("{id:guid}/alternative-md5s", (Guid id, IMediator mediator, CancellationToken ct)
+                => mediator.Send(new FileAlternativesQuery(id), ct))
+            .WithName("GetFileAlternatives");
+
+        files.MapPut(
+            "{id:guid}/alternative-md5s",
+            (Guid id, string[] alternatives, IMediator mediator, CancellationToken ct)
+                => mediator.Send(new SetFileAlternativesCommand(id, alternatives), ct))
+            .WithName("SetFileAlternatives");
+
         files.MapPost("", (CollectionFilesQuery query, IMediator mediator, CancellationToken ct) 
                 => mediator.Send(new CollectionFilesModelsQuery(query), ct))
             .WithName("SearchCollectionFiles");

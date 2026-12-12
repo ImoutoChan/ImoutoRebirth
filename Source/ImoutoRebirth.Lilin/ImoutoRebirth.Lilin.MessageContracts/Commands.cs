@@ -1,5 +1,9 @@
 ﻿namespace ImoutoRebirth.Lilin.MessageContracts;
 
+public record UpdateFileAlternativesCommand(Guid FileId, FileAlternative[] Alternatives);
+
+public record FileAlternative(Guid Id, string Md5);
+
 public enum MetadataSource
 {
     Yandere = 0,

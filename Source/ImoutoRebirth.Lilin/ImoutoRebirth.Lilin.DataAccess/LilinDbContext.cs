@@ -20,6 +20,12 @@ public class LilinDbContext : DbContext, IUnitOfWork
 
     public required DbSet<FileTagEntity> FileTags { get; set; }
 
+    public required DbSet<FileAlternativeEntity> FileAlternatives { get; set; }
+
+    public required DbSet<AlternativeFileMetadataEntity> AlternativeFileMetadata { get; set; }
+
+    public required DbSet<AppliedFileAlternativeEntity> AppliedFileAlternatives { get; set; }
+
     public required DbSet<TagAliasEntity> TagAliases { get; set; }
 
     public required DbSet<TagSourceEntity> TagSources { get; set; }
@@ -29,6 +35,28 @@ public class LilinDbContext : DbContext, IUnitOfWork
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<FileAlternativeEntity>(b =>
+        {
+            b.HasKey(x => x.AlternativeFileId);
+            b.Property(x => x.AlternativeFileId).ValueGeneratedNever();
+            b.Property(x => x.Md5).HasMaxLength(32);
+            b.HasIndex(x => new { x.FileId, x.Position });
+        });
+
+        modelBuilder.Entity<AlternativeFileMetadataEntity>(b =>
+        {
+            b.HasKey(x => new { x.AlternativeFileId, x.Source });
+            b.Property(x => x.Metadata).HasColumnType("jsonb");
+            b.HasOne<FileAlternativeEntity>().WithMany().HasForeignKey(x => x.AlternativeFileId);
+        });
+
+        modelBuilder.Entity<AppliedFileAlternativeEntity>(b =>
+        {
+            b.HasKey(x => new { x.FileId, x.Source });
+            b.HasOne<AlternativeFileMetadataEntity>().WithMany()
+                .HasForeignKey(x => new { x.AlternativeFileId, x.Source });
+        });
+
         modelBuilder.Entity<FileTagEntity>(b =>
         {
             b.HasOne(x => x.Tag)

@@ -2,9 +2,18 @@
 
 namespace ImoutoRebirth.Room.Application.Services;
 
+public record SetAlternativesResult(bool Changed, IReadOnlyCollection<AlternativeHash> Alternatives);
+
 public interface ICollectionFileRepository
 {
     Task<CollectionFile?> GetById(Guid id);
+
+    Task<CollectionFile?> GetByIdForUpdate(Guid fileId, CancellationToken ct);
+
+    Task<SetAlternativesResult> SetAlternatives(
+        Guid fileId,
+        IReadOnlyCollection<string> hashes,
+        CancellationToken ct);
 
     Task Create(CollectionFile collectionFile);
 

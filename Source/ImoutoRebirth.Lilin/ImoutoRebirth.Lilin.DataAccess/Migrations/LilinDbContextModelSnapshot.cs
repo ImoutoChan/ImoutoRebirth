@@ -14,7 +14,7 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
     [DbContext(typeof(LilinDbContext))]
     partial class LilinDbContextModelSnapshot : ModelSnapshot
     {
-        public override string LastMigrationId => "20261206191510_DropTagSourceIsBuiltIn";
+        public override string LastMigrationId => "20261212173925_AddFileAlternatives";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -24,6 +24,67 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+            modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.AlternativeFileMetadataEntity", b =>
+                {
+                    b.Property<Guid>("AlternativeFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Metadata")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("AlternativeFileId", "Source");
+
+                    b.ToTable("AlternativeFileMetadata");
+                });
+
+            modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.AppliedFileAlternativeEntity", b =>
+                {
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("AlternativeFileId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("FileId", "Source");
+
+                    b.HasIndex("AlternativeFileId", "Source");
+
+                    b.ToTable("AppliedFileAlternatives");
+                });
+
+            modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.FileAlternativeEntity", b =>
+                {
+                    b.Property<Guid>("AlternativeFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Md5")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int?>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("SearchPending")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("AlternativeFileId");
+
+                    b.HasIndex("FileId", "Position");
+
+                    b.ToTable("FileAlternatives");
+                });
 
             modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.FileTagEntity", b =>
                 {
@@ -215,6 +276,24 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
                         .IsUnique();
 
                     b.ToTable("TagTypes");
+                });
+
+            modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.AlternativeFileMetadataEntity", b =>
+                {
+                    b.HasOne("ImoutoRebirth.Lilin.DataAccess.Entities.FileAlternativeEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AlternativeFileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.AppliedFileAlternativeEntity", b =>
+                {
+                    b.HasOne("ImoutoRebirth.Lilin.DataAccess.Entities.AlternativeFileMetadataEntity", null)
+                        .WithMany()
+                        .HasForeignKey("AlternativeFileId", "Source")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ImoutoRebirth.Lilin.DataAccess.Entities.FileTagEntity", b =>

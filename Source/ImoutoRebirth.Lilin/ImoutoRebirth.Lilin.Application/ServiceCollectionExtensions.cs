@@ -1,5 +1,6 @@
 ﻿using System.Reflection;
 using ImoutoRebirth.Common.Cqrs;
+using ImoutoRebirth.Lilin.Application.FileInfoSlice;
 using ImoutoRebirth.Lilin.Application.TagSlice;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddLoggingBehavior();
         services.AddTransactionBehavior();
 
+        services.AddTransient<IFileMetadataUpdater, FileMetadataUpdater>();
         services.AddMemoryCache();
 
         return services;

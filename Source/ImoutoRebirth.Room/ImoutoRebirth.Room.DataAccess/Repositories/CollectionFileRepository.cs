@@ -29,6 +29,55 @@ internal class CollectionFileRepository : ICollectionFileRepository
         return file?.ToModel();
     }
 
+    public async Task<CollectionFile?> GetByIdForUpdate(Guid fileId, CancellationToken ct)
+    {
+        var file = await _roomDbContext.CollectionFiles
+            .FromSql($"""SELECT * FROM "CollectionFiles" WHERE "Id" = {fileId} FOR UPDATE""")
+            .AsNoTracking()
+            .SingleOrDefaultAsync(ct);
+
+        return file?.ToModel();
+    }
+
+    public async Task<SetAlternativesResult> SetAlternatives(
+        Guid fileId,
+        IReadOnlyCollection<string> hashes,
+        CancellationToken ct)
+    {
+        var stored = await _roomDbContext.CollectionFileAlternatives
+            .Where(x => x.CollectionFileId == fileId)
+            .OrderBy(x => x.Position)
+            .ToListAsync(ct);
+
+        if (stored.Select(x => x.Md5).SequenceEqual(hashes))
+            return new SetAlternativesResult(false, []);
+
+        var remaining = stored.ToDictionary(x => x.Md5);
+        var updated = new List<AlternativeHash>();
+
+        foreach (var hash in hashes)
+        {
+            if (!remaining.Remove(hash, out var item))
+            {
+                item = new CollectionFileAlternativeEntity
+                {
+                    Id = Guid.NewGuid(),
+                    CollectionFileId = fileId,
+                    Md5 = hash
+                };
+                _roomDbContext.CollectionFileAlternatives.Add(item);
+            }
+
+            item.Position = updated.Count;
+            updated.Add(new AlternativeHash(item.Id, hash));
+        }
+
+        _roomDbContext.CollectionFileAlternatives.RemoveRange(remaining.Values);
+        await _roomDbContext.SaveChangesAsync(ct);
+
+        return new SetAlternativesResult(true, updated);
+    }
+
     public async Task Create(CollectionFile collectionFile)
     {
         var entity = collectionFile.ToEntity();

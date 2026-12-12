@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         this MassTransitConfigurator builder)
         => builder
             .AddCommand<NewFileCommand>()
+            .AddCommand<UpdateFileAlternativesCommand>()
             .AddCommand<ProcessRenamedFileCommand>()
             .AddCommand<ExtractFileMetadataCommand>()
             .AddCommand<UpdateMetadataCommand>()

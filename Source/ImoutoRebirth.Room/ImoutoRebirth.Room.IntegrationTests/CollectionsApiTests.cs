@@ -1,5 +1,7 @@
 ﻿using System.Data;
 using AwesomeAssertions;
+using ImoutoRebirth.Common;
+using ImoutoRebirth.Common.Domain;
 using ImoutoRebirth.Common.MassTransit;
 using ImoutoRebirth.Common.Tests;
 using ImoutoRebirth.Lamia.MessageContracts;
@@ -20,6 +22,7 @@ using NodaTime.Serialization.SystemTextJson;
 using System.Net.Http.Json;
 using System.Text.Json;
 using ImoutoRebirth.Meido.MessageContracts;
+using Npgsql;
 using Xunit;
 using UpdateLocationTagsCommand = ImoutoRebirth.Lilin.MessageContracts.UpdateLocationTagsCommand;
 
@@ -51,6 +54,198 @@ public class CollectionsApiTests : IDisposable
         _scope.Dispose();
         _context.Dispose();
         _httpClient.Dispose();
+    }
+
+    [Fact]
+    public async Task InvalidAlternativeMd5RejectsTheEntireList()
+    {
+        // arrange
+        var file = await CreateFileForAlternatives();
+        var url = $"/collection-files/{file.Id}/alternative-md5s";
+
+        // act
+        var action = () => _mediator.Send(new SetFileAlternativesCommand(file.Id, [Guid.NewGuid().ToString("N"), "bad"]));
+
+        // assert
+        await Assert.ThrowsAsync<DomainException>(action);
+
+        var stored = await _httpClient.GetFromJsonAsync<FileAlternatives>(url);
+        stored!.Alternatives.Should().BeEmpty();
+        stored.Md5.Should().Be(file.Md5);
+    }
+
+    [Fact]
+    public async Task AlternativeMd5sSkipDuplicatesAndTheOriginalWithoutAddingFiles()
+    {
+        // arrange
+        var file = await CreateFileForAlternatives();
+        var url = $"/collection-files/{file.Id}/alternative-md5s";
+        var first = Guid.NewGuid().ToString("N");
+        var second = Guid.NewGuid().ToString("N");
+
+        // act
+        var added = await _httpClient.PutAsJsonAsync(url, new[] { first.ToUpperInvariant(), second, first, file.Md5 });
+        var same = await _httpClient.PutAsJsonAsync(url, new[] { first, file.Md5, first, second });
+
+        // assert
+        added.EnsureSuccessStatusCode();
+        same.EnsureSuccessStatusCode();
+
+        var stored = await _httpClient.GetFromJsonAsync<FileAlternatives>(url);
+        stored!.Alternatives.Should().Equal(first, second);
+        _context.CollectionFiles.Count(x => x.CollectionId == file.CollectionId).Should().Be(1);
+
+        _harness.Sent.SelectMessages<Lilin.MessageContracts.UpdateFileAlternativesCommand>()
+            .Should().ContainSingle(x => x.FileId == file.Id);
+    }
+
+    [Fact]
+    public async Task ReorderingAlternativeMd5sPreservesVirtualIds()
+    {
+        // arrange
+        var file = await CreateFileForAlternatives();
+        var url = $"/collection-files/{file.Id}/alternative-md5s";
+        var first = Guid.NewGuid().ToString("N");
+        var second = Guid.NewGuid().ToString("N");
+
+        (await _httpClient.PutAsJsonAsync(url, new[] { first, second })).EnsureSuccessStatusCode();
+        var links = await _context.CollectionFileAlternatives.AsNoTracking()
+            .Where(x => x.CollectionFileId == file.Id)
+            .ToDictionaryAsync(x => x.Md5);
+
+        // act
+        var changed = await _httpClient.PutAsJsonAsync(url, new[] { second, first });
+
+        // assert
+        changed.EnsureSuccessStatusCode();
+
+        var ordered = await _httpClient.GetFromJsonAsync<FileAlternatives>(url);
+        ordered!.Alternatives.Should().Equal(second, first);
+
+        links.Values.Select(x => x.Id).Should().OnlyHaveUniqueItems();
+        _harness.Sent.SelectMessages<Lilin.MessageContracts.UpdateFileAlternativesCommand>()
+            .Last(x => x.FileId == file.Id).Alternatives.Select(x => x.Id)
+            .Should().Equal(links[second].Id, links[first].Id);
+    }
+
+    [Fact]
+    public async Task ClearingThenReattachingAlternativeMd5CreatesNewVirtualId()
+    {
+        // arrange
+        var file = await CreateFileForAlternatives();
+        var url = $"/collection-files/{file.Id}/alternative-md5s";
+        var hashes = new[] { Guid.NewGuid().ToString("N") };
+
+        (await _httpClient.PutAsJsonAsync(url, hashes)).EnsureSuccessStatusCode();
+
+        // act
+        var cleared = await _httpClient.PutAsJsonAsync(url, Array.Empty<string>());
+        var reattached = await _httpClient.PutAsJsonAsync(url, hashes);
+
+        // assert
+        cleared.EnsureSuccessStatusCode();
+        reattached.EnsureSuccessStatusCode();
+
+        var snapshots = _harness.Sent.SelectMessages<Lilin.MessageContracts.UpdateFileAlternativesCommand>()
+            .Where(x => x.FileId == file.Id)
+            .ToArray();
+        snapshots.Should().HaveCount(3);
+        snapshots[1].Alternatives.Should().BeEmpty();
+        snapshots[2].Alternatives.Single().Id.Should().NotBe(snapshots[0].Alternatives.Single().Id);
+    }
+
+    [Fact]
+    public async Task ConcurrentAlternativeMd5UpdatesForTheSameFileWaitForTheFirstCommit()
+    {
+        // arrange
+        var file = await CreateFileForAlternatives();
+        var first = Guid.NewGuid().ToString("N");
+        var second = Guid.NewGuid().ToString("N");
+
+        using var secondScope = _webApp.GetScope();
+        var secondContext = _webApp.GetDbContext(secondScope);
+        var secondMediator = secondScope.ServiceProvider.GetRequiredService<IMediator>();
+        await secondContext.Database.OpenConnectionAsync();
+        var secondPid = ((NpgsqlConnection)secondContext.Database.GetDbConnection()).ProcessID;
+
+        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await _mediator.Send(new SetFileAlternativesCommand(file.Id, [first]));
+
+        // act
+        var waiting = secondMediator.Send(new SetFileAlternativesCommand(file.Id, [second]));
+        var blocked = await WaitForBlock(secondPid, waiting);
+        await transaction.CommitAsync();
+        await waiting;
+
+        // assert
+        blocked.Should().BeTrue();
+
+        var stored = await _context.CollectionFileAlternatives
+            .Where(x => x.CollectionFileId == file.Id)
+            .Select(x => x.Md5)
+            .ToArrayAsync();
+        stored.Should().Equal(second);
+    }
+
+    [Fact]
+    public async Task RemovedFileKeepsItsAlternativeMd5sButCannotBeEdited()
+    {
+        // arrange
+        var file = await CreateFileForAlternatives();
+        var url = $"/collection-files/{file.Id}/alternative-md5s";
+        var hash = Guid.NewGuid().ToString("N");
+
+        (await _httpClient.PutAsJsonAsync(url, new[] { hash })).EnsureSuccessStatusCode();
+
+        file.IsRemoved = true;
+        await _context.SaveChangesAsync();
+
+        // act
+        var read = await _httpClient.GetFromJsonAsync<FileAlternatives>(url);
+        var update = () => _mediator.Send(new SetFileAlternativesCommand(file.Id, []));
+
+        // assert
+        read.Should().BeNull();
+        await Assert.ThrowsAsync<AggregateNotFoundException>(update);
+
+        _context.CollectionFileAlternatives.Single(x => x.CollectionFileId == file.Id).Md5.Should().Be(hash);
+    }
+
+    private async Task<bool> WaitForBlock(int pid, Task command)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var ct = timeout.Token;
+
+        while (!command.IsCompleted)
+        {
+            if (await _context.Database.SqlQuery<bool>(
+                    $"SELECT pg_backend_pid() = ANY(pg_blocking_pids({pid})) AS \"Value\"").SingleAsync(ct))
+            {
+                return true;
+            }
+
+            await Task.Delay(10, ct);
+        }
+
+        await command;
+        return false;
+    }
+
+    private async Task<CollectionFileEntity> CreateFileForAlternatives()
+    {
+        var id = Guid.NewGuid();
+        var file = new CollectionFileEntity
+        {
+            Id = id,
+            CollectionId = await CreateCollection(),
+            Path = Path.Combine(_webApp.TestsTempLocation, $"{id}.webm"),
+            Md5 = Guid.NewGuid().ToString("N")
+        };
+
+        _context.CollectionFiles.Add(file);
+        await _context.SaveChangesAsync();
+
+        return file;
     }
 
     [Fact]

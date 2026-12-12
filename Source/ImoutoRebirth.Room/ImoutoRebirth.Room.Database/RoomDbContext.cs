@@ -24,6 +24,8 @@ public class RoomDbContext : DbContext, IUnitOfWork
 
     public required DbSet<CollectionFileEntity> CollectionFiles { get; set; }
 
+    public required DbSet<CollectionFileAlternativeEntity> CollectionFileAlternatives { get; set; }
+
     public required DbSet<IntegrityReportEntity> IntegrityReports { get; set; }
 
     public required DbSet<IntegrityReportCollectionEntity> IntegrityReportCollections { get; set; }
@@ -35,6 +37,7 @@ public class RoomDbContext : DbContext, IUnitOfWork
         BuildSourceFolderEntity(modelBuilder);
         BuildDestinationFolderEntity(modelBuilder);
         BuildCollectionFileEntity(modelBuilder);
+        BuildCollectionFileAlternativeEntity(modelBuilder);
         BuildIntegrityReport(modelBuilder);
 
         base.OnModelCreating(modelBuilder);
@@ -125,6 +128,16 @@ public class RoomDbContext : DbContext, IUnitOfWork
 
         modelBuilder.Entity<CollectionFileEntity>()
             .HasQueryFilter(x => !x.IsRemoved);
+    }
+
+    private static void BuildCollectionFileAlternativeEntity(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<CollectionFileAlternativeEntity>(builder =>
+        {
+            builder.Property(x => x.Md5).HasMaxLength(32);
+            builder.HasIndex(x => new { x.CollectionFileId, x.Md5 }).IsUnique();
+            builder.HasOne<CollectionFileEntity>().WithMany().HasForeignKey(x => x.CollectionFileId);
+        });
     }
 
     private static void BuildIntegrityReport(ModelBuilder modelBuilder)

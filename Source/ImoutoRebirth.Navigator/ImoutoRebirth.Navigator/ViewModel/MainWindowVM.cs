@@ -23,6 +23,7 @@ using System.Windows;
 using System.Windows.Threading;
 using ImoutoRebirth.Common.WPF;
 using ImoutoRebirth.Lilin.WebApi.Client;
+using ImoutoRebirth.Room.WebApi.Client;
 using ObservableCollections;
 using File = System.IO.File;
 using ImoutoRebirth.Navigator.Slices.IntegrityReport.ViewModels;
@@ -38,6 +39,7 @@ internal partial class MainWindowVM : ObservableObject
     private readonly IFileTagService _fileTagService;
     private readonly IFileNoteService _fileNoteService;
     private readonly IFileLoadingService _fileLoadingService;
+    private readonly CollectionFilesClient _collectionFilesClient;
     private readonly GalleryRatingLoader _ratingLoader = new(ServiceLocator.GetService<FilesClient>());
     private readonly IImoutoViewerService _imoutoViewerService;
     private readonly DispatcherTimer _appendNewContentTimer = new() { Interval = TimeSpan.FromSeconds(5) };
@@ -87,6 +89,7 @@ internal partial class MainWindowVM : ObservableObject
         _fileService = ServiceLocator.GetService<IFileService>();
         _fileTagService = ServiceLocator.GetService<IFileTagService>();
         _fileNoteService = ServiceLocator.GetService<IFileNoteService>();
+        _collectionFilesClient = ServiceLocator.GetService<CollectionFilesClient>();
         _imoutoViewerService = ServiceLocator.GetService<IImoutoViewerService>();
 
         NavigatorListInternal = new();
@@ -565,6 +568,24 @@ internal partial class MainWindowVM : ObservableObject
         NavigatorListInternal.Remove(selectedItem!);
         Status = "File successfully removed";
         LoadPreviews();
+    }
+
+    private static bool CanEditAlternativeMd5s(INavigatorListEntry? entry) => entry?.DbId.HasValue == true;
+
+    [RelayCommand(CanExecute = nameof(CanEditAlternativeMd5s))]
+    private async Task EditAlternativeMd5s(INavigatorListEntry? entry)
+    {
+        if (entry?.DbId is not { } id)
+            return;
+
+        var editor = new AlternativeMd5sVM(
+            _collectionFilesClient,
+            id,
+            Path.GetFileName(entry.Path),
+            _view.CloseAlternativeMd5s);
+
+        _view.OpenAlternativeMd5s(editor);
+        await editor.Load();
     }
 
     [RelayCommand]

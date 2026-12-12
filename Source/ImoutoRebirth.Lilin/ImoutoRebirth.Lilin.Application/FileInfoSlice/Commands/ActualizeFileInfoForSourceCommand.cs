@@ -1,13 +1,12 @@
 using System.Data;
-using ImoutoRebirth.Common;
+using ImoutoRebirth.Common.Application;
 using ImoutoRebirth.Common.Cqrs.Abstract;
 using ImoutoRebirth.Common.Cqrs.Behaviors;
 using ImoutoRebirth.Common.Domain;
 using ImoutoRebirth.Lilin.Application.Persistence;
-using ImoutoRebirth.Lilin.Domain.FileInfoAggregate;
 using ImoutoRebirth.Lilin.Domain.TagAggregate;
-using ImoutoRebirth.Lilin.Domain.TagTypeAggregate;
 using ImoutoRebirth.Lilin.Domain.TextSourcesAggregate;
+using ImoutoRebirth.Meido.MessageContracts;
 
 namespace ImoutoRebirth.Lilin.Application.FileInfoSlice.Commands;
 
@@ -17,11 +16,6 @@ public record ActualizeFileInfoForSourceCommand(
     int SourceId,
     IReadOnlyCollection<ActualizeTag> Tags,
     IReadOnlyCollection<ActualizeNote> Notes) : ICommand;
-
-[CommandQuery(IsolationLevel.ReadCommitted)]
-public record ActualizeLocationTagsCommand(
-    Guid FileId,
-    IReadOnlyCollection<string> LocationTags) : ICommand;
 
 public record ActualizeTag(
     string Type,
@@ -40,21 +34,23 @@ public record ActualizeNote(
 
 internal class ActualizeFileInfoForSourceCommandHandler
     : ICommandHandler<ActualizeFileInfoForSourceCommand>
-    , ICommandHandler<ActualizeLocationTagsCommand>
 {
-    private readonly ITagTypeRepository _tagTypeRepository;
-    private readonly ITagRepository _tagRepository;
+    private readonly IFileAlternativesRepository _alternatives;
+    private readonly IDistributedCommandBus _bus;
+    private readonly IFileMetadataUpdater _metadataUpdater;
     private readonly IEventStorage _eventStorage;
     private readonly IFileInfoRepository _fileInfoRepository;
 
     public ActualizeFileInfoForSourceCommandHandler(
-        ITagTypeRepository tagTypeRepository,
-        ITagRepository tagRepository,
+        IFileAlternativesRepository alternatives,
+        IDistributedCommandBus bus,
+        IFileMetadataUpdater metadataUpdater,
         IEventStorage eventStorage,
         IFileInfoRepository fileInfoRepository)
     {
-        _tagTypeRepository = tagTypeRepository;
-        _tagRepository = tagRepository;
+        _alternatives = alternatives;
+        _bus = bus;
+        _metadataUpdater = metadataUpdater;
         _eventStorage = eventStorage;
         _fileInfoRepository = fileInfoRepository;
     }
@@ -64,136 +60,36 @@ internal class ActualizeFileInfoForSourceCommandHandler
         var (fileId, source, tags, notes) = forSourceCommand;
         WellKnownTagSources.ValidateId(source);
 
-        var fileInfo = await _fileInfoRepository.Get(fileId, ct);
+        var metadata = new SourceMetadata(source, tags, notes);
+        var trackedByMeido = WellKnownTagSources.IsTrackedByMeido(source);
+        var owner = trackedByMeido ? await _alternatives.GetOwner(fileId, ct) : null;
 
-        var newFileTags = await PrepareTags(fileId, source, tags, ct);
-        var newFileNotes = PrepareNotes(fileId, source, notes).ToList();
-                
-        var result = fileInfo.UpdateMetadata(source, newFileTags, newFileNotes);
-        
-        _eventStorage.AddRange(result);
-        await _fileInfoRepository.Save(fileInfo);
-    }
+        if (owner != null)
+        {
+            if (owner.IsActive)
+                await ApplyAlternative(owner.FileId, new AlternativeMetadata(fileId, metadata), ct);
 
-    public async Task Handle(ActualizeLocationTagsCommand command, CancellationToken ct)
-    {
-        var (fileId, tags) = command;
+            await _bus.SendAsync(new SavedCommand(fileId, source), ct);
+            return;
+        }
 
         var fileInfo = await _fileInfoRepository.Get(fileId, ct);
-        var newLocationTags = await PrepareLocationTags(fileId, tags, ct);
 
-        var manualTagIds = fileInfo.Tags
-            .Where(x => x.Source == WellKnownTagSources.Manual.Id)
-            .Select(x => x.TagId)
-            .ToArray();
-        var presentedTags = await _tagRepository.GetBatch(manualTagIds, ct);
-        var presentedLocationTagIds = presentedTags.Where(x => x.Type.Name == "Location").Select(x => x.Id).ToList();
+        if (trackedByMeido)
+            await _alternatives.SetOrigin(fileId, source, null, ct);
 
-        var result = fileInfo.UpdateLocationTags(newLocationTags, presentedLocationTagIds);
+        var result = await _metadataUpdater.UpdateMetadata(fileInfo, metadata, ct);
 
         _eventStorage.AddRange(result);
         await _fileInfoRepository.Save(fileInfo);
     }
 
-    private static IEnumerable<FileNote> PrepareNotes(
-        Guid fileId, 
-        int source,
-        IReadOnlyCollection<ActualizeNote> notes)
+    private async Task ApplyAlternative(Guid fileId, AlternativeMetadata update, CancellationToken ct)
     {
-        if (notes.None())
-            yield break;
+        var original = await _fileInfoRepository.Get(fileId, ct);
+        await _alternatives.Store(update, ct);
 
-        foreach (var fileNote in notes)
-        {
-            yield return FileNote.Create(
-                fileId,
-                fileNote.Label,
-                fileNote.PositionFromLeft,
-                fileNote.PositionFromTop,
-                fileNote.Width,
-                fileNote.Height, 
-                source, 
-                fileNote.SourceId);
-        }
-    }
-
-    private Task<IReadOnlyCollection<FileTag>> PrepareLocationTags(
-        Guid fileId,
-        IReadOnlyCollection<string> tags,
-        CancellationToken ct)
-        => PrepareTags(
-            fileId,
-            WellKnownTagSources.Manual.Id,
-            tags.Select(x => new ActualizeTag("Location", x, null, null, TagOptions.None)).ToArray(),
-            ct);
-
-    private async Task<IReadOnlyCollection<FileTag>> PrepareTags(
-        Guid fileId,
-        int source,
-        IReadOnlyCollection<ActualizeTag> tags,
-        CancellationToken ct)
-    {
-        if (tags.None())
-            return [];
-
-        var typeNames = tags.Select(x => x.Type).Distinct().ToArray();
-        var types = await _tagTypeRepository.GetOrCreateBatch(typeNames, ct);
-        var typesByName = types.ToDictionary(x => x.Name);
-        var requested = tags.Select(x => new TagToProcess(x, typesByName[x.Type])).ToArray();
-        var distinct = requested.DistinctBy(x => x.Id).ToArray();
-        var existing = await _tagRepository.GetBatch(distinct.Select(x => x.Id).ToArray(), ct);
-        var byId = existing.ToDictionary(x => new TagIdentifier(x.Name, x.Type.Id));
-        var changes = distinct.Where(x => !byId.TryGetValue(x.Id, out var tag) || x.NeedsUpdate(tag)).ToArray();
-
-        if (changes.Length > 0)
-            await SaveTagChanges(changes, byId, ct);
-
-        return requested.Select(x => new FileTag(fileId, byId[x.Id].Id, x.Tag.Value, source)).ToArray();
-    }
-
-    private async Task SaveTagChanges(
-        IReadOnlyCollection<TagToProcess> changes,
-        Dictionary<TagIdentifier, Tag> byId,
-        CancellationToken ct)
-    {
-        var keys = changes.Select(x => x.Id).ToArray();
-        await _tagRepository.LockForUpdate(keys, ct);
-        var current = await _tagRepository.GetBatch(keys, ct);
-        var locked = current.ToDictionary(x => new TagIdentifier(x.Name, x.Type.Id));
-        var added = new List<Tag>();
-
-        foreach (var change in changes)
-        {
-            var input = change.Tag;
-            if (!locked.TryGetValue(change.Id, out var tag))
-            {
-                tag = Tag.Create(change.Type, input.Name, change.HasValue, input.Synonyms, input.Options);
-                added.Add(tag);
-            }
-            else if (change.NeedsUpdate(tag))
-            {
-                tag.UpdateHasValue(change.HasValue);
-                tag.UpdateSynonyms(input.Synonyms ?? []);
-                tag.UpdateOptions(input.Options);
-                await _tagRepository.Update(tag);
-            }
-
-            byId[change.Id] = tag;
-        }
-
-        if (added.Count > 0)
-            await _tagRepository.CreateBatch(added);
-    }
-
-    private record TagToProcess(ActualizeTag Tag, TagType Type)
-    {
-        public TagIdentifier Id { get; } = new(Tag.Name, Type.Id);
-
-        public bool HasValue => !string.IsNullOrWhiteSpace(Tag.Value);
-
-        public bool NeedsUpdate(Tag existing)
-            => existing.HasValue != HasValue
-               || existing.Options != Tag.Options
-               || Tag.Synonyms?.Any(x => !existing.Synonyms.Contains(x)) == true;
+        if (await _metadataUpdater.ApplyAlternatives(original, update, ct))
+            await _fileInfoRepository.Save(original);
     }
 }

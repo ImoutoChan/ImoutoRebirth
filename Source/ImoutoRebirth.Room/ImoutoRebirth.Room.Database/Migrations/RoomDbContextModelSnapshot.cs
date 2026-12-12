@@ -15,11 +15,13 @@ namespace ImoutoRebirth.Room.Database.Migrations
     [DbContext(typeof(RoomDbContext))]
     partial class RoomDbContextModelSnapshot : ModelSnapshot
     {
+        public override string LastMigrationId => "20261212173902_AddFileAlternatives";
+
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "11.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "integrity_status", new[] { "hash_mismatch", "missing", "ok" });
@@ -44,6 +46,31 @@ namespace ImoutoRebirth.Room.Database.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Collections");
+                });
+
+            modelBuilder.Entity("ImoutoRebirth.Room.Database.Entities.CollectionFileAlternativeEntity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CollectionFileId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Md5")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CollectionFileId", "Md5")
+                        .IsUnique();
+
+                    b.ToTable("CollectionFileAlternatives");
                 });
 
             modelBuilder.Entity("ImoutoRebirth.Room.Database.Entities.CollectionFileEntity", b =>
@@ -176,7 +203,7 @@ namespace ImoutoRebirth.Room.Database.Migrations
 
                     b.HasKey("ReportId", "CollectionId");
 
-                    b.ToTable("IntegrityReportCollections", (string)null);
+                    b.ToTable("IntegrityReportCollections");
                 });
 
             modelBuilder.Entity("ImoutoRebirth.Room.Database.Entities.IntegrityReportEntity", b =>
@@ -203,7 +230,7 @@ namespace ImoutoRebirth.Room.Database.Migrations
 
                     b.HasKey("ReportId");
 
-                    b.ToTable("IntegrityReports", (string)null);
+                    b.ToTable("IntegrityReports");
                 });
 
             modelBuilder.Entity("ImoutoRebirth.Room.Database.Entities.IntegrityReportFileStatusEntity", b =>
@@ -243,7 +270,7 @@ namespace ImoutoRebirth.Room.Database.Migrations
 
                     b.HasKey("ReportId", "CollectionId", "FileId");
 
-                    b.ToTable("IntegrityReportFileStatuses", (string)null);
+                    b.ToTable("IntegrityReportFileStatuses");
                 });
 
             modelBuilder.Entity("ImoutoRebirth.Room.Database.Entities.SourceFolderEntity", b =>
@@ -292,6 +319,15 @@ namespace ImoutoRebirth.Room.Database.Migrations
                     b.HasIndex("CollectionId");
 
                     b.ToTable("SourceFolders");
+                });
+
+            modelBuilder.Entity("ImoutoRebirth.Room.Database.Entities.CollectionFileAlternativeEntity", b =>
+                {
+                    b.HasOne("ImoutoRebirth.Room.Database.Entities.CollectionFileEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CollectionFileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ImoutoRebirth.Room.Database.Entities.CollectionFileEntity", b =>

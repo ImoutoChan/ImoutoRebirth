@@ -17,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<ITextSourcesRepository, TextSourcesRepository>();
         services.AddTransient<ITagRepository, TagRepository>();
         services.AddTransient<IFileInfoRepository, FileInfoRepository>();
+        services.AddTransient<IFileAlternativesRepository, FileAlternativesRepository>();
 
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<LilinDbContext>());
         services.AddScoped<IEventStorage, EventStorage>();

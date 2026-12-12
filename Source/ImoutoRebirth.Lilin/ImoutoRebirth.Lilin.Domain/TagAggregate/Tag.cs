@@ -52,6 +52,18 @@ public class Tag
         return new Tag(Guid.NewGuid(), type, name, hasValue, synonyms, options, 0);
     }
 
+    public bool NeedsUpdate(TagMetadata metadata)
+        => HasValue != metadata.HasValue
+           || Options != metadata.Options
+           || metadata.Synonyms?.Any(x => !Synonyms.Contains(x)) == true;
+
+    public void UpdateMetadata(TagMetadata metadata)
+    {
+        UpdateHasValue(metadata.HasValue);
+        UpdateSynonyms(metadata.Synonyms ?? []);
+        UpdateOptions(metadata.Options);
+    }
+
     public void UpdateHasValue(bool hasValue)
     {
         HasValue = hasValue;
@@ -67,6 +79,8 @@ public class Tag
         Options = options;
     }
 }
+
+public record TagMetadata(bool HasValue, IReadOnlyCollection<string>? Synonyms, TagOptions Options);
 
 [Flags]
 public enum TagOptions

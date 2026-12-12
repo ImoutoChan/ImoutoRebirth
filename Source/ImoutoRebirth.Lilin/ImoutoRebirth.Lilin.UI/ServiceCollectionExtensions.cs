@@ -27,5 +27,5 @@ public static class ServiceCollectionExtensions
     }
 
     public static MassTransitConfigurator AddLilinMassTransitSetup(this MassTransitConfigurator builder) 
-        => builder.AddCommand<SavedCommand>();
+        => builder.AddCommand<SavedCommand>().AddCommand<NewFileCommand>();
 }

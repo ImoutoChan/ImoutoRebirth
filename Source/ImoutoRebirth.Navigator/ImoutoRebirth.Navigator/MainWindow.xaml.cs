@@ -206,6 +206,18 @@ internal partial class MainWindow
         OpenSettingsFlyout(BackupDetailsFlyout);
     }
 
+    public void OpenAlternativeMd5s(AlternativeMd5sVM editor)
+    {
+        AlternativeMd5sFlyout.DataContext = editor;
+        OpenSettingsFlyout(AlternativeMd5sFlyout);
+    }
+
+    public void CloseAlternativeMd5s(AlternativeMd5sVM editor)
+    {
+        if (AlternativeMd5sFlyout.DataContext == editor)
+            AlternativeMd5sFlyout.IsOpen = false;
+    }
+
     public void OpenTagSourcesFlyout() => OpenSettingsFlyout(TagSourcesFlyout);
 
     public void OpenIntegrityReportsFlyout() => OpenSettingsFlyout(IntegrityReportsFlyout);

@@ -1,7 +1,9 @@
 ﻿using System.Reflection;
 using ImoutoRebirth.Common.MassTransit;
 using ImoutoRebirth.Lilin.DataAccess;
+using ImoutoRebirth.Lilin.MessageContracts;
 using ImoutoRebirth.Lilin.UI;
+using ImoutoRebirth.Lilin.UI.Consumers;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,7 +62,11 @@ public class TestWebApplicationFactory<TProgram>
             services.AddDbContext<LilinDbContext>(x =>
                 x.UseNpgsql(ConnectionString, y => y.UseNodaTime()).EnableSensitiveDataLogging());
 
-            services.AddMassTransitTestHarness(с => с.AddLilinMassTransitSetup());
+            services.AddMassTransitTestHarness(
+                c => c.AddLilinMassTransitSetup().AddCommand<UpdateFileAlternativesCommand>(),
+                shouldAutoConfigureEndpoints: true,
+                consumingServiceName: "lilin",
+                addConsumersFromAssemblies: typeof(UpdateFileAlternativesCommandConsumer).Assembly);
         });
 
         var host = base.CreateHost(builder);

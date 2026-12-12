@@ -118,6 +118,13 @@
                 <flyouts:TagsMergeView />
             </metroControl:Flyout>
 
+            <metroControl:Flyout x:Name="AlternativeMd5sFlyout"
+                                 Width="480"
+                                 Header="Alternative MD5s"
+                                 Position="Right">
+                <flyouts:AlternativeMd5sView />
+            </metroControl:Flyout>
+
             <metroControl:Flyout x:Name="TagSourcesFlyout"
                                  Width="480"
                                  Header="Tag Sources"
@@ -920,6 +927,9 @@
                                               CommandParameter="{Binding Path=Tag.DataContext, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type ContextMenu}}}" />
                                     <MenuItem Header="Rename"
                                               Command="{Binding Data.RenameFileCommand}"
+                                              CommandParameter="{Binding Path=Tag.DataContext, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type ContextMenu}}}" />
+                                    <MenuItem Header="Alternative MD5s…"
+                                              Command="{Binding Data.EditAlternativeMd5sCommand}"
                                               CommandParameter="{Binding Path=Tag.DataContext, RelativeSource={RelativeSource Mode=FindAncestor, AncestorType={x:Type ContextMenu}}}" />
                                     <MenuItem Header="Remove from collection"
                                               Command="{Binding Data.RemoveImageCommand}"

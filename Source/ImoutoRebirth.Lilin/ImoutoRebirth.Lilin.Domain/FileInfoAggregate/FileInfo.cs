@@ -22,7 +22,20 @@ public class FileInfo
         _notes = new List<FileNote>(notes);
     }
 
+    public bool HasMetadata(int source)
+        => _tags.Any(x => x.Source == source) || _notes.Any(x => x.Source == source);
+
     public DomainResult UpdateMetadata(
+        int sourceId,
+        IReadOnlyCollection<FileTag> newFileTags,
+        IReadOnlyCollection<FileNote> newFileNotes)
+    {
+        ApplyMetadata(sourceId, newFileTags, newFileNotes);
+
+        return [new FileInfoUpdatedDomainEvent(this, sourceId)];
+    }
+
+    public void ApplyMetadata(
         int sourceId,
         IReadOnlyCollection<FileTag> newFileTags,
         IReadOnlyCollection<FileNote> newFileNotes)
@@ -46,8 +59,6 @@ public class FileInfo
             _notes = _notes.Where(x => !x.IsSameIdentity(note)).ToList();
             _notes.Add(note);
         }
-
-        return [new FileInfoUpdatedDomainEvent(this, sourceId)];
     }
 
     public DomainResult UpdateLocationTags(

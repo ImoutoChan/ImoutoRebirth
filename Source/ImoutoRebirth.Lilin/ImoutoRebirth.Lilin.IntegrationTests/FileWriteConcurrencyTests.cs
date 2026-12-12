@@ -23,6 +23,84 @@ public class FileWriteConcurrencyTests
 
     public FileWriteConcurrencyTests(TestWebApplicationFactory<Program> webApp) => _webApp = webApp;
 
+    [Fact]
+    public async Task AlternativeResultWaitsForTheOriginalAndKeepsItsCommittedMetadata()
+    {
+        // arrange
+        using var first = _webApp.GetScope();
+        using var second = _webApp.GetScope();
+        var db = _webApp.GetDbContext(first);
+        var fileId = Guid.NewGuid();
+        var alternative = new AlternativeFile(Guid.NewGuid(), Guid.NewGuid().ToString("N"));
+        var source = WellKnownTagSources.Rule34.Id;
+        await Send(first, new SynchronizeFileAlternativesCommand(fileId, [alternative]));
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        await Send(first, new ActualizeFileInfoForSourceCommand(fileId, source, [], [new("1", "original", 1, 2, 3, 4)]));
+
+        // act
+        var waiting = StartCommand(
+            second,
+            new ActualizeFileInfoForSourceCommand(alternative.Id, source, [], [new("1", "alternative", 1, 2, 3, 4)]));
+        var blocked = await WaitForBlock(db, second, waiting);
+        await transaction.CommitAsync();
+        await waiting;
+
+        // assert
+        blocked.Should().BeTrue();
+        var notes = await db.Notes.Where(x => x.FileId == fileId).Select(x => x.Label).ToArrayAsync();
+        notes.Should().Equal("original");
+        (await db.AlternativeFileMetadata.AnyAsync(x => x.AlternativeFileId == alternative.Id)).Should().BeTrue();
+        (await db.AppliedFileAlternatives.AnyAsync(x => x.FileId == fileId)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ReapplyingSeveralSourcesLocksTagsInGlobalOrder()
+    {
+        // arrange
+        using var first = _webApp.GetScope();
+        using var second = _webApp.GetScope();
+        var db = _webApp.GetDbContext(first);
+        var fileId = Guid.NewGuid();
+        var typeId = await db.TagTypes.Where(x => x.Name == "General").Select(x => x.Id).SingleAsync();
+        var prefix = $"tag:{typeId}:";
+        var names = new[] { $"a-{fileId}", $"b-{fileId}" };
+        var ordered = await db.Database.SqlQuery<string>(
+            $"""
+             SELECT name AS "Value" FROM unnest({names}) AS tags(name)
+             ORDER BY hashtextextended({prefix} || name, 1)
+             """).ToArrayAsync();
+        var low = ordered[0];
+        var high = ordered[1];
+
+        var a = new AlternativeFile(Guid.NewGuid(), Guid.NewGuid().ToString("N"));
+        var b = new AlternativeFile(Guid.NewGuid(), Guid.NewGuid().ToString("N"));
+        var alternatives = first.ServiceProvider.GetRequiredService<IFileAlternativesRepository>();
+        await alternatives.Synchronize(fileId, [a, b], default);
+        await alternatives.Store(Result(a, WellKnownTagSources.Danbooru.Id, high), default);
+        await alternatives.Store(Result(b, WellKnownTagSources.Rule34.Id, low), default);
+
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        var tags = first.ServiceProvider.GetRequiredService<ITagRepository>();
+        await tags.LockForUpdate([new(low, typeId)], default);
+
+        // act
+        var waiting = StartCommand(second, new SynchronizeFileAlternativesCommand(fileId, [a, b]));
+        var blocked = await WaitForBlock(db, second, waiting);
+        var highAvailable = await db.Database.SqlQuery<bool>(
+            $"SELECT pg_try_advisory_xact_lock(hashtextextended({prefix + high}, 1)) AS \"Value\"").SingleAsync();
+        await transaction.CommitAsync();
+        await waiting;
+
+        // assert
+        blocked.Should().BeTrue();
+        highAvailable.Should().BeTrue();
+        (await db.FileTags.CountAsync(x => x.FileId == fileId)).Should().Be(2);
+
+        static AlternativeMetadata Result(AlternativeFile file, int source, string name)
+            => new(file.Id, new SourceMetadata(source, [new("General", name, null, null, TagOptions.None)], []));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
