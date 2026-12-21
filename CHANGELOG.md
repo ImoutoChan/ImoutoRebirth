@@ -1,5 +1,7 @@
 # Unreleased
 
+# v4.31.1
+
 ### Highlights
 
 * **Automatic backups and clean-install restore.** Back up your collections, tags, notes, and settings, then restore them with Tori on a clean installation. Back up your images, videos, and other collection files separately.
