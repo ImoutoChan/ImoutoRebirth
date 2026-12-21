@@ -22,6 +22,7 @@
 
 ### Tori
 
+* Fix a crash when opening **Accounts** if the registered installation is missing its `configuration.json`. Tori starts a fresh installation in this case and can reuse an existing PostgreSQL server. [#3](https://github.com/ImoutoChan/ImoutoRebirth/issues/3)
 * Enable daily backups at 03:00 local time on installation or upgrade. Backups run while you are signed in, even with Navigator closed, and catch up on missed runs.
 * Use **Restore from backup** on the **Prerequisites** screen to restore a trusted archive into fresh databases and review the original collection paths.
 * Install missing .NET runtimes and PostgreSQL silently through the setup wizard.
