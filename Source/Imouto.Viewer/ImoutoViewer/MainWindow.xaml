@@ -319,32 +319,35 @@
                 <metroControl:Flyout.Tag>
                     <DataTemplate>
                         <Grid>
-                            <ItemsControl x:Name="EditPrograms"
-                                          ItemsSource="{Binding Path=CurrentList}"
-                                          HorizontalAlignment="Center">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
+                            <Viewbox StretchDirection="DownOnly">
+                                <ItemsControl x:Name="EditPrograms"
+                                              ItemsSource="{Binding Path=CurrentList}"
+                                              HorizontalAlignment="Center">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <StackPanel Orientation="Horizontal" />
+                                        </ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
 
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button ToolTip="{Binding Name}"
-                                                Command="{Binding ClickCommand}"
-                                                CommandParameter="{Binding
-                                                    RelativeSource={RelativeSource
-                                                        FindAncestor,
-                                                        AncestorType={x:Type metroControl:MetroWindow}},
-                                                    Path=DataContext.ImagePath}"
-                                                Margin="10"
-                                                Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
-                                                Height="60">
-                                            <Image Source="{Binding IconPath}" />
-                                        </Button>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button ToolTip="{Binding Name}"
+                                                    AutomationProperties.Name="{Binding Name}"
+                                                    Command="{Binding ClickCommand}"
+                                                    CommandParameter="{Binding
+                                                        RelativeSource={RelativeSource
+                                                            FindAncestor,
+                                                            AncestorType={x:Type metroControl:MetroWindow}},
+                                                        Path=DataContext.ImagePath}"
+                                                    Margin="5,10"
+                                                    Style="{StaticResource {x:Static ToolBar.ButtonStyleKey}}"
+                                                    Height="60">
+                                                <Image Source="{Binding Icon}" />
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Viewbox>
 
                             <TextBlock Text="No supported image editors found."
                                        Margin="12,0"

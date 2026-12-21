@@ -1,111 +1,31 @@
-using System.Diagnostics;
-using System.Windows.Input;
-using ImoutoRebirth.Common.WPF.Commands;
-using Microsoft.Win32;
+using ImoutoViewer.Model;
 
 namespace ImoutoViewer.ViewModel;
 
 internal class OpenWithVM
 {
-    #region Constructors
+    private readonly MainWindowVM _parent;
+    private IReadOnlyCollection<EditProgram>? _currentList;
 
-    public OpenWithVM()
+    public OpenWithVM(MainWindowVM parent)
     {
-        CurrentList = EditProgram.List.Where(x => x.IsAvailable).ToList();
+        _parent = parent;
     }
 
-    #endregion Constructors
+    public IReadOnlyCollection<EditProgram> CurrentList => _currentList ??= GetEditors().ToArray();
 
-    public List<EditProgram> CurrentList { get; set; }
-
-}
-
-internal class EditProgram
-{
-    #region Constructors
-
-    private EditProgram()
+    private IEnumerable<EditProgram> GetEditors()
     {
-        ClickCommand = new RelayCommand(Click);
+        if (ImageEditorLocator.Find("Photoshop.exe") is { } photoshop)
+            yield return new EditProgram(_parent, "Photoshop", photoshop, "photoshop.ico");
+
+        if (ImageEditorLocator.Find("mspaint.exe") is { } paint)
+            yield return new EditProgram(_parent, "Paint", paint, "ms_paint.ico");
+
+        if (ImageEditorLocator.Find("i_view64.exe", "i_view32.exe") is { } irfanView)
+            yield return new EditProgram(_parent, "IrfanView", irfanView, "irfan_view.ico");
+
+        if (ImageEditorLocator.Find("photocraft.exe") is { } photoCraft)
+            yield return new EditProgram(_parent, "PhotoCraft", photoCraft);
     }
-
-    #endregion Constructors
-
-    #region Properties
-
-    public bool IsAvailable { get; set; }
-
-    public required string Name { get; init; }
-
-    public required string RegistryPath { get; init; }
-
-    public string? ExePath { get; set; }
-
-    public required string IconPath { get; set; }
-
-    #endregion  Properties
-
-    #region Commands
-
-    public ICommand ClickCommand { get; set; }
-
-    private void Click(object? arg)
-    {
-        if (!(arg is string) || ExePath == null) 
-            return;
-
-        try
-        {
-            Process.Start(ExePath, "\"" + arg + "\"");
-        }
-        catch
-        {
-            // ignore
-        }
-    }
-
-    #endregion  Commands
-
-    static EditProgram()
-    {
-        var list = new List<EditProgram>
-        {
-            new EditProgram()
-            {
-                Name = "Photoshop",
-                RegistryPath = @"Photoshop.exe\shell\edit\command",
-                IconPath = @"pack://application:,,,/Resources/img/edit/photoshop.ico"
-            },
-            new EditProgram()
-            {
-                Name = "Paint",
-                RegistryPath = @"mspaint.exe\shell\edit\command",
-                IconPath = @"pack://application:,,,/Resources/img/edit/ms_paint.ico"
-            },
-            new EditProgram()
-            {
-                Name = "IrfanView",
-                RegistryPath = @"i_view32.exe\shell\open\command",
-                IconPath = @"pack://application:,,,/Resources/img/edit/irfan_view.ico"
-            },
-
-        };
-
-        foreach (var entry in list)
-        {
-            RegistryKey? prog = Registry.ClassesRoot.OpenSubKey(@"Applications\" + entry.RegistryPath);
-            if (prog != null)
-            {
-                entry.ExePath =
-                    prog.GetValue("")!
-                        .ToString()!
-                        .Split(new[] { '\"' }, StringSplitOptions.RemoveEmptyEntries)
-                        .First();
-                entry.IsAvailable = true;
-            }
-        }
-        List = list;
-    }
-
-    public static List<EditProgram> List;
 }

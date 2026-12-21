@@ -43,7 +43,7 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
 
     public MainWindowVM()
     {
-        OpenWith = new OpenWithVM();
+        OpenWith = new OpenWithVM(this);
         IsSimpleWheelNavigationEnable = true;
 
         _mainWindowView = new MainWindow();

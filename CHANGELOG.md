@@ -1,5 +1,10 @@
 # Unreleased
 
+### Viewer
+
+* Middle-click an image to open it in PhotoCraft or Paint from the Microsoft Store. **Edit With** also detects more Photoshop installations and prefers 64-bit IrfanView when both versions are installed.
+* Keep all editor buttons visible in narrow windows and show an error if an editor fails to start.
+
 # v4.31.1
 
 ### Highlights
