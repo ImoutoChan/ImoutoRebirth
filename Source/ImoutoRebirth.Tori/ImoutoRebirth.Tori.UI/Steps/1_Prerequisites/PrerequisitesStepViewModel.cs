@@ -66,7 +66,7 @@ public partial class PrerequisitesStepViewModel : ObservableObject, IStep
 
     public int State => 1;
 
-    public bool CanRestore => !_configurationStorage.IsUpdating;
+    public bool CanRestore => _configurationStorage.CanRestore;
 
     public string ServiceName => PostgresWindowsServices.FirstOrDefault()?.ServiceName
                                  ?? (IsLoading ? "loading..." : "not found");

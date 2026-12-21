@@ -17,6 +17,8 @@ public interface IConfigurationStorage
 
     bool IsUpdating { get; }
 
+    bool CanRestore { get; }
+
     string CurrentVersion { get; }
 
     bool InstallLocationEditable { get; }
@@ -61,6 +63,8 @@ public class ConfigurationStorage : IConfigurationStorage
 
     public bool IsUpdating { get; private set; }
 
+    public bool CanRestore { get; private set; }
+
     public string CurrentVersion { get; private set; } = "loading...";
 
     public bool InstallLocationEditable { get; private set; }
@@ -80,7 +84,10 @@ public class ConfigurationStorage : IConfigurationStorage
 
     private async Task Load()
     {
-        if (_registryService.IsInstalled(out var installLocation))
+        var installLocation = _registryService.GetInstallationForUpdate(out var isRegistered);
+        CanRestore = !isRegistered;
+
+        if (installLocation != null)
         {
             var configuration = await _configurationService
                 .PrepareFinalConfigurationFileForUpdate(installLocation, _options.Value.UpdaterLocation);

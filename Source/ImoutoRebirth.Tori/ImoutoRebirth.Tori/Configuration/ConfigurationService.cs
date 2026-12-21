@@ -32,14 +32,8 @@ public class ConfigurationService : IConfigurationService
         DirectoryInfo installLocation,
         DirectoryInfo updaterLocation)
     {
-        _logger.LogInformation("Looking for configuration files");
-        var fileInInstallLocation = installLocation.GetFiles().FirstOrDefault(x => x.Name == ConfigurationFilename);
-        var fileInUpdaterLocation = updaterLocation.GetFiles().First(x => x.Name == ConfigurationFilename);
-
+        var fileToUse = installLocation.CombineToFileInfo(ConfigurationFilename);
         var finalFilePath = updaterLocation.CombineToFilePath(ConfigurationFinalFilename);
-        var fileToUse = fileInInstallLocation is { Exists: true }
-            ? fileInInstallLocation
-            : fileInUpdaterLocation;
 
         _logger.LogInformation("Using as final configuration file \"{ConfigurationFileSource}\"", fileToUse.FullName);
         var finalFile = fileToUse.CopyTo(finalFilePath, true);

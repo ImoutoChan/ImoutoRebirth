@@ -15,7 +15,11 @@ public interface IInstaller
 
     Task EasyInstallOrUpdate(DirectoryInfo updaterLocation, bool forceUpdate = false);
 
-    Task WizardInstallOrUpdate(DirectoryInfo updaterLocation, bool forceUpdate, AppConfiguration newConfiguration);
+    Task WizardInstallOrUpdate(
+        DirectoryInfo updaterLocation,
+        bool forceUpdate,
+        AppConfiguration newConfiguration,
+        string? expectedInstallLocation);
 }
 
 public class Installer : IInstaller
@@ -45,12 +49,12 @@ public class Installer : IInstaller
     public async Task EasyInstallOrUpdate(DirectoryInfo updaterLocation, bool forceUpdate)
     {
         _logger.LogInformation("Installing ImoutoRebirth app family");
-        var isInstalled = _registryService.IsInstalled(out var installLocation);
+        var installLocation = _registryService.GetInstallationForUpdate(out _);
 
-        if (isInstalled)
+        if (installLocation != null)
         {
             _logger.LogInformation("Local version was found, updating");
-            await EasyUpdate(installLocation!, updaterLocation, forceUpdate);
+            await EasyUpdate(installLocation, updaterLocation, forceUpdate);
         }
         else
         {
@@ -62,11 +66,16 @@ public class Installer : IInstaller
     public async Task WizardInstallOrUpdate(
         DirectoryInfo updaterLocation,
         bool forceUpdate,
-        AppConfiguration newConfiguration)
+        AppConfiguration newConfiguration,
+        string? expectedInstallLocation)
     {
         _logger.LogInformation("Installing ImoutoRebirth app family");
 
-        if (_registryService.IsInstalled(out var installLocation))
+        var installLocation = _registryService.GetInstallationForUpdate(out _);
+        if (!string.Equals(installLocation?.FullName, expectedInstallLocation, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The existing installation has changed. Restart the installer.");
+
+        if (installLocation != null)
         {
             _logger.LogInformation("Local version was found, updating");
             await WizardUpdate(installLocation, updaterLocation, forceUpdate, newConfiguration);

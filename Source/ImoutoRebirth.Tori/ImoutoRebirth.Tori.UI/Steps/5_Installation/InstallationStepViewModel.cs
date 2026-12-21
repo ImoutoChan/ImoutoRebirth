@@ -221,10 +221,12 @@ public partial class InstallationStepViewModel : ObservableValidator, IStep
         var configuration = _configurationStorage.CurrentConfiguration;
         if (restore == null)
         {
+            var expectedInstallLocation = _configurationStorage.IsUpdating ? _configurationStorage.InstallLocation : null;
             await _installer.WizardInstallOrUpdate(
                 _appSettings.Value.UpdaterLocation,
                 _appSettings.Value.ForcedUpdate,
-                configuration);
+                configuration,
+                expectedInstallLocation);
         }
         else
         {
