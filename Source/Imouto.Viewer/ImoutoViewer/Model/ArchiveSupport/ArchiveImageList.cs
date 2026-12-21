@@ -67,7 +67,7 @@ internal class ArchiveImageList : ILocalImageList
             if (list.CurrentImage is { } first)
             {
                 list._pendingPages.Remove(first, out var entry);
-                await PreparePage(first, entry, ct).ConfigureAwait(false);
+                await PreparePage(first, entry, ct);
             }
 
             ct.ThrowIfCancellationRequested();
@@ -198,7 +198,7 @@ internal class ArchiveImageList : ILocalImageList
     private static async Task PreparePage(LocalImage page, ZipArchiveEntry? entry, CancellationToken ct)
     {
         if (entry != null)
-            await ExtractPage(page, entry, ct).ConfigureAwait(false);
+            await ExtractPage(page, entry, ct);
 
         ct.ThrowIfCancellationRequested();
         page.Preload();
@@ -211,7 +211,7 @@ internal class ArchiveImageList : ILocalImageList
             Directory.CreateDirectory(Path.GetDirectoryName(page.Path)!);
             using var input = entry.Open();
             using var output = new FileStream(page.Path, FileMode.Create, FileAccess.Write, FileShare.None, 81920, true);
-            await input.CopyToAsync(output, ct).ConfigureAwait(false);
+            await input.CopyToAsync(output, ct);
         }
         catch (OperationCanceledException)
         {

@@ -125,9 +125,10 @@ internal class FileLoadingService : IFileLoadingService
                 skip,
                 ct);
 
+            var factory = new EntryVMFactory(Settings.Default.PathOverrides);
             var navigatorListEntries = result.Files
                 .Select(
-                    x => EntryVMFactory.CreateListEntry(
+                    x => factory.CreateListEntry(
                         x.Path,
                         new Size(previewSize, previewSize),
                         x.Id))

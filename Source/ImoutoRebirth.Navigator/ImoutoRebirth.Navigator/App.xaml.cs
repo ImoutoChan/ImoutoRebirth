@@ -40,9 +40,12 @@ public partial class App : Application
         MainWindowVM = new MainWindowVM();
         await MainWindowVM.InitializeContextAsync();
         _videoLibraries = await videoLibraries;
-        MainWindowVM.ShowWindow();
 
+        var refresh = MainWindowVM.RefreshCommand.ExecuteAsync(null);
+        MainWindowVM.ShowWindow();
         splashScreen.Close(fadeoutDuration: TimeSpan.FromMilliseconds(100));
+
+        await refresh;
 
         _ = Task.Run(async () =>
         {

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
+using ImoutoRebirth.Navigator.Slices.Backups;
 using ImoutoRebirth.Navigator.Slices.QuickTagging;
 using ImoutoRebirth.Navigator.ViewModel;
 using ImoutoRebirth.Navigator.ViewModel.ListEntries;
@@ -188,6 +189,15 @@ internal partial class MainWindow
         SelectedItemsChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private static object PrepareFlyoutContent(Flyout flyout)
+        => flyout.Content ??= ((DataTemplate)flyout.Tag).LoadContent();
+
+    private BackupsView BackupsPanel => (BackupsView)PrepareFlyoutContent(BackupsFlyout);
+
+    private BackupSettingsView BackupSettingsPanel => (BackupSettingsView)PrepareFlyoutContent(BackupSettingsFlyout);
+
+    private BackupDetailsView BackupDetailsPanel => (BackupDetailsView)PrepareFlyoutContent(BackupDetailsFlyout);
+
     public void ShowBackups()
     {
         OpenSettingsFlyout(BackupsFlyout);
@@ -227,6 +237,7 @@ internal partial class MainWindow
         foreach (Flyout item in Flyouts.Items)
             item.IsOpen = false;
 
+        PrepareFlyoutContent(flyout);
         flyout.IsOpen = true;
     }
 
@@ -288,6 +299,7 @@ internal partial class MainWindow
             item.IsOpen = false;
         }
 
+        PrepareFlyoutContent(flyout);
         flyout.IsOpen = !flyout.IsOpen;
     }
 

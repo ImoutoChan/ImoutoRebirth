@@ -14,7 +14,6 @@ internal class ImageEntry
     private static readonly BitmapFileCache PreviewCache = new();
     private Size? _frameSize;
     private readonly string _path;
-    private readonly FileInfo _imageFileInfo;
     private BitmapSource? _image;
     private Size _viewPort;
     private bool _isLoading = true; //TODO MAKE COMMON ENUM STATUS NOT FLAGS
@@ -22,10 +21,7 @@ internal class ImageEntry
 
     public ImageEntry(string path, Size viewPort = new Size())
     {
-        var imageFileInfo = new FileInfo(path);
-
-        _path = path;
-        _imageFileInfo = imageFileInfo;
+        _path = Path.GetFullPath(path);
         _viewPort = viewPort;
 
         IsError = false;
@@ -52,7 +48,7 @@ internal class ImageEntry
     public Size ViewPort => _viewPort;
 
     public ImageFormat ImageFormat =>
-        _imageFileInfo.Extension.ToLower() switch
+        Path.GetExtension(_path).ToLowerInvariant() switch
         {
             ".jpeg" => ImageFormat.JPEG,
             ".jpg" => ImageFormat.JPG,
@@ -64,9 +60,9 @@ internal class ImageEntry
             _ => ImageFormat.JPG
         };
 
-    public string Name => _imageFileInfo.Name;
+    public string Name => Path.GetFileName(_path);
 
-    public string FullName => _imageFileInfo.FullName;
+    public string FullName => _path;
 
     public bool IsLoading => _isLoading;
 

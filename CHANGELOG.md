@@ -1,7 +1,13 @@
 # Unreleased
 
+### Navigator
+
+* Show the first thumbnails sooner in large collections by loading the gallery while the main window opens. Panels such as **Settings** and **Backups** now load when you first open them.
+
 ### Viewer
 
+* Start faster and show the first image sooner, whether you open a file directly or from Navigator. When launched from Navigator, Viewer loads the selected image and the list of files to browse in parallel.
+* Keep Navigator’s newest-first or oldest-first order when Viewer has to rebuild the file list from search results.
 * Middle-click an image to open it in PhotoCraft or Paint from the Microsoft Store. **Edit With** also detects more Photoshop installations and prefers 64-bit IrfanView when both versions are installed.
 * Keep all editor buttons visible in narrow windows and show an error if an editor fails to start.
 

@@ -19,7 +19,7 @@ public class BitmapFileCache
         if (Find(key) is { } cached)
             return cached.Bitmap;
 
-        var bitmap = await load().ConfigureAwait(false);
+        var bitmap = await load();
         ct.ThrowIfCancellationRequested();
         return Store(key, (bitmap, null)).Bitmap;
     }

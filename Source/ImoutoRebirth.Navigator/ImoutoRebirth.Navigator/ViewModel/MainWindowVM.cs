@@ -34,7 +34,6 @@ internal partial class MainWindowVM : ObservableObject
 {
     private const string DefaultTitle = "Imouto Navigator";
 
-    private readonly MainWindow _view;
     private readonly IFileService _fileService;
     private readonly IFileTagService _fileTagService;
     private readonly IFileNoteService _fileNoteService;
@@ -50,6 +49,7 @@ internal partial class MainWindowVM : ObservableObject
 
     private IReadOnlyCollection<ImageEntryVM> _visibleGifPreviews = [];
     private int _previewSize = 256;
+    private bool _reverseSearchResults;
 
     [ObservableProperty]
     public partial bool ShowTags { get; set; } = true;
@@ -93,9 +93,6 @@ internal partial class MainWindowVM : ObservableObject
         _imoutoViewerService = ServiceLocator.GetService<IImoutoViewerService>();
 
         NavigatorListInternal = new();
-        NavigatorListView
-            = NavigatorListInternal.ToNotifyCollectionChanged(SynchronizationContextCollectionEventDispatcher.Current);
-
         NavigatorListInternal.CollectionChanged
             += (in _) => T.Debounce(100, () => OnPropertyChanged(nameof(LoadedCount)));
 
@@ -115,20 +112,20 @@ internal partial class MainWindowVM : ObservableObject
 
         Settings.ShowPreviewOnSelectChanged += Settings_ShowPreviewOnSelectChanged;
 
-        _view = new MainWindow();
-        _view.SelectedItemsChanged += OnViewOnSelectedItemsChanged;
-        _view.Loaded += (_, _) => ZoomToRowElements(6);
-
         var messenger = ServiceLocator.GetService<IMessenger>();
         messenger.Register<QuickTaggingCloseRequest>(this, (_, _) => ShowQuickTagging = false);
         messenger.Register<OpenCreateCollectionWizardRequest>(this, (_, _) => OpenCreateCollectionWizard());
         messenger.Register<RefreshCollectionsRequest>(this, (_, _) => InitializeAsync().LogAndSuppressExceptions());
     }
 
+    private MainWindow View => field ??= new MainWindow();
+
     public void ShowWindow()
     {
-        _view.DataContext = this;
-        _view.Show();
+        View.SelectedItemsChanged += OnViewOnSelectedItemsChanged;
+        View.Loaded += (_, _) => ZoomToRowElements(6);
+        View.DataContext = this;
+        View.Show();
     }
 
     private async Task InitializeAsync()
@@ -159,7 +156,8 @@ internal partial class MainWindowVM : ObservableObject
 
     public ObservableList<INavigatorListEntry> NavigatorListInternal { get; }
 
-    public NotifyCollectionChangedSynchronizedViewList<INavigatorListEntry> NavigatorListView { get; }
+    [ObservableProperty]
+    public partial NotifyCollectionChangedSynchronizedViewList<INavigatorListEntry>? NavigatorListView { get; private set; }
 
     public TagSearchVM TagSearchVM { get; set; }
 
@@ -181,16 +179,16 @@ internal partial class MainWindowVM : ObservableObject
 
     public bool ShowPreview => Settings.ShowPreviewOnSelect;
 
-    public IEnumerable<INavigatorListEntry> SelectedEntries => _view.SelectedEntries;
+    public IEnumerable<INavigatorListEntry> SelectedEntries => View.SelectedEntries;
 
-    public IList SelectedItems => _view.SelectedItems;
+    public IList SelectedItems => View.SelectedItems;
 
     public FileInfoVM FileInfoVM { get; } = new();
 
-    public INavigatorListEntry? SelectedItem => _view.MediaListBox.SelectedItem as INavigatorListEntry;
+    public INavigatorListEntry? SelectedItem => View.MediaListBox.SelectedItem as INavigatorListEntry;
 
     [RelayCommand]
-    private void RevertSelectedItems() => _view.RevertSelectedItems();
+    private void RevertSelectedItems() => View.RevertSelectedItems();
 
     [RelayCommand]
     private void ToggleShowTags() => ShowTags = !ShowTags;
@@ -202,7 +200,7 @@ internal partial class MainWindowVM : ObservableObject
             return;
 
         var toElements = int.Parse(param);
-        var boxSize = _view.ViewPortWidth / toElements;
+        var boxSize = View.ViewPortWidth / toElements;
         _previewSize = (int)(boxSize - 30);
 
         UpdatePreviews();
@@ -237,7 +235,8 @@ internal partial class MainWindowVM : ObservableObject
                     image.Path,
                     TagSearchVM.SelectedCollection.Value,
                     TagSearchVM.SelectedBindedTags.Select(x => x.Model),
-                    NavigatorListInternal.OfType<ImageEntryVM>().Select(x => x.Path));
+                    NavigatorListInternal.OfType<ImageEntryVM>().Select(x => x.Path),
+                    _reverseSearchResults);
                 break;
             case VideoEntryVM video:
             {
@@ -373,6 +372,7 @@ internal partial class MainWindowVM : ObservableObject
     private void Reverse()
     {
         NavigatorListInternal.Reverse();
+        _reverseSearchResults = !_reverseSearchResults;
         LoadPreviews();
     }
 
@@ -401,8 +401,6 @@ internal partial class MainWindowVM : ObservableObject
                 x => TotalCount = x,
                 (x, ct) =>
                 {
-                    IsLoading = false;
-
                     var entries = orderMode switch
                     {
                         OrderMode.OldFirst => x,
@@ -411,7 +409,12 @@ internal partial class MainWindowVM : ObservableObject
                         _ => throw new ArgumentOutOfRangeException()
                     };
 
+                    _reverseSearchResults = orderMode == OrderMode.NewFirst;
                     NavigatorListInternal.AddRange(entries);
+                    NavigatorListView ??= NavigatorListInternal.ToNotifyCollectionChanged(
+                        SynchronizationContextCollectionEventDispatcher.Current);
+
+                    IsLoading = false;
                     LoadPreviews();
                 },
                 () =>
@@ -437,6 +440,7 @@ internal partial class MainWindowVM : ObservableObject
         }
         catch (Exception ex)
         {
+            IsLoading = false;
             Log.Error(ex, "Can't load images from collection");
             SetStatusError("Can't load images from collection", ex.Message);
         }
@@ -473,7 +477,7 @@ internal partial class MainWindowVM : ObservableObject
     private void OnGifScrollIdle(object? sender, EventArgs e)
     {
         _gifScrollIdleTimer.Stop();
-        UpdateVisibleGifPreviews(_view.VisibleItems);
+        UpdateVisibleGifPreviews(View.VisibleItems);
     }
 
     private void UpdateVisibleGifPreviews(IReadOnlyCollection<INavigatorListEntry> visibleItems)
@@ -512,7 +516,7 @@ internal partial class MainWindowVM : ObservableObject
                 if (FullScreenPreviewVM?.CurrentEntry is DodjiEntryVM currentArchive)
                     currentArchive.Load();
 
-                var visible = _view.VisibleItems;
+                var visible = View.VisibleItems;
 
                 if (!_gifScrollIdleTimer.IsEnabled)
                     UpdateVisibleGifPreviews(visible);
@@ -541,7 +545,7 @@ internal partial class MainWindowVM : ObservableObject
             AnimateShow = false,
             AnimateHide = false
         };
-        var result = await _view.ShowMessageDialog(
+        var result = await View.ShowMessageDialog(
             "Remove Element",
             "Are you sure you want to remove this item from collection?",
             MessageDialogStyle.AffirmativeAndNegative,
@@ -557,7 +561,7 @@ internal partial class MainWindowVM : ObservableObject
         catch (Exception e)
         {
             SetStatusError(e.Message, "Unable to delete");
-            await _view.ShowMessageDialog(
+            await View.ShowMessageDialog(
                 "Remove Element",
                 "Unable to remove",
                 MessageDialogStyle.Affirmative,
@@ -582,9 +586,9 @@ internal partial class MainWindowVM : ObservableObject
             _collectionFilesClient,
             id,
             Path.GetFileName(entry.Path),
-            _view.CloseAlternativeMd5s);
+            View.CloseAlternativeMd5s);
 
-        _view.OpenAlternativeMd5s(editor);
+        View.OpenAlternativeMd5s(editor);
         await editor.Load();
     }
 
@@ -606,7 +610,7 @@ internal partial class MainWindowVM : ObservableObject
             AnimateHide = false,
         };
 
-        var result = await _view.ShowInputAsync(
+        var result = await View.ShowInputAsync(
             title: "Renaming File",
             message: "Enter new file name:",
             settings: mySettings);
@@ -617,7 +621,7 @@ internal partial class MainWindowVM : ObservableObject
         var canRename = await _fileService.CanRenameFile(dbId.Value, result);
         if (!canRename.CanRename)
         {
-            await _view.ShowMessageDialog(
+            await View.ShowMessageDialog(
                 "Renaming File",
                 "Can't rename file: " + canRename.WhyNot,
                 MessageDialogStyle.Affirmative,
@@ -629,7 +633,8 @@ internal partial class MainWindowVM : ObservableObject
         {
             var newFullName = await _fileService.RenameFile(dbId.Value, result);
 
-            var newEntry = EntryVMFactory.CreateListEntry(
+            var factory = new EntryVMFactory(Settings.PathOverrides);
+            var newEntry = factory.CreateListEntry(
                 newFullName,
                 new(_previewSize, _previewSize),
                 dbId);
@@ -651,7 +656,7 @@ internal partial class MainWindowVM : ObservableObject
         {
             Log.Error(e, "Unable to rename file {DbId}", dbId.Value);
             SetStatusError(e.Message, "Unable to rename file");
-            await _view.ShowMessageDialog(
+            await View.ShowMessageDialog(
                 "Renaming File",
                 "Unable to rename:" + e.Message,
                 MessageDialogStyle.Affirmative,
@@ -739,7 +744,6 @@ internal partial class MainWindowVM : ObservableObject
         {
             TagSearchVM.SelectedCollectionChanged += TagSearchVMOnSelectedCollectionChanged;
         }
-        await Refresh();
     }
 
     private async void TagSearchVM_SelectedTagsUpdated(object? sender, EventArgs e) => await Refresh();

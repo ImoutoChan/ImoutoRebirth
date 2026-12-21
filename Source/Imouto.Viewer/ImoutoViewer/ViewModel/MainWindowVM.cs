@@ -65,9 +65,8 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         InitializeSettings();
 
         _mainWindowView.DataContext = this;
-        _mainWindowView.Show();
-
         InitializeImageListAsync();
+        _mainWindowView.Show();
 
         View.ViewPort.SizeChanged += (_, _) => UpdateView();
     }
@@ -274,11 +273,15 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         return new LocalImageList(paths);
     }
 
-    private Task<IReadOnlyCollection<string>> LoadNavigatorFiles(ImoutoViewerArgs search, CancellationToken ct)
-        => _fileLoadingService.Value.LoadFiles(
+    private async Task<IReadOnlyCollection<string>> LoadNavigatorFiles(ImoutoViewerArgs search, CancellationToken ct)
+    {
+        var paths = await _fileLoadingService.Value.LoadFiles(
             search.CollectionId,
             search.SearchTags.MapToModel(),
             ct);
+
+        return search.ReverseSearchResults ? paths.Reverse().ToArray() : paths;
+    }
 
     private static LocalImage? LoadStartupImage(string path)
     {
@@ -339,30 +342,29 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
         if (images == null)
             ApplicationProperties.FileNamesToOpen = [];
 
+        using var opening = new CancellationTokenSource();
+        _opening = opening;
+        var ct = opening.Token;
+
         if (search?.PlaylistId is Guid playlistId && paths.FirstOrDefault() is { } selectedPath)
         {
-            var list = new NavigatorImageList(selectedPath);
-            ReplaceImageList(list);
-
             try
             {
-                await list.LoadPlaylist(
-                    playlistId,
-                    ct => LoadNavigatorFiles(search, ct));
-                if (ReferenceEquals(list, _imageList))
-                    OnPropertyChanged(nameof(FileStatus));
+                await OpenNavigatorImageAsync(selectedPath, playlistId, search, ct);
             }
             catch (Exception error)
             {
                 Debug.WriteLine(error);
             }
+            finally
+            {
+                if (_opening == opening)
+                    _opening = null;
+            }
 
             return;
         }
 
-        using var opening = new CancellationTokenSource();
-        _opening = opening;
-        var ct = opening.Token;
         IsLoading = true;
         LoadingProgress = 0;
         OnPropertyChanged(nameof(Status));
@@ -441,6 +443,29 @@ internal class MainWindowVM : VMBase, IDragable, IDropable
                 UpdateView();
             }
         }
+    }
+
+    private async Task OpenNavigatorImageAsync(
+        string selectedPath,
+        Guid playlistId,
+        ImoutoViewerArgs search,
+        CancellationToken ct)
+    {
+        var image = new LocalImage(selectedPath);
+        var preload = Task.Run(image.Preload, ct);
+        var playlist = Task.Run(() => NavigatorImageList.ReadPlaylistAsync(playlistId, ct), ct);
+
+        await preload;
+        ct.ThrowIfCancellationRequested();
+
+        var list = new NavigatorImageList(image);
+        ReplaceImageList(list);
+
+        var received = await playlist;
+        await list.LoadPlaylist(received, ct => LoadNavigatorFiles(search, ct), ct);
+
+        if (ReferenceEquals(list, _imageList))
+            OnPropertyChanged(nameof(FileStatus));
     }
 
     private void ReplaceImageList(ILocalImageList? list)

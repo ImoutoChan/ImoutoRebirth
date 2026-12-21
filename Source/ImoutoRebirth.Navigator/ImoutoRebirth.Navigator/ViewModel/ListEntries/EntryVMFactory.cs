@@ -5,12 +5,24 @@ using ImoutoRebirth.Navigator.Model;
 
 namespace ImoutoRebirth.Navigator.ViewModel.ListEntries;
 
-internal static class EntryVMFactory
+internal class EntryVMFactory
 {
     private static readonly string[] ImageExtensions = [".jpg", ".png", ".jpeg", ".bmp", ".gif", ".tiff", ".webp", ".jfif"];
     private static readonly string[] VideoExtensions = Enum.GetNames<VideoFormat>().Select(x => "." + x).ToArray();
 
-    public static INavigatorListEntry? CreateListEntry(
+    private readonly IReadOnlyCollection<(string From, string To)> _pathOverrides;
+
+    public EntryVMFactory(string? pathOverrides)
+    {
+        _pathOverrides = (pathOverrides ?? string.Empty)
+            .Split(";;;", StringSplitOptions.RemoveEmptyEntries)
+            .Select(replace => replace.Split("->", StringSplitOptions.RemoveEmptyEntries))
+            .Where(parts => parts.Length == 2)
+            .Select(parts => (parts[0], parts[1]))
+            .ToArray();
+    }
+
+    public INavigatorListEntry? CreateListEntry(
         string path,
         Size initPreviewSize,
         Guid? dbId = null)
@@ -59,21 +71,12 @@ internal static class EntryVMFactory
         return false;
     }
 
-    private static string OverridePath(string path)
+    private string OverridePath(string path)
     {
-        var overrides = Settings.Default.PathOverrides;
+        foreach (var (from, to) in _pathOverrides)
+            path = path.Replace(from, to);
 
-        if (string.IsNullOrWhiteSpace(overrides)) 
-            return path;
-        
-        var replaces = overrides.Split(";;;", StringSplitOptions.RemoveEmptyEntries);
-        if (!replaces.Any()) 
-            return path;
-        
-        return replaces
-            .Select(replace => replace.Split("->", StringSplitOptions.RemoveEmptyEntries))
-            .Where(split => split.Length == 2)
-            .Aggregate(path, (current, split) => current.Replace(split[0], split[1]));
+        return path;
     }
 
     [DllImport("Shlwapi.dll", SetLastError = true, CharSet = CharSet.Auto)]

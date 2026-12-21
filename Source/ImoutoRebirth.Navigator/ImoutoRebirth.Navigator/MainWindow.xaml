@@ -82,7 +82,11 @@
                                  Position="Right"
                                  DataContext="{Binding Path=CollectionManager}"
                                  >
-                <flyouts:CollectionsView />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <flyouts:CollectionsView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="SettingFlyout"
@@ -97,7 +101,11 @@
                     </b:EventTrigger>
                 </b:Interaction.Triggers>
 
-                <flyouts:SettingsView />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <flyouts:SettingsView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="TagsEditFlyout"
@@ -106,7 +114,11 @@
                                  Position="Bottom"
                                  DataContext="{Binding Path=TagsEdit}"
                                  >
-                <flyouts:TagsEditView />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <flyouts:TagsEditView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="TagsMergeFlyout"
@@ -115,14 +127,22 @@
                                  Position="Bottom"
                                  DataContext="{Binding Path=TagsMerge}"
                                  >
-                <flyouts:TagsMergeView />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <flyouts:TagsMergeView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="AlternativeMd5sFlyout"
                                  Width="480"
                                  Header="Alternative MD5s"
                                  Position="Right">
-                <flyouts:AlternativeMd5sView />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <flyouts:AlternativeMd5sView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="TagSourcesFlyout"
@@ -136,7 +156,11 @@
                                                CommandParameter="{Binding ElementName=TagSourcesFlyout, Path=IsOpen}" />
                     </b:EventTrigger>
                 </b:Interaction.Triggers>
-                <flyouts:TagSourcesView />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <flyouts:TagSourcesView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="IntegrityReportsFlyout"
@@ -151,28 +175,44 @@
                     </b:EventTrigger>
                 </b:Interaction.Triggers>
 
-                <integrityReport:IntegrityReportsView />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <integrityReport:IntegrityReportsView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="BackupsFlyout"
                                  Width="550"
                                  Header="Backups"
                                  Position="Right">
-                <backups:BackupsView x:Name="BackupsPanel" />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <backups:BackupsView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="BackupDetailsFlyout"
                                  Width="550"
                                  Header="Backup Details"
                                  Position="Right">
-                <backups:BackupDetailsView x:Name="BackupDetailsPanel" />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <backups:BackupDetailsView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="BackupSettingsFlyout"
                                  Width="550"
                                  Header="Backup Settings"
                                  Position="Right">
-                <backups:BackupSettingsView x:Name="BackupSettingsPanel" />
+                <metroControl:Flyout.Tag>
+                    <DataTemplate>
+                        <backups:BackupSettingsView />
+                    </DataTemplate>
+                </metroControl:Flyout.Tag>
             </metroControl:Flyout>
         </metroControl:FlyoutsControl>
     </metroControl:MetroWindow.Flyouts>

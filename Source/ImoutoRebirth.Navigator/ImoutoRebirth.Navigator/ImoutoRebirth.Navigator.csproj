@@ -13,6 +13,18 @@
         <LangVersion>preview</LangVersion>
     </PropertyGroup>
 
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <PublishReadyToRun>true</PublishReadyToRun>
+        <SelfContained>false</SelfContained>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PublishReadyToRunExclude Include="BouncyCastle.Cryptography.dll" />
+        <PublishReadyToRunExclude Include="Npgsql.dll" />
+        <PublishReadyToRunExclude Include="SharpCompress.dll" />
+        <PublishReadyToRunExclude Include="SixLabors.ImageSharp.dll" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="ImoutoRebirth.Navigator.Tests" />
     </ItemGroup>
@@ -57,7 +69,10 @@
         <PackageReference Include="CommunityToolkit.Mvvm" />
         <PackageReference Include="ImoutoRebirth.ApngWpfPlayer" />
         <PackageReference Include="MahApps.Metro" />
-        <PackageReference Include="MahApps.Metro.IconPacks" />
+        <PackageReference Include="MahApps.Metro.IconPacks.BootstrapIcons" />
+        <PackageReference Include="MahApps.Metro.IconPacks.Lucide" />
+        <PackageReference Include="MahApps.Metro.IconPacks.Material" />
+        <PackageReference Include="MahApps.Metro.IconPacks.Modern" />
         <PackageReference Include="Microsoft-WindowsAPICodePack-Core" />
         <PackageReference Include="Microsoft-WindowsAPICodePack-Shell" />
         <PackageReference Include="Microsoft.Extensions.Caching.Memory" />

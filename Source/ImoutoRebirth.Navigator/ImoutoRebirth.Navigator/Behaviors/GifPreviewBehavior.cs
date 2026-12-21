@@ -295,19 +295,18 @@ internal partial class GifPreviewBehavior : Behavior<Image>
         if (pixels.Width <= 0 || pixels.Height <= 0)
             return null;
 
-        await ThumbnailDecoders.WaitAsync(ct).ConfigureAwait(false);
+        await ThumbnailDecoders.WaitAsync(ct);
 
         try
         {
             return await Task.Run(
-                    () => GifThumbnailFrames.TryLoad(
-                        path,
-                        pixels,
-                        bytes => ReserveFrameCache(bytes) != 0,
-                        bytes => Interlocked.Add(ref _galleryFrameCacheBytes, -bytes),
-                        ct),
-                    ct)
-                .ConfigureAwait(false);
+                () => GifThumbnailFrames.TryLoad(
+                    path,
+                    pixels,
+                    bytes => ReserveFrameCache(bytes) != 0,
+                    bytes => Interlocked.Add(ref _galleryFrameCacheBytes, -bytes),
+                    ct),
+                ct);
         }
         catch (Exception e) when (e is ArgumentException or ExternalException)
         {
@@ -405,7 +404,7 @@ internal partial class GifPreviewBehavior : Behavior<Image>
     {
         try
         {
-            await stream.DisposeAsync().ConfigureAwait(false);
+            await stream.DisposeAsync();
         }
         catch (IOException e)
         {

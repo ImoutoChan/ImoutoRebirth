@@ -30,16 +30,12 @@ internal class FileService : IFileService
         IReadOnlyCollection<SearchTag> tags,
         CancellationToken ct)
     {
+        var roomFiles = await _collectionFilesClient.SearchCollectionFileSummariesAsync(
+            new(default, collectionId, int.MaxValue, default, default, 0),
+            ct);
+
         if (!tags.Any())
-        {
-            var filesOnly = await _collectionFilesClient
-                .SearchCollectionFilesAsync(new(default, collectionId, int.MaxValue, default, default, 0), ct);
-
-            return filesOnly.MapToModel();
-        }
-
-        var roomFiles = await _collectionFilesClient
-            .SearchCollectionFilesAsync(new(default, collectionId, int.MaxValue, default, default, 0), ct);
+            return roomFiles.Select(x => new File(x.Id, x.Path)).ToList();
 
         var roomFilesIds = roomFiles.Select(x => x.Id).ToList();
         
@@ -52,9 +48,10 @@ internal class FileService : IFileService
 
         var lilinFilesThatSatisfyConditionsHashSet = lilinFilesThatSatisfyConditions.ToHashSet();
 
-        var satisfiedRoomFiles = roomFiles.Where(x => lilinFilesThatSatisfyConditionsHashSet.Contains(x.Id)).ToList();
-        
-        return satisfiedRoomFiles.MapToModel();
+        return roomFiles
+            .Where(x => lilinFilesThatSatisfyConditionsHashSet.Contains(x.Id))
+            .Select(x => new File(x.Id, x.Path))
+            .ToList();
     }
 
     public async Task<int> CountFiles(

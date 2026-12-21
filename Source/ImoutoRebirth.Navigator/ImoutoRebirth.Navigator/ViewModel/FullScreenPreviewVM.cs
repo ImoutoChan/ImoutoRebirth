@@ -157,7 +157,7 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
             if (type == ListEntryType.Png && !PngAnimation.IsAnimated(path, ct))
                 type = ListEntryType.Image;
 
-            var image = await _loadImage(path, type, ct).ConfigureAwait(false);
+            var image = await _loadImage(path, type, ct);
             return (type, path, image);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException
@@ -174,11 +174,11 @@ internal partial class FullScreenPreviewVM : ObservableObject, IDragable
             path,
             async () =>
             {
-                await ImageDecoders.WaitAsync(ct).ConfigureAwait(false);
+                await ImageDecoders.WaitAsync(ct);
 
                 try
                 {
-                    var bytes = await System.IO.File.ReadAllBytesAsync(path, ct).ConfigureAwait(false);
+                    var bytes = await System.IO.File.ReadAllBytesAsync(path, ct);
                     return TolerantImageLoader.Load(
                         bytes,
                         () => type == ListEntryType.WebP ? WebPTools.DecodeWebPImage(bytes, ct) : DecodeImage(bytes),

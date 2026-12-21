@@ -1,14 +1,17 @@
-﻿using System.Globalization;
-
-namespace ImoutoViewer.Extensions;
+﻿namespace ImoutoViewer.Extensions;
 
 public static class ImageExtensions
 {
+    private static readonly string[] Formats = [".jpg", ".png", ".jpeg", ".bmp", ".gif", ".tiff", ".webp", ".jfif"];
+
     public static bool IsImage(this string filePath)
     {
-        var ci = new CultureInfo("en-US");
-        const string formats = @".jpg|.png|.jpeg|.bmp|.gif|.tiff|.webp|.jfif";
+        foreach (var format in Formats)
+        {
+            if (filePath.EndsWith(format, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
 
-        return formats.Split('|').Any(item => filePath.EndsWith(item, true, ci));
+        return false;
     }
 }

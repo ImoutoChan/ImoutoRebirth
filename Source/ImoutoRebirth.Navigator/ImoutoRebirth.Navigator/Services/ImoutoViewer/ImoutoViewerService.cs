@@ -10,7 +10,12 @@ namespace ImoutoRebirth.Navigator.Services.ImoutoViewer;
 
 internal class ImoutoViewerService : IImoutoViewerService
 {
-    public async Task OpenFile(string path, Guid? collectionId, IEnumerable<SearchTag> searchTags, IEnumerable<string> playlist)
+    public async Task OpenFile(
+        string path,
+        Guid? collectionId,
+        IEnumerable<SearchTag> searchTags,
+        IEnumerable<string> playlist,
+        bool reverseSearchResults)
     {
         var playlistId = Guid.NewGuid();
         NamedPipeServerStream? pipe = null;
@@ -28,7 +33,12 @@ internal class ImoutoViewerService : IImoutoViewerService
                     PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             }
 
-            var args = new ImoutoViewerArgs(collectionId, GetDto(searchTags).ToArray()) { PlaylistId = pipe == null ? null : playlistId };
+            var args = new ImoutoViewerArgs(collectionId, GetDto(searchTags).ToArray())
+            {
+                PlaylistId = pipe == null ? null : playlistId,
+                ReverseSearchResults = reverseSearchResults
+            };
+
             var start = new ProcessStartInfo(executable);
             start.ArgumentList.Add(path);
             start.ArgumentList.Add($"-nav-search={Base64Serializer.Serialize(args)}");
@@ -52,8 +62,13 @@ internal class ImoutoViewerService : IImoutoViewerService
 
             try
             {
-                await pipe.WaitForConnectionAsync(timeout.Token).ConfigureAwait(false);
-                await JsonSerializer.SerializeAsync(pipe, paths, cancellationToken: timeout.Token).ConfigureAwait(false);
+                await Task.Run(
+                    async () =>
+                    {
+                        await pipe.WaitForConnectionAsync(timeout.Token);
+                        await JsonSerializer.SerializeAsync(pipe, paths, cancellationToken: timeout.Token);
+                    },
+                    timeout.Token);
             }
             catch (Exception e) when (e is IOException or OperationCanceledException)
             {

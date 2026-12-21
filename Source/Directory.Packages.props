@@ -25,6 +25,10 @@
         <PackageVersion Include="Mackiovello.Maybe" Version="1.0.0"/>
         <PackageVersion Include="MahApps.Metro" Version="2.4.11"/>
         <PackageVersion Include="MahApps.Metro.IconPacks" Version="6.2.1"/>
+        <PackageVersion Include="MahApps.Metro.IconPacks.BootstrapIcons" Version="6.2.1"/>
+        <PackageVersion Include="MahApps.Metro.IconPacks.Lucide" Version="6.2.1"/>
+        <PackageVersion Include="MahApps.Metro.IconPacks.Material" Version="6.2.1"/>
+        <PackageVersion Include="MahApps.Metro.IconPacks.Modern" Version="6.2.1"/>
         <PackageVersion Include="MassTransit.SqlTransport.PostgreSQL" Version="9.3.0"/>
         <PackageVersion Include="MediatR" Version="15.0.0"/>
         <PackageVersion Include="Microsoft-WindowsAPICodePack-Core" Version="1.1.5"/>

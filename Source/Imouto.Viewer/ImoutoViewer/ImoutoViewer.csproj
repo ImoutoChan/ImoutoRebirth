@@ -6,6 +6,7 @@
         <UseWPF>true</UseWPF>
 
         <PublishSingleFile>true</PublishSingleFile>
+        <PublishReadyToRun Condition="'$(Configuration)' == 'Release'">true</PublishReadyToRun>
         <RuntimeIdentifier>win-x64</RuntimeIdentifier>
         <SelfContained>false</SelfContained>
         <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
@@ -33,6 +34,12 @@
     <!--    </ItemGroup>-->
 
     <ItemGroup>
+        <PublishReadyToRunExclude Include="SixLabors.ImageSharp.dll" />
+        <PublishReadyToRunExclude Include="SharpCompress.dll" />
+        <PublishReadyToRunExclude Include="Npgsql.dll" />
+    </ItemGroup>
+
+    <ItemGroup>
         <EmbeddedResource Update="Properties\Resources.resx">
             <Generator>ResXFileCodeGenerator</Generator>
             <LastGenOutput>Resources.Designer.cs</LastGenOutput>
@@ -50,7 +57,7 @@
 
     <ItemGroup>
         <PackageReference Include="MahApps.Metro" />
-        <PackageReference Include="MahApps.Metro.IconPacks" />
+        <PackageReference Include="MahApps.Metro.IconPacks.Modern" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
         <PackageReference Include="Microsoft.Xaml.Behaviors.Wpf" />
         <PackageReference Include="Newtonsoft.Json" />
