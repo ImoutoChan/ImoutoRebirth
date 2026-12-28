@@ -3,12 +3,7 @@ using Serilog;
 
 namespace ImoutoRebirth.Navigator.Services;
 
-public interface ISettingsUpgradeService
-{
-    void UpgradeSettingsIfRequired();
-}
-
-public class SettingsUpgradeService : ISettingsUpgradeService
+public class SettingsUpgradeService
 {
     private static readonly ILogger Logger = Log.ForContext<SettingsUpgradeService>();
     

@@ -92,6 +92,31 @@ public class SourceAccountTests : IDisposable
 
         await remoteLoad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*local Lilin*");
         await wrongPortLoad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*different Lilin port*");
+
+        WriteJson("configuration.json", """
+            {
+              "DanbooruLogin": "alice",
+              "DanbooruUserId": "42",
+              "DanbooruApiKey": "old-secret"
+            }
+            """);
+        var missingPortStore = new SourceConfigurationStore(
+            _root,
+            () => new NoopDisposable(),
+            lilinHost: "http://localhost:11302/");
+        var missingPortLoad = () => missingPortStore.LoadAsync(FileTagSource.Danbooru, CancellationToken.None);
+        await missingPortLoad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*different Lilin port*");
+
+        WriteJson("configuration.json", """
+            {
+              "LilinPort": "invalid",
+              "DanbooruLogin": "alice",
+              "DanbooruUserId": "42",
+              "DanbooruApiKey": "old-secret"
+            }
+            """);
+        var invalidPortLoad = () => missingPortStore.LoadAsync(FileTagSource.Danbooru, CancellationToken.None);
+        await invalidPortLoad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*different Lilin port*");
     }
 
     [Fact]

@@ -34,8 +34,7 @@ public partial class App : Application
         var splashScreen = new SplashScreen(@"\Resources\Icon\splashscreen.png");
         splashScreen.Show(autoClose: false, topMost: false);
         
-        var settingsUpgradeService = ServiceLocator.GetService<ISettingsUpgradeService>();
-        settingsUpgradeService.UpgradeSettingsIfRequired();
+        new SettingsUpgradeService().UpgradeSettingsIfRequired();
         ImoutoRebirth.Backup.Core.Configuration.Profiles.Initialize("Navigator", Settings.Default);
 
         MainWindowVM = new MainWindowVM();

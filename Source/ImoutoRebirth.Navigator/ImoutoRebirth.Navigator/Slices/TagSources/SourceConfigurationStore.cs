@@ -33,49 +33,36 @@ internal class SourceConfigurationStore : ISourceConfigurationStore
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static readonly TimeSpan RestartTimeout = TimeSpan.FromSeconds(15);
 
-    private readonly Func<DirectoryInfo> _resolveInstallation;
+    private readonly DirectoryInfo? _installation;
     private readonly string? _lilinHost;
     private readonly Func<IDisposable> _acquireLock;
     private readonly Func<string, bool> _restartService;
 
     public SourceConfigurationStore()
         : this(
-            ResolveInstallation,
-            Settings.Default.LilinHost,
+            null,
             Storage.AcquireInstallationLock,
-            RestartWindowsService)
+            RestartWindowsService,
+            Settings.Default.LilinHost)
     {
     }
 
     public SourceConfigurationStore(
-        DirectoryInfo installation,
+        DirectoryInfo? installation,
         Func<IDisposable> acquireLock,
         Func<string, bool>? restartService = null,
         string? lilinHost = null)
-        : this(
-            () => installation,
-            lilinHost,
-            acquireLock,
-            restartService ?? (_ => true))
     {
-    }
-
-    private SourceConfigurationStore(
-        Func<DirectoryInfo> resolveInstallation,
-        string? lilinHost,
-        Func<IDisposable> acquireLock,
-        Func<string, bool> restartService)
-    {
-        _resolveInstallation = resolveInstallation;
-        _lilinHost = lilinHost;
+        _installation = installation;
         _acquireLock = acquireLock;
-        _restartService = restartService;
+        _restartService = restartService ?? (_ => true);
+        _lilinHost = lilinHost;
     }
 
     public async Task<IReadOnlyDictionary<string, string?>> LoadAsync(FileTagSource source, CancellationToken ct)
     {
         var expectedPort = GetExpectedLilinPort();
-        var installation = _resolveInstallation();
+        var installation = GetInstallation();
         var definition = SourceAccountCatalog.All[source];
         var config = await ReadJsonObjectAsync(GetConfigurationPath(installation), ct);
         ValidateLilinPort(config, expectedPort);
@@ -166,10 +153,10 @@ internal class SourceConfigurationStore : ISourceConfigurationStore
         {
             var lilinHost = expectedPort.HasValue ? $"http://localhost:{expectedPort.Value}/" : null;
             var store = new SourceConfigurationStore(
-                ResolveInstallation,
-                lilinHost,
+                null,
                 Storage.AcquireInstallationLock,
-                RestartWindowsService);
+                RestartWindowsService,
+                lilinHost);
 
             if (action == "read")
             {
@@ -255,7 +242,7 @@ internal class SourceConfigurationStore : ISourceConfigurationStore
         CancellationToken ct)
     {
         using var installationLock = _acquireLock();
-        var installation = _resolveInstallation();
+        var installation = GetInstallation();
         var configPath = GetConfigurationPath(installation);
         var config = await ReadJsonObjectAsync(configPath, ct);
         ValidateLilinPort(config, expectedPort);
@@ -351,12 +338,14 @@ internal class SourceConfigurationStore : ISourceConfigurationStore
             return;
 
         var rawPort = config["LilinPort"]?.GetValue<string>();
-        if (int.TryParse(rawPort, out var configuredPort) && configuredPort != expectedPort.Value)
+        if (!int.TryParse(rawPort, out var configuredPort) || configuredPort != expectedPort.Value)
         {
             throw new InvalidOperationException(
                 "Navigator is connected to a different Lilin port than the local installation.");
         }
     }
+
+    private DirectoryInfo GetInstallation() => _installation ?? ResolveInstallation();
 
     private static string GetConfigurationPath(DirectoryInfo installation)
         => Path.Combine(installation.FullName, "configuration.json");

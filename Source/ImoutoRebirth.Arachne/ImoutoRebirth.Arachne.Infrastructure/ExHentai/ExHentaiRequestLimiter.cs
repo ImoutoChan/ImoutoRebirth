@@ -87,8 +87,6 @@ public class ExHentaiRequestLimiter
             if ((int)response.StatusCode is 403 or 429 or 503 or 509)
             {
                 Pause(response);
-                response.Dispose();
-                response = null;
                 throw new ExHentaiMetadataProviderException("Gallery requests paused after a server restriction.");
             }
 
@@ -97,18 +95,18 @@ public class ExHentaiRequestLimiter
             if (IsBanMessage(body))
             {
                 Pause(response);
-                response.Dispose();
-                response = null;
                 throw new ExHentaiMetadataProviderException("Gallery requests paused after a ban message.");
             }
 
-            var completed = response;
-            response = null;
-            return completed;
+            return response;
+        }
+        catch
+        {
+            response?.Dispose();
+            throw;
         }
         finally
         {
-            response?.Dispose();
             _lastCompletion = Stopwatch.GetTimestamp();
         }
     }
