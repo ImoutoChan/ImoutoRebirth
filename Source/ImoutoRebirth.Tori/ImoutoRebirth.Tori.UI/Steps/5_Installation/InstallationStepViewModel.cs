@@ -277,9 +277,9 @@ public partial class InstallationStepViewModel : ObservableValidator, IStep
     {
         await _configurationStorage.ConfigurationLoaded;
 
-        var configuration = ImoutoRebirth.Backup.Core.Configuration.Profiles.Sanitize(JsonSerializer.Serialize(
-            _configurationStorage.CurrentConfiguration.WriteToDictionary(),
-            new JsonSerializerOptions { WriteIndented = true }));
+        var configuration = JsonSerializer.Serialize(
+            _configurationStorage.CurrentConfiguration.WriteToMaskedDictionary(),
+            new JsonSerializerOptions { WriteIndented = true });
 
         LogString = null;
 

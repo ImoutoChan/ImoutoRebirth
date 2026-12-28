@@ -467,6 +467,55 @@ public class AppConfigurationTests
         };
     }
 
+    [Fact]
+    public void WriteToMaskedDictionary_KeepsIdentifiersAndMasksSecrets()
+    {
+        var baseConfig = CreateValidAppConfiguration();
+        var config = baseConfig with
+        {
+            Api = baseConfig.Api with
+            {
+                Rule34ApiKey = "short",
+                GelbooruApiKey = ""
+            },
+            Connection = baseConfig.Connection with
+            {
+                LilinConnectionString = "Host=localhost;Port=5432;Database=lilin;Username=postgres;Password=super-secret",
+                MeidoConnectionString = "invalid connection string"
+            },
+            OpenSearchUri = "https://admin:secret@search.example.com:9200/"
+        };
+
+        var masked = config.WriteToMaskedDictionary();
+
+        masked["DanbooruLogin"].Should().Be("danbooruUser");
+        masked["DanbooruUserId"].Should().Be("123456");
+        masked["YandereLogin"].Should().Be("yandereUser");
+        masked["SankakuLogin"].Should().Be("sankakuUser");
+        masked["ExHentaiIpbMemberId"].Should().Be("memberId");
+        masked["ExHentaiUserAgent"].Should().Be("Mozilla/5.0");
+        masked["RoomPort"].Should().Be("5000");
+        masked["InstallLocation"].Should().Be(@"C:\Apps\ImoutoRebirth");
+
+        masked["SankakuPassword"].Should().Be("***");
+        masked["DanbooruApiKey"].Should().Be("dan***");
+        masked["YandereApiKey"].Should().Be("yan***");
+        masked["KekkaiAuthToken"].Should().Be("tok***");
+        masked["ExHentaiIpbPassHash"].Should().Be("pas***");
+        masked["ExHentaiIgneous"].Should().Be("***");
+        masked["Rule34ApiKey"].Should().Be("***");
+        masked["GelbooruApiKey"].Should().Be("");
+
+        masked["LilinConnectionString"].Should().Contain("Host=localhost");
+        masked["LilinConnectionString"].Should().Contain("Port=5432");
+        masked["LilinConnectionString"].Should().Contain("Database=lilin");
+        masked["LilinConnectionString"].Should().Contain("Username=postgres");
+        masked["LilinConnectionString"].Should().Contain("Password=***");
+        masked["LilinConnectionString"].Should().NotContain("super-secret");
+        masked["MeidoConnectionString"].Should().Be("***");
+        masked["OpenSearchUri"].Should().Be("https://***@search.example.com:9200/");
+    }
+
     private static AppConfiguration CreateValidAppConfiguration(string? harpyPath = null)
     {
         return new AppConfiguration(

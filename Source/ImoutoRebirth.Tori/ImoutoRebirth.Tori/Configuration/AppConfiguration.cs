@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Npgsql;
 
 namespace ImoutoRebirth.Tori.Configuration;
 
@@ -185,6 +186,86 @@ public record AppConfiguration(
             ["Rule34UserId"] = Api.Rule34UserId,
             ["Rule34ApiKey"] = Api.Rule34ApiKey,
         };
+
+    public Dictionary<string, string> WriteToMaskedDictionary()
+    {
+        var data = WriteToDictionary();
+
+        data["SankakuPassword"] = MaskSecret(data["SankakuPassword"], showPrefix: false);
+
+        foreach (var key in new[]
+        {
+            "DanbooruApiKey",
+            "YandereApiKey",
+            "GelbooruApiKey",
+            "Rule34ApiKey",
+            "KekkaiAuthToken",
+            "ExHentaiIpbPassHash",
+            "ExHentaiIgneous"
+        })
+        {
+            data[key] = MaskSecret(data[key], showPrefix: true);
+        }
+
+        foreach (var key in new[]
+        {
+            "LilinConnectionString",
+            "MeidoConnectionString",
+            "RoomConnectionString",
+            "MassTransitConnectionString"
+        })
+        {
+            data[key] = MaskConnectionString(data[key]);
+        }
+
+        data["OpenSearchUri"] = MaskUri(data["OpenSearchUri"]);
+
+        return data;
+    }
+
+    private static string MaskSecret(string value, bool showPrefix)
+    {
+        if (string.IsNullOrEmpty(value))
+            return "";
+
+        if (showPrefix && value.Length >= 8)
+            return $"{value[..3]}***";
+
+        return "***";
+    }
+
+    private static string MaskConnectionString(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return "";
+
+        try
+        {
+            var builder = new NpgsqlConnectionStringBuilder(value);
+            if (!string.IsNullOrEmpty(builder.Password))
+                builder.Password = "***";
+
+            return builder.ConnectionString;
+        }
+        catch (ArgumentException)
+        {
+            return "***";
+        }
+    }
+
+    private static string MaskUri(string value)
+    {
+        if (Uri.TryCreate(value, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.UserInfo))
+        {
+            return new UriBuilder(uri)
+            {
+                UserName = "***",
+                Password = ""
+            }.Uri.AbsoluteUri;
+        }
+
+        return value;
+    }
 
     private static void ValidateConfigurationValues(Dictionary<string, string> configuration)
     {
