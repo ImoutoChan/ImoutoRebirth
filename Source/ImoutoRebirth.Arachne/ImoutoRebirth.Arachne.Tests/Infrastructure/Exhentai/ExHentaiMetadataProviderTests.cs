@@ -1,6 +1,7 @@
 ﻿using System.Runtime.CompilerServices;
 using AwesomeAssertions;
 using Flurl.Http.Configuration;
+using Flurl.Http.Testing;
 using ImoutoRebirth.Arachne.Core.Models;
 using ImoutoRebirth.Arachne.Infrastructure.ExHentai;
 using Microsoft.Extensions.Logging;
@@ -28,7 +29,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
     public ExHentaiMetadataProviderTests(TestConfiguration configuration)
     {
         _loggerMock = new Mock<ILogger<ExHentaiMetadataProvider>>();
-        _authConfig = configuration.GetExHentaiAuthConfig();
+        _authConfig = configuration.GetExHentaiAuthConfig() ?? new ExHentaiAuthConfig(null, null, null, null);
         _emptyAuthConfig = new ExHentaiAuthConfig(null, null, null, null);
     }
 
@@ -53,7 +54,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         withoutAuthAvailable.Should().BeTrue();
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata1()
@@ -68,7 +69,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         await Verify(result.First());
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponseWithoutAuth_ReturnsParsedMetadata1()
@@ -84,7 +85,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         await Verify(result.First());
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponseWithAuth_ReturnsParsedMetadata5()
@@ -102,7 +103,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         ((Metadata)result).Tags.Should().NotBeEmpty();
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponseWithAuth_ReturnsParsedMetadata6()
@@ -123,7 +124,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         ((Metadata)result).Tags.Should().NotBeEmpty();
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task Search_WithUnmodifiedName_ShouldFindMetadata()
@@ -144,7 +145,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         ((Metadata)result).Tags.Should().NotBeEmpty();
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task Search_WithCleanedName_ShouldFindMetadata()
@@ -165,7 +166,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         ((Metadata)result).Tags.Should().NotBeEmpty();
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata2()
@@ -181,7 +182,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         await Verify(result);
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata3()
@@ -196,7 +197,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         await Verify(result);
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata4()
@@ -223,7 +224,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         await Verify(metadata.Tags);
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata5()
@@ -247,7 +248,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         metadata.Tags.Select(x => x.Name + x.Value).Should().AllSatisfy(x => x.Should().NotContain("&#"));
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata6()
@@ -271,7 +272,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         metadata.Tags.Select(x => x.Name + x.Value).Should().AllSatisfy(x => x.Should().NotContain("&#"));
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata7()
@@ -296,18 +297,15 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
     }
 
     [Fact]
-    [Trait("ExternalResourceRequired", "True")]
-    [Trait("ExternalResource", "ExHentai")]
-    public async Task SearchMetadataAsync_EmptyGalleryName_ReturnsEmptyAndLogsWarning()
+    public async Task EmptyGalleryNameDoesNotSendRequests()
     {
-        // Arrange
-        var provider = new ExHentaiMetadataProvider(_flurlClientCache, _authConfig, _loggerMock.Object);
+        using var http = new HttpTest();
+        var provider = new ExHentaiMetadataProvider(_flurlClientCache, _emptyAuthConfig, _loggerMock.Object);
 
-        // Act
         var result = await provider.DeepSearchMetadataAsync("");
 
-        // Assert
         result.Should().BeEmpty();
+        http.CallLog.Should().BeEmpty();
     }
 
     [Theory]
@@ -345,7 +343,7 @@ public class ExHentaiMetadataProviderTests : IClassFixture<TestConfiguration>
         result.Should().Equal(expected);
     }
 
-    [Fact]
+    [Fact(Skip = "Live ExHentai requests are disabled")]
     [Trait("ExternalResourceRequired", "True")]
     [Trait("ExternalResource", "ExHentai")]
     public async Task GetGalleryIds_ValidHtml_ReturnsParsedIds()

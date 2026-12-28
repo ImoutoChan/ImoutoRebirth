@@ -1,4 +1,5 @@
 ﻿using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.Json.Serialization;
@@ -41,7 +42,11 @@ public record FoundMetadata(
 
 public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider, IAvailabilityProvider, IAvailabilityChecker
 {
-    private const long ExHentaiRateLimitPauseBetweenRequests = 4500; // 2500 ban
+    private static readonly ExHentaiRequestLimiter SharedLimiter = new();
+
+    private readonly ExHentaiRequestLimiter _limiter;
+    private long? _lastCheck;
+    private bool _available;
 
     private readonly IFlurlClientCache _flurlClientCache;
     private readonly ExHentaiAuthConfig _authConfig;
@@ -51,7 +56,8 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
     public ExHentaiMetadataProvider(
         IFlurlClientCache flurlClientCache,
         ExHentaiAuthConfig authConfig,
-        ILogger<ExHentaiMetadataProvider> logger)
+        ILogger<ExHentaiMetadataProvider> logger,
+        ExHentaiRequestLimiter? limiter = null)
     {
         if (authConfig.IsFilled())
             _exHentaiMode = true;
@@ -59,6 +65,7 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
         _flurlClientCache = flurlClientCache;
         _authConfig = authConfig;
         _logger = logger;
+        _limiter = limiter ?? SharedLimiter;
     }
 
     public SearchEngineType ForType => SearchEngineType.ExHentai;
@@ -67,23 +74,27 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
 
     public async Task<bool> IsAvailable(CancellationToken ct)
     {
-        var isHostAvailable = false;
+        if (_limiter.IsPaused)
+            return false;
+
+        if (_lastCheck is { } last && Stopwatch.GetElapsedTime(last) < TimeSpan.FromMinutes(1))
+            return _available;
+
         try
         {
-            var response = await Request()
-                .WithCookies(GetAuthCookies())
-                .WithHeader("User-Agent", _authConfig.UserAgent)
-                .WithTimeout(TimeSpan.FromSeconds(15))
-                .HeadAsync(cancellationToken: ct);
+            using var response = await _limiter.SendAsync(
+                () => Request().WithTimeout(TimeSpan.FromSeconds(15)).HeadAsync(cancellationToken: ct),
+                ct);
 
-            isHostAvailable = response.StatusCode / 100 == 2;
+            _available = response.StatusCode / 100 == 2;
         }
-        catch
+        catch (Exception) when (!ct.IsCancellationRequested)
         {
-            // ignored
+            _available = false;
         }
 
-        return isHostAvailable;
+        _lastCheck = Stopwatch.GetTimestamp();
+        return _available;
     }
 
     public async Task<IReadOnlyCollection<FoundMetadata>> DeepSearchMetadataAsync(string galleryName)
@@ -91,25 +102,13 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
         var (language, artist, group, decensored, nameWithoutBracketsAtEnd, nameWithoutBrackets, colorized, nameWithoutBracketsAndHyphen)
             = ParseGalleryNameMeta(galleryName);
 
-        var simpleFullNameSearch = await SearchMetadataAsync(galleryName);
-        var filteredSimpleFullNameSearch = FilterResults(simpleFullNameSearch);
-        if (filteredSimpleFullNameSearch.Any())
-            return filteredSimpleFullNameSearch;
-
-        var withoutBracketsAtTheEnd = await SearchMetadataAsync(nameWithoutBracketsAtEnd);
-        var filteredWithoutBracketsAtTheEnd = FilterResults(withoutBracketsAtTheEnd);
-        if (filteredWithoutBracketsAtTheEnd.Any())
-            return filteredWithoutBracketsAtTheEnd;
-
-        var withoutBrackets = await SearchMetadataAsync(nameWithoutBrackets);
-        var filteredWithoutBrackets = FilterResults(withoutBrackets);
-        if (filteredWithoutBrackets.Any())
-            return filteredWithoutBrackets;
-
-        var withoutBracketsAndHyphen = await SearchMetadataAsync(nameWithoutBracketsAndHyphen);
-        var filteredWithoutBracketsAndHyphen = FilterResults(withoutBracketsAndHyphen);
-        if (filteredWithoutBracketsAndHyphen.Any())
-            return filteredWithoutBracketsAndHyphen;
+        string[] queries = [galleryName, nameWithoutBracketsAtEnd, nameWithoutBrackets, nameWithoutBracketsAndHyphen];
+        foreach (var query in queries.Select(x => x.Trim()).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var results = FilterResults(await SearchMetadataAsync(query));
+            if (results.Any())
+                return results;
+        }
 
         return [];
 
@@ -223,19 +222,18 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
         if (ids.None())
             return [];
 
-        var response = await "https://api.e-hentai.org/api.php"
-            .WithCookies(GetAuthCookies())
-            .WithHeader("User-Agent", _authConfig.UserAgent)
-            .PostJsonAsync(
-                new
-                {
-                    method = "gdata",
-                    gidlist = ids,
-                    @namespace = 1
-                })
-            .ReceiveJson<ExHentaiApiResponse>();
+        var payload = new
+        {
+            method = "gdata",
+            gidlist = ids,
+            @namespace = 1
+        };
 
-        return ProcessApiResponse(response);
+        using var response = await _limiter.SendAsync(
+            () => Request("https://api.e-hentai.org/api.php").PostJsonAsync(payload),
+            CancellationToken.None);
+
+        return ProcessApiResponse(await response.GetJsonAsync<ExHentaiApiResponse>());
     }
 
     public async Task<string[][]> GetGalleryIds(string query)
@@ -251,10 +249,8 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
                     f_stags = "on"
                 });
 
-        var html = await searchUrl
-            .WithCookies(GetAuthCookies())
-            .WithHeader("User-Agent", _authConfig.UserAgent)
-            .GetStringAsync();
+        using var response = await _limiter.SendAsync(() => searchUrl.GetAsync(), CancellationToken.None);
+        var html = await response.GetStringAsync();
 
         var ids = new List<string[]>();
 
@@ -276,18 +272,16 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
         throw new ExHentaiMetadataProviderException("Unable to parse gallery ids from search result in html");
     }
 
-    private static TimeSpan RateLimit => TimeSpan.FromMilliseconds(ExHentaiRateLimitPauseBetweenRequests);
-
-    private IFlurlRequest Request()
+    private IFlurlRequest Request(string? url = null)
     {
         var baseUrl = _exHentaiMode ? "https://exhentai.org/" : "https://e-hentai.org/";
 
         return _flurlClientCache
-            .GetOrAdd(
-                "e-hentai",
-                baseUrl,
-                y => y.BeforeCall(async _ => await Throttler.Get("e-hentai").UseAsync(RateLimit)))
-            .Request(baseUrl);
+            .GetOrAdd("e-hentai", baseUrl)
+            .Request(url ?? baseUrl)
+            .WithAutoRedirect(false)
+            .WithCookies(GetAuthCookies())
+            .WithHeader("User-Agent", _authConfig.UserAgent);
     }
 
     private IReadOnlyCollection<FoundMetadata> ProcessApiResponse(ExHentaiApiResponse? response)
