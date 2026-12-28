@@ -10,6 +10,9 @@ internal class ParsingStatusConfiguration : IEntityTypeConfiguration<ParsingStat
     public void Configure(EntityTypeBuilder<ParsingStatus> b)
     {
         b.HasKey(x => new { x.FileId, x.Source });
+        b.HasIndex(x => x.Source)
+            .HasFilter($"\"Status\" IN ({(int)Status.SearchRequested}, {(int)Status.UpdateRequested})");
+
         b.Property(x => x.Md5).IsRequired();
         b.AddShadowTimeTracking();
 

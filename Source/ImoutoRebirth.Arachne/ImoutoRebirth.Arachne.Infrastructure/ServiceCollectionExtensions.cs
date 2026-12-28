@@ -22,6 +22,9 @@ public static class ServiceCollectionExtensions
         ExHentaiSettings exHentaiSettings,
         YandereSettings yandereSettings)
     {
+        services.AddSingleton<ExHentaiRequestLimiter>();
+        services.AddSingleton<ISourceConnectionTester, SourceConnectionTester>();
+
         services.AddTransient<IExHentaiMetadataProvider, ExHentaiMetadataProvider>();
         services.AddTransient<ExHentaiMetadataProvider>();
 

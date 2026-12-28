@@ -14,11 +14,13 @@ namespace ImoutoRebirth.Meido.DataAccess.Migrations
     [DbContext(typeof(MeidoDbContext))]
     partial class MeidoDbContextModelSnapshot : ModelSnapshot
     {
+        public override string LastMigrationId => "20261227202400_IndexPendingParsingsBySource";
+
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.1")
+                .HasAnnotation("ProductVersion", "11.0.0")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -58,6 +60,9 @@ namespace ImoutoRebirth.Meido.DataAccess.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("FileId", "Source");
+
+                    b.HasIndex("Source")
+                        .HasFilter("\"Status\" IN (0, 6)");
 
                     b.ToTable("ParsingStatuses");
                 });

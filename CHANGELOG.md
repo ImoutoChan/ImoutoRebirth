@@ -2,6 +2,7 @@
 
 ### Navigator
 
+* Open **Settings → Tag Sources** to check connections, see parser activity, pending files and history status, and edit built-in accounts in the same panel. **Test connection** tries your changes before you save them. Saving updates the affected services, `configuration.json`, and restarts updated Windows services.
 * Show the first thumbnails sooner in large collections by loading the gallery while the main window opens. Panels such as **Settings** and **Backups** now load when you first open them.
 
 ### Viewer

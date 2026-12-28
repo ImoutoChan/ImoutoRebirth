@@ -1,11 +1,16 @@
+using System.Windows;
 using System.Windows.Controls;
 
 namespace ImoutoRebirth.Navigator.View.Flyouts;
 
 public partial class TagSourcesView : UserControl
 {
-    public TagSourcesView()
+    public TagSourcesView() => InitializeComponent();
+
+    private void UpdateLayoutMode(object sender, SizeChangedEventArgs e)
     {
-        InitializeComponent();
+        var compact = e.NewSize.Width < 448;
+        Header.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        SourceList.Tag = compact ? "Compact" : null;
     }
 }

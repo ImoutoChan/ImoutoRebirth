@@ -22,7 +22,7 @@ public class TagSourcesTests
         var created = new TagSource(9, false, false, "Agent");
         var pending = new TaskCompletionSource<TagSource>(TaskCreationOptions.RunContinuationsAsynchronously);
         client.Setup(x => x.CreateTagSourceAsync(It.IsAny<CreateTagSourceCommand>())).Returns(pending.Task);
-        client.Setup(x => x.GetTagSourcesAsync()).ThrowsAsync(new HttpRequestException());
+        client.Setup(x => x.GetTagSourcesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new HttpRequestException());
         client.Setup(x => x.UpdateTagSourceAsync(created.Id, It.IsAny<UpdateTagSourceRequest>())).Returns(Task.CompletedTask);
         var vm = new TagSourcesVM(client.Object) { Name = "Agent" };
 
@@ -71,7 +71,7 @@ public class TagSourcesTests
         var client = new Mock<TagSourcesClient>(http);
         var source = new TagSource(9, true, false, "Agent");
         var other = new TagSource(10, false, false, "Other");
-        client.Setup(x => x.GetTagSourcesAsync()).ThrowsAsync(new HttpRequestException());
+        client.Setup(x => x.GetTagSourcesAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new HttpRequestException());
         client.Setup(x => x.UpdateTagSourceAsync(source.Id, It.IsAny<UpdateTagSourceRequest>())).Returns(Task.CompletedTask);
         var vm = new TagSourcesVM(client.Object)
         {
@@ -103,7 +103,7 @@ public class TagSourcesTests
         var source = new TagSource(9, isArchived, false, "Agent");
         var updated = new TagSource(source.Id, !isArchived, false, source.Name);
         client.Setup(x => x.UpdateTagSourceAsync(source.Id, It.IsAny<UpdateTagSourceRequest>())).Returns(Task.CompletedTask);
-        client.Setup(x => x.GetTagSourcesAsync()).ReturnsAsync([updated]);
+        client.Setup(x => x.GetTagSourcesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([updated]);
         var vm = new TagSourcesVM(client.Object) { Sources = [source], SelectedSource = source, Name = "Draft" };
 
         vm.ArchiveActionLabel.Should().Be(action);

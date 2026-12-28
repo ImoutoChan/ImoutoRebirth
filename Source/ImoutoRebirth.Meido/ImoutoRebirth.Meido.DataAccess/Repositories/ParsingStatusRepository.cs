@@ -36,6 +36,13 @@ internal class ParsingStatusRepository : IParsingStatusRepository
     public ValueTask<ParsingStatus?> Get(Guid fileId, MetadataSource source)
         => _meidoDbContext.ParsingStatuses.FindAsync(fileId, source);
 
+    public async Task<IReadOnlyDictionary<MetadataSource, long>> GetPendingCounts(CancellationToken ct)
+        => await _meidoDbContext.ParsingStatuses
+            .Where(x => x.Status == Status.SearchRequested || x.Status == Status.UpdateRequested)
+            .GroupBy(x => x.Source)
+            .Select(group => new { Source = group.Key, Count = group.LongCount() })
+            .ToDictionaryAsync(x => x.Source, x => x.Count, ct);
+
     public async Task<IReadOnlyCollection<ParsingStatus>> GetBySourcePostIds(
         IReadOnlyCollection<string> postIds,
         MetadataSource source)

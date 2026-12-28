@@ -28,7 +28,7 @@ public class SourceActualizingState
 
     public Instant LastRequested { get; private set; }
 
-    public SourceActualizingState Create(MetadataSource source, Instant now)
+    public static SourceActualizingState Create(MetadataSource source, Instant now)
     {
         ArgumentValidator.IsEnumDefined(() => source);
 

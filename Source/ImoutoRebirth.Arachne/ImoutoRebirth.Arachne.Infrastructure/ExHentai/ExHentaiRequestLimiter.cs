@@ -12,7 +12,16 @@ public class ExHentaiRequestLimiter
 
     public bool IsPaused => Stopwatch.GetTimestamp() < Volatile.Read(ref _pausedUntil);
 
-    public async Task<IFlurlResponse> SendAsync(Func<Task<IFlurlResponse>> send, CancellationToken ct)
+    public Task<IFlurlResponse> SendAsync(Func<Task<IFlurlResponse>> send, CancellationToken ct)
+        => RunThrottledAsync(() => SendAndCheckResponse(send), ct);
+
+    public Task<HttpResponseMessage> SendHttpAsync(
+        Func<Task<HttpResponseMessage>> send,
+        long maxBufferSize,
+        CancellationToken ct)
+        => RunThrottledAsync(() => SendHttpAndCheckResponse(send, maxBufferSize, ct), ct);
+
+    private async Task<T> RunThrottledAsync<T>(Func<Task<T>> send, CancellationToken ct)
     {
         await _gate.WaitAsync(ct);
         try
@@ -31,7 +40,7 @@ public class ExHentaiRequestLimiter
             }
 
             ct.ThrowIfCancellationRequested();
-            return await SendAndCheckResponse(send);
+            return await send();
         }
         finally
         {
@@ -48,19 +57,16 @@ public class ExHentaiRequestLimiter
                 return response;
 
             var body = await response.GetStringAsync();
-            if (!body.Contains("temporarily banned", StringComparison.OrdinalIgnoreCase)
-                && !body.Contains("excessive pageloads", StringComparison.OrdinalIgnoreCase))
-            {
+            if (!IsBanMessage(body))
                 return response;
-            }
 
-            Pause(response);
+            Pause(response.ResponseMessage);
             response.Dispose();
             throw new ExHentaiMetadataProviderException("Gallery requests paused after a ban message.");
         }
         catch (FlurlHttpException ex) when (ex.StatusCode is 403 or 429 or 509 or 503)
         {
-            Pause(ex.Call.Response!);
+            Pause(ex.Call.Response!.ResponseMessage);
             throw;
         }
         finally
@@ -69,9 +75,51 @@ public class ExHentaiRequestLimiter
         }
     }
 
-    private void Pause(IFlurlResponse response)
+    private async Task<HttpResponseMessage> SendHttpAndCheckResponse(
+        Func<Task<HttpResponseMessage>> send,
+        long maxBufferSize,
+        CancellationToken ct)
     {
-        var retry = response.ResponseMessage.Headers.RetryAfter;
+        HttpResponseMessage? response = null;
+        try
+        {
+            response = await send();
+            if ((int)response.StatusCode is 403 or 429 or 503 or 509)
+            {
+                Pause(response);
+                response.Dispose();
+                response = null;
+                throw new ExHentaiMetadataProviderException("Gallery requests paused after a server restriction.");
+            }
+
+            await response.Content.LoadIntoBufferAsync(maxBufferSize, ct);
+            var body = await response.Content.ReadAsStringAsync(ct);
+            if (IsBanMessage(body))
+            {
+                Pause(response);
+                response.Dispose();
+                response = null;
+                throw new ExHentaiMetadataProviderException("Gallery requests paused after a ban message.");
+            }
+
+            var completed = response;
+            response = null;
+            return completed;
+        }
+        finally
+        {
+            response?.Dispose();
+            _lastCompletion = Stopwatch.GetTimestamp();
+        }
+    }
+
+    private static bool IsBanMessage(string body)
+        => body.Contains("temporarily banned", StringComparison.OrdinalIgnoreCase)
+           || body.Contains("excessive pageloads", StringComparison.OrdinalIgnoreCase);
+
+    private void Pause(HttpResponseMessage response)
+    {
+        var retry = response.Headers.RetryAfter;
         var delay = retry?.Delta ?? retry?.Date - DateTimeOffset.UtcNow;
         var minimum = TimeSpan.FromHours(1);
         var duration = delay > minimum ? delay.Value : minimum;

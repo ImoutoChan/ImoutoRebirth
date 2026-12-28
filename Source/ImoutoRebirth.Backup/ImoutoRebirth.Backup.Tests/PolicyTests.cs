@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ImoutoRebirth.Tori.Services;
 using Xunit;
 using ImoutoRebirth.Backup.Core.Archives;
@@ -9,6 +10,30 @@ namespace ImoutoRebirth.Backup.Tests;
 
 public class PolicyTests
 {
+    [Fact]
+    public void CredentialUpdatesRequireExplicitPermissionAndTheSameInstallation()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var settings = Storage.Protect("""{"InstallLocation":"original","Login":"user"}""", true);
+        var connections = new JsonObject { ["configuration"] = settings, ["extra"] = "untouched" };
+        var changes = new Dictionary<string, string> { ["Login"] = "new" };
+
+        Assert.Throws<InvalidDataException>(() => Storage.UpdateCredentials(connections, changes, _ => true));
+        connections["credentialsAvailable"] = false;
+        Assert.False(Storage.UpdateCredentials(connections, changes, _ => throw new InvalidOperationException()));
+        connections["credentialsAvailable"] = true;
+        Assert.Throws<InvalidDataException>(() => Storage.UpdateCredentials(connections, changes, path => path == "another"));
+        Assert.Equal(settings, connections["configuration"]!.GetValue<string>());
+
+        Assert.True(Storage.UpdateCredentials(connections, changes, path => path == "original"));
+        var updated = connections["configuration"]!.GetValue<string>();
+        Assert.False(Storage.UpdateCredentials(connections, changes, path => path == "original"));
+        Assert.Equal(updated, connections["configuration"]!.GetValue<string>());
+        Assert.Equal("untouched", connections["extra"]!.GetValue<string>());
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

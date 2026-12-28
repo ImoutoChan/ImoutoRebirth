@@ -18,15 +18,18 @@ public class SearchMetadataCommandHandler : ISearchMetadataCommandHandler
     private readonly IArachneSearchService _arachneSearchService;
     private readonly ILogger<SearchMetadataCommandHandler> _logger;
     private readonly IMeidoReporter _meidoReporter;
+    private readonly SearchActivity _activity;
 
     public SearchMetadataCommandHandler(
         IArachneSearchService arachneSearchService,
         ILogger<SearchMetadataCommandHandler> logger,
-        IMeidoReporter meidoReporter)
+        IMeidoReporter meidoReporter,
+        SearchActivity activity)
     {
         _arachneSearchService = arachneSearchService;
         _logger = logger;
         _meidoReporter = meidoReporter;
+        _activity = activity;
     }
 
     public async Task Search(ConsumeContext<SearchMetadataCommand> context, SearchEngineType where)
@@ -38,7 +41,9 @@ public class SearchMetadataCommandHandler : ISearchMetadataCommandHandler
 
         var sw = new Stopwatch();
         sw.Start();
-        var searchResults = await _arachneSearchService.Search(new Image(md5, fileName), where);
+        var searchResults = await _activity.Track(
+            where,
+            () => _arachneSearchService.Search(new Image(md5, fileName), where));
         sw.Stop();
             
         LogSearchResults(where, searchResults, md5, sw);

@@ -1,6 +1,7 @@
 ﻿using System.Reflection;
 using ImoutoRebirth.Common.Cqrs;
 using ImoutoRebirth.Lamia.Application.Cqrs;
+using ImoutoRebirth.Lamia.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ImoutoRebirth.Lamia.Application;
@@ -17,6 +18,7 @@ public static class ServiceCollectionExtensions
             x.RegisterServicesFromAssemblyContaining<ExtractMetadataCommand>();
         });
         services.AddLoggingBehavior();
+        services.AddSingleton<ExtractionActivity>();
 
         return services;
     }

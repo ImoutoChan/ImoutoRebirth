@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using ImoutoRebirth.Navigator.Services;
 using ImoutoRebirth.Navigator.Slices.FileInfo;
+using ImoutoRebirth.Navigator.Slices.TagSources;
 using ImoutoRebirth.Navigator.ViewModel;
 using Serilog;
 
@@ -57,8 +58,15 @@ public partial class App : Application
 
     internal static MainWindowVM? MainWindowVM { get; private set; }
 
-    protected override void OnStartup(StartupEventArgs startupEventArgs)
+    protected override async void OnStartup(StartupEventArgs startupEventArgs)
     {
+        if (startupEventArgs.Args is [SourceConfigurationStore.Command, ..])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(await SourceConfigurationStore.RunCommandAsync(startupEventArgs.Args));
+            return;
+        }
+
         var logDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "ImoutoRebirth.Navigator", "logs");

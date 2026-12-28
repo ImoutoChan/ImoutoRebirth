@@ -75,6 +75,7 @@
     <Project Path="ImoutoRebirth.Meido/ImoutoRebirth.Meido.Host/ImoutoRebirth.Meido.Host.csproj" />
     <Project Path="ImoutoRebirth.Meido/ImoutoRebirth.Meido.Infrastructure/ImoutoRebirth.Meido.Infrastructure.csproj" />
     <Project Path="ImoutoRebirth.Meido/ImoutoRebirth.Meido.MessageContracts/ImoutoRebirth.Meido.MessageContracts.csproj" />
+    <Project Path="ImoutoRebirth.Meido/ImoutoRebirth.Meido.Tests/ImoutoRebirth.Meido.Tests.csproj" />
     <Project Path="ImoutoRebirth.Meido/ImoutoRebirth.Meido.UI/ImoutoRebirth.Meido.UI.csproj" />
   </Folder>
   <Folder Name="/ImoutoRebirth.Navigator/">
@@ -106,6 +107,7 @@
   <Folder Name="/Tools/NSwagGeneration/">
     <File Path="../Tools/NSwagGeneration/DefaultService.nswag" />
     <File Path="../Tools/NSwagGeneration/generate-lilin.ps1" />
+    <File Path="../Tools/NSwagGeneration/generate-meido.ps1" />
     <File Path="../Tools/NSwagGeneration/generate-room.ps1" />
   </Folder>
   <Folder Name="/Tools/NukeBuild/">

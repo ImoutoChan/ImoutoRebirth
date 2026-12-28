@@ -125,6 +125,12 @@ Repeat with separate fresh databases for `Lilin.dump` and `Meido.dump`. Review p
 
 ## configuration.json
 
+Open **Settings → Tag Sources** in Navigator. Lilin stores the catalog, source IDs and archived entries, and aggregates parser status and connection checks from Meido, Arachne and Lamia. **Verified** confirms account access, **Online** indicates public API access, **Unconfigured** means required settings are missing, **Rejected** means credentials failed, and **Unavailable** means the source could not be reached.
+
+Parser activity refreshes every 15 seconds. **Pending** counts files for which Meido is waiting for a search or update result, including work in progress. Retries for the same file count once per source. A dash indicates missing data or a local worker such as Lamia that runs outside this workflow.
+
+Select a source. If Windows protects its settings, choose **Unlock** and approve the permission request. Edit the fields in the same panel. Leave a masked key, password or cookie blank to keep its saved value. **Test connection** checks your entries without saving them. **Save changes** updates the affected services and the installed `configuration.json` used for future upgrades, then restarts the updated Windows services. For Danbooru this includes both Arachne and Harpy. To remove an account, clear all its fields and confirm removal.
+
 Template and default values
 
 ```json

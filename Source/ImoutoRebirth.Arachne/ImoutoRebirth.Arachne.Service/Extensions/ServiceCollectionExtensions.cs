@@ -1,3 +1,4 @@
+using ImoutoRebirth.Arachne.Service.Consumers;
 using ImoutoRebirth.Arachne.Service.SearchEngineHistory;
 using ImoutoRebirth.Common.MassTransit;
 using ImoutoRebirth.Lilin.MessageContracts;
@@ -12,6 +13,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddTransient<ISearchMetadataCommandHandler, SearchMetadataCommandHandler>();
         services.AddTransient<IMeidoReporter, MeidoReporter>();
+        services.AddSingleton<SearchActivity>();
 
         services.AddTransient<LoadTagHistoryCommandHandler>();
         services.AddSingleton<SearchEngineAvailability>();
@@ -24,6 +26,8 @@ public static class ServiceCollectionExtensions
     public static MassTransitConfigurator AddArachneMassTransitSetup(
         this MassTransitConfigurator builder)
         => builder
+            .AddTemporaryConsumer<GetSearchEngineStatesConsumer>()
+            .AddTemporaryConsumer<CheckSourceConnectionConsumer>()
             .AddCommand<UpdateMetadataCommand>()
             .AddCommand<SearchCompleteCommand>()
             .AddCommand<NotesUpdatedCommand>()

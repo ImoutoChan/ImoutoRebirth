@@ -12,6 +12,8 @@ public interface IParsingStatusRepository
 
     ValueTask<ParsingStatus?> Get(Guid fileId, MetadataSource source);
 
+    Task<IReadOnlyDictionary<MetadataSource, long>> GetPendingCounts(CancellationToken ct);
+
     Task<IReadOnlyCollection<ParsingStatus>> GetBySourcePostIds(
         IReadOnlyCollection<string> postIds,
         MetadataSource source);

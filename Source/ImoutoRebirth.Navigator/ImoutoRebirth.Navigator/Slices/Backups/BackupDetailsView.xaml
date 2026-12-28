@@ -42,14 +42,13 @@
             <ItemsControl x:Name="Contents" ItemTemplate="{StaticResource DetailRow}" />
 
             <Border Style="{StaticResource Divider}" Margin="0,14" />
-            <DockPanel>
-                <Button Style="{StaticResource Primary}" DockPanel.Dock="Left" Click="Verify" Content="Verify backup" />
-                <Button Style="{StaticResource Secondary}" DockPanel.Dock="Left" Margin="12,0,0,0"
-                        Click="Show" Content="Show in Explorer" />
-                <Button Style="{StaticResource Secondary}" HorizontalAlignment="Right"
+            <WrapPanel>
+                <Button Style="{StaticResource Primary}" Margin="0,0,12,8" Click="Verify" Content="Verify backup" />
+                <Button Style="{StaticResource Secondary}" Margin="0,0,12,8" Click="Show" Content="Show in Explorer" />
+                <Button Style="{StaticResource Secondary}" Margin="0,0,0,8"
                         Click="Pin" x:Name="PinAction" Content="Keep forever" />
-            </DockPanel>
-            <DockPanel Margin="0,8,0,0">
+            </WrapPanel>
+            <DockPanel>
                 <Button Style="{StaticResource Secondary}" Click="Delete" DockPanel.Dock="Right"
                         Content="Delete backup" />
                 <Button Style="{StaticResource Secondary}" Click="Restore" HorizontalAlignment="Left"

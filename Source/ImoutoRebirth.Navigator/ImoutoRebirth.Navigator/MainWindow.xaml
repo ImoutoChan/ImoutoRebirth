@@ -146,7 +146,9 @@
             </metroControl:Flyout>
 
             <metroControl:Flyout x:Name="TagSourcesFlyout"
-                                 Width="480"
+                                 Width="560"
+                                 Theme="Adapt"
+                                 MaxWidth="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=Window}}"
                                  Header="Tag Sources"
                                  Position="Right"
                                  DataContext="{Binding TagSources}">

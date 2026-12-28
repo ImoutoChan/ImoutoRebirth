@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
-using System.Text.Json;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using ImoutoRebirth.Backup.Core.RetentionPolicy;
 
 namespace ImoutoRebirth.Backup.Core.Configuration;
@@ -14,11 +15,13 @@ public static class Storage
         "ImoutoRebirth",
         "BackupState");
 
-    public static string Config => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Backup", "Config"));
+    private static string Installation => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
+
+    public static string Config => Path.Combine(Installation, "Backup", "Config");
 
     public static string SettingsPath => Path.Combine(Config, "backup.settings.json");
 
-    public static string ConnectionsPath => Path.Combine(Config, "backup.connections.json");
+    public static string ConnectionsPath => GetConnectionsPath(Installation);
 
     public static string CatalogPath => Path.Combine(State, "catalog.json");
 
@@ -27,6 +30,9 @@ public static class Storage
     public static string ProgressPath => Path.Combine(State, "progress.json");
 
     public static string ResultPath => Path.Combine(State, "last-result.json");
+
+    public static string GetConnectionsPath(string installation)
+        => Path.Combine(installation, "Backup", "Config", "backup.connections.json");
 
     public static T Read<T>(string path)
     {
@@ -68,6 +74,43 @@ public static class Storage
 
         var scope = machine ? DataProtectionScope.LocalMachine : DataProtectionScope.CurrentUser;
         return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(value), null, scope));
+    }
+
+    public static bool UpdateCredentials(
+        JsonObject connections,
+        IReadOnlyDictionary<string, string> updates,
+        Func<string?, bool> matchesInstallation)
+    {
+        if (connections["credentialsAvailable"] is not JsonValue flag || !flag.TryGetValue<bool>(out var enabled))
+            throw new InvalidDataException("Cannot determine whether backups include credentials.");
+
+        if (!enabled)
+            return false;
+
+        try
+        {
+            var protectedJson = connections["configuration"]?.GetValue<string>() ?? throw new JsonException();
+            var configuration = JsonNode.Parse(
+                Reveal(protectedJson, true),
+                documentOptions: new JsonDocumentOptions { AllowDuplicateProperties = false }) as JsonObject
+                ?? throw new JsonException();
+
+            if (!matchesInstallation(configuration["InstallLocation"]?.GetValue<string>()))
+                throw new JsonException();
+
+            if (updates.All(pair => configuration[pair.Key]?.GetValue<string>() == pair.Value))
+                return false;
+
+            foreach (var (key, value) in updates)
+                configuration[key] = value;
+
+            connections["configuration"] = Protect(configuration.ToJsonString(Json), true);
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or CryptographicException or FormatException or InvalidOperationException)
+        {
+            throw new InvalidDataException("Cannot update the protected account settings for future backups.");
+        }
     }
 
     public static string Password() => Reveal(Read<string>(PasswordPath));

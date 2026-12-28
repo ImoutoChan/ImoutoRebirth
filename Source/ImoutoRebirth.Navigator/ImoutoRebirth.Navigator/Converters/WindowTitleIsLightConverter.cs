@@ -11,10 +11,7 @@ public class WindowTitleIsLightConverter : IMultiValueConverter
         if (values[0] is not bool isActive || values[isActive ? 1 : 2] is not SolidColorBrush brush)
             return false;
 
-        var color = brush.Color;
-        var luminance = 0.2126 * color.ScR + 0.7152 * color.ScG + 0.0722 * color.ScB;
-
-        return luminance >= 0.35;
+        return ContrastForegroundConverter.Luminance(brush.Color) >= 0.35;
     }
 
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)

@@ -5,7 +5,7 @@ namespace ImoutoRebirth.Meido.Application.Infrastructure;
 
 public interface ISourceActualizingStateRepository
 {
-    Task<IReadOnlyCollection<SourceActualizingState>> GetAll();
+    Task<IReadOnlyCollection<SourceActualizingState>> GetAll(CancellationToken ct);
 
     Task<SourceActualizingState> GetForUpdate(MetadataSource forSource, CancellationToken ct);
 }

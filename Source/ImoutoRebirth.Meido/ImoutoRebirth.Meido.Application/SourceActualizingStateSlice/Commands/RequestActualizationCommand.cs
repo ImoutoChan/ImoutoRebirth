@@ -27,7 +27,7 @@ internal class RequestActualizationCommandHandler : ICommandHandler<RequestActua
     public async Task Handle(RequestActualizationCommand request, CancellationToken ct)
     {
         var now = _clock.GetCurrentInstant();
-        var states = await _sourceActualizingStateRepository.GetAll();
+        var states = await _sourceActualizingStateRepository.GetAll(ct);
         var activeStates = states.Where(x => request.ActiveSources.Contains(x.Source));
 
         foreach (var state in activeStates)

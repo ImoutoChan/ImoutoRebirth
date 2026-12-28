@@ -30,6 +30,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\ImoutoRebirth.Arachne.Infrastructure\ImoutoRebirth.Arachne.Infrastructure.csproj"/>
+        <ProjectReference Include="..\ImoutoRebirth.Arachne.Service\ImoutoRebirth.Arachne.Service.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -23,6 +23,7 @@
         </PackageReference>
     </ItemGroup>
     <ItemGroup>
+        <ProjectReference Include="..\..\ImoutoRebirth.Tori\ImoutoRebirth.Tori\ImoutoRebirth.Tori.csproj" />
         <ProjectReference Include="..\ImoutoRebirth.Navigator\ImoutoRebirth.Navigator.csproj" />
     </ItemGroup>
     <ItemGroup>
