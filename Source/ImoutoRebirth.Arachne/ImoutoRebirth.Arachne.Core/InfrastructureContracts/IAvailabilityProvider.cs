@@ -2,10 +2,18 @@ using ImoutoRebirth.Arachne.Core.Models;
 
 namespace ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 
-public interface ISourceConnectionTester
+public interface IAvailabilityProvider
 {
-    Task<SourceConnectionCheck> TestAsync(
-        SearchEngineType source,
+    SearchEngineType ForType { get; }
+
+    IAvailabilityChecker CreateAvailabilityChecker();
+}
+
+public interface IAvailabilityChecker
+{
+    Task<bool> IsAvailable(CancellationToken ct);
+
+    Task<SourceConnectionCheck> CheckConnection(
         IReadOnlyDictionary<string, string>? credentials,
         CancellationToken ct);
 }

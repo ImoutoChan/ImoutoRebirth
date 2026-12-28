@@ -102,6 +102,20 @@
                             <TextBlock DockPanel.Dock="Right" Style="{StaticResource Detail}" Text="{Binding Row.Pending, StringFormat='Pending · {0}'}" />
                             <TextBlock FontSize="13" Text="{Binding Row.ParserLabel, StringFormat='Parser · {0}'}" ToolTip="{Binding Row.ParserHint}" />
                         </DockPanel>
+                        <DockPanel Margin="0,4,0,0">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding Row.Errors, StringFormat='Errors · {0}'}"
+                                       ToolTip="Failed searches awaiting automatic retry.">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Detail}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Row.HasErrors}" Value="True">
+                                                <Setter Property="Foreground" Value="#E05759" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </DockPanel>
                         <ContentPresenter Content="{Binding Row}" ContentTemplate="{StaticResource HistorySummary}" />
                     </StackPanel>
                 </Grid>

@@ -78,6 +78,7 @@ internal static class TagSourceEndpoints
                     sourceId,
                     parser,
                     info?.Pending,
+                    info?.Errors,
                     info?.HistoryEnabled == true,
                     isLoadingHistory,
                     info?.LastTagHistoryId,
@@ -92,7 +93,7 @@ internal static class TagSourceEndpoints
             false => SourceParserStatus.Ready,
             null => SourceParserStatus.Unknown
         };
-        results.Add(new SourceParsingState((int)MetadataSource.Lamia, lamiaStatus, null, false, false));
+        results.Add(new SourceParsingState((int)MetadataSource.Lamia, lamiaStatus, null, null, false, false));
 
         return results;
     }
@@ -172,6 +173,7 @@ public record SourceParsingState(
     int SourceId,
     SourceParserStatus Parser,
     long? Pending,
+    long? Errors,
     bool HistoryEnabled,
     bool IsLoadingHistory,
     int? LastTagHistoryId = null,

@@ -9,9 +9,10 @@ namespace ImoutoRebirth.Arachne.Service.Consumers;
 
 public class CheckSourceConnectionConsumer : IConsumer<CheckSourceConnections>, IConsumer<CheckSourceConnection>
 {
-    private readonly ISourceConnectionTester _tester;
+    private readonly IReadOnlyDictionary<CoreEngine, IAvailabilityProvider> _providers;
 
-    public CheckSourceConnectionConsumer(ISourceConnectionTester tester) => _tester = tester;
+    public CheckSourceConnectionConsumer(IEnumerable<IAvailabilityProvider> availabilityProviders)
+        => _providers = availabilityProviders.ToDictionary(x => x.ForType);
 
     public async Task Consume(ConsumeContext<CheckSourceConnections> context)
     {
@@ -69,7 +70,10 @@ public class CheckSourceConnectionConsumer : IConsumer<CheckSourceConnections>, 
         IReadOnlyDictionary<string, string>? credentials,
         CancellationToken ct)
     {
-        var check = await _tester.TestAsync(source, credentials, ct);
+        if (!_providers.TryGetValue(source, out var provider))
+            return new SourceConnectionResult((int)source, SourceConnectionStatus.NotConfigured, "Unknown source.");
+
+        var check = await provider.CreateAvailabilityChecker().CheckConnection(credentials, ct);
         return new SourceConnectionResult((int)source, (SourceConnectionStatus)check.Status, check.Message);
     }
 }

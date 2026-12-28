@@ -36,12 +36,24 @@ internal class ParsingStatusRepository : IParsingStatusRepository
     public ValueTask<ParsingStatus?> Get(Guid fileId, MetadataSource source)
         => _meidoDbContext.ParsingStatuses.FindAsync(fileId, source);
 
-    public async Task<IReadOnlyDictionary<MetadataSource, long>> GetPendingCounts(CancellationToken ct)
-        => await _meidoDbContext.ParsingStatuses
-            .Where(x => x.Status == Status.SearchRequested || x.Status == Status.UpdateRequested)
+    public async Task<IReadOnlyDictionary<MetadataSource, ParsingCounts>> GetCounts(CancellationToken ct)
+    {
+        var rows = await _meidoDbContext.ParsingStatuses
+            .Where(x => x.Status == Status.SearchRequested
+                        || x.Status == Status.UpdateRequested
+                        || x.Status == Status.SearchFailed)
+            .GroupBy(x => new { x.Source, x.Status })
+            .Select(group => new { group.Key.Source, group.Key.Status, Count = group.LongCount() })
+            .ToListAsync(ct);
+
+        return rows
             .GroupBy(x => x.Source)
-            .Select(group => new { Source = group.Key, Count = group.LongCount() })
-            .ToDictionaryAsync(x => x.Source, x => x.Count, ct);
+            .ToDictionary(
+                group => group.Key,
+                group => new ParsingCounts(
+                    group.Where(x => x.Status != Status.SearchFailed).Sum(x => x.Count),
+                    group.Where(x => x.Status == Status.SearchFailed).Sum(x => x.Count)));
+    }
 
     public async Task<IReadOnlyCollection<ParsingStatus>> GetBySourcePostIds(
         IReadOnlyCollection<string> postIds,

@@ -89,7 +89,13 @@ public class ConfigurationBuilder : IConfigurationBuilder
                 ApiKey = _configuration.Api.Rule34ApiKey,
                 BotUserAgent = $"Arachne/{currentVersion}"
             },
-            YandereSettings = new { Delay = 0, BotUserAgent = $"Arachne/{currentVersion}" },
+            YandereSettings = new
+            {
+                Login = _configuration.Api.YandereLogin,
+                ApiKey = _configuration.Api.YandereApiKey,
+                Delay = 0,
+                BotUserAgent = $"Arachne/{currentVersion}"
+            },
             _configuration.OpenSearchUri,
             Jaeger
         };

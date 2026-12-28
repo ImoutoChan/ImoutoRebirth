@@ -12,7 +12,7 @@ internal static class SourceAccountCatalog
     public static IReadOnlyDictionary<FileTagSource, SourceAccountDefinition> All { get; }
         = new SourceAccountDefinition[]
         {
-            new(FileTagSource.Yandere, ["Harpy"], [Login, ApiKey]),
+            new(FileTagSource.Yandere, ["Arachne", "Harpy"], [Login, ApiKey]),
             new(FileTagSource.Danbooru, ["Arachne", "Harpy"], [Login, UserId, ApiKey]),
             new(FileTagSource.Sankaku, ["Arachne"], [Login, new("Password", "Password", IsSecret: true)]),
             new(FileTagSource.Gelbooru, ["Arachne", "Harpy"], [UserId, ApiKey]),

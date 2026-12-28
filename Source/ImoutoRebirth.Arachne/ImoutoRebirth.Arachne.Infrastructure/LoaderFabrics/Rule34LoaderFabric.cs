@@ -1,6 +1,7 @@
 ﻿using Flurl.Http.Configuration;
 using Imouto.BooruParser;
 using Imouto.BooruParser.Implementations.Rule34;
+using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 using ImoutoRebirth.Arachne.Core.Models;
 using ImoutoRebirth.Arachne.Infrastructure.Abstract;
 using ImoutoRebirth.Arachne.Infrastructure.Availability;
@@ -9,7 +10,7 @@ using Rule34Settings = ImoutoRebirth.Arachne.Infrastructure.Models.Settings.Rule
 
 namespace ImoutoRebirth.Arachne.Infrastructure.LoaderFabrics;
 
-internal class Rule34LoaderFabric : IBooruLoaderFabric, IAvailabilityProvider
+internal class Rule34LoaderFabric : IBooruLoaderFabric, IAvailabilityProvider, IAvailabilityChecker
 {
     private readonly Rule34Settings _settings;
     private readonly IFlurlClientCache _flurlClientCache;
@@ -32,6 +33,28 @@ internal class Rule34LoaderFabric : IBooruLoaderFabric, IAvailabilityProvider
             BotUserAgent = _settings.BotUserAgent
         }));
 
-    public IAvailabilityChecker CreateAvailabilityChecker()
-        => new SimpleAvailabilityChecker(_flurlClientCache, new Uri("https://api.rule34.xxx"));
+    public IAvailabilityChecker CreateAvailabilityChecker() => this;
+
+    public Task<bool> IsAvailable(CancellationToken ct)
+        => SourceConnectionHelper.IsHostAvailableAsync(
+            _flurlClientCache,
+            new Uri("https://api.rule34.xxx"),
+            _settings.BotUserAgent,
+            ct);
+
+    public Task<SourceConnectionCheck> CheckConnection(
+        IReadOnlyDictionary<string, string>? credentials,
+        CancellationToken ct)
+        => SourceConnectionHelper.CheckDapiAsync(
+            _flurlClientCache,
+            "api.rule34.xxx",
+            _settings.BotUserAgent,
+            new Dictionary<string, string>
+            {
+                ["UserId"] = _settings.UserId,
+                ["ApiKey"] = _settings.ApiKey
+            },
+            credentials,
+            expectPostObject: false,
+            ct);
 }

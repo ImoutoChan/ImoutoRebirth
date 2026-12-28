@@ -25,7 +25,7 @@ public class GetSourceParsingStatesConsumer : IConsumer<GetSourceParsingStates>
     public async Task Consume(ConsumeContext<GetSourceParsingStates> context)
     {
         var ct = context.CancellationToken;
-        var pending = await _parsingStatusRepository.GetPendingCounts(ct);
+        var counts = await _parsingStatusRepository.GetCounts(ct);
         var actualizing = await _sourceActualizingStateRepository.GetAll(ct);
         var activeSources = _settings.Value.ActiveSources ?? [];
 
@@ -33,12 +33,14 @@ public class GetSourceParsingStatesConsumer : IConsumer<GetSourceParsingStates>
             .Select(source =>
             {
                 var state = actualizing.FirstOrDefault(x => x.Source == source);
+                var sourceCounts = counts.GetValueOrDefault(source);
                 var historyEnabled = source is MetadataSource.Danbooru or MetadataSource.Yandere
                                      && activeSources.Contains(source);
 
                 return new SourceParsingInfo(
                     (int)source,
-                    pending.GetValueOrDefault(source),
+                    sourceCounts?.Pending ?? 0,
+                    sourceCounts?.Errors ?? 0,
                     historyEnabled,
                     state is { LastProcessedTagHistoryId: > 0 } ? state.LastProcessedTagHistoryId : null,
                     state?.LastProcessedTagUpdateAt.ToDateTimeOffset(),

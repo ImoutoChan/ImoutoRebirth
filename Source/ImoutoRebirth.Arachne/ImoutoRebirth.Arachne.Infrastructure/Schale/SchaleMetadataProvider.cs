@@ -1,9 +1,11 @@
-﻿using System.Text.Json.Serialization;
+﻿using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Flurl.Http;
 using Flurl.Http.Configuration;
+using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 using ImoutoRebirth.Arachne.Core.Models;
-using ImoutoRebirth.Arachne.Infrastructure.Abstract;
+using ImoutoRebirth.Arachne.Infrastructure.Availability;
 using ImoutoRebirth.Common;
 
 namespace ImoutoRebirth.Arachne.Infrastructure.Schale;
@@ -59,6 +61,38 @@ public sealed partial class SchaleMetadataProvider : ISchaleMetadataProvider, IA
     public SearchEngineType ForType => SearchEngineType.Schale;
 
     public IAvailabilityChecker CreateAvailabilityChecker() => this;
+
+    public Task<SourceConnectionCheck> CheckConnection(
+        IReadOnlyDictionary<string, string>? credentials,
+        CancellationToken ct)
+        => SourceConnectionHelper.RunCheckAsync(
+            async token =>
+            {
+                using var response = await GetClient()
+                    .Request("books")
+                    .AllowAnyHttpStatus()
+                    .WithAutoRedirect(false)
+                    .WithHeader("Cache-Control", "no-cache, no-store")
+                    .GetAsync(HttpCompletionOption.ResponseHeadersRead, token);
+
+                var body = await SourceConnectionHelper.ReadBodyAsync(response, token);
+                var statusError = SourceConnectionHelper.CheckStatus(
+                    response,
+                    body,
+                    hasAccount: false,
+                    isPublicOnly: true);
+                if (statusError != null)
+                    return statusError;
+
+                using var document = JsonDocument.Parse(body);
+                var root = document.RootElement;
+                return root.ValueKind == JsonValueKind.Object
+                       && root.TryGetProperty("entries", out var entries)
+                       && entries.ValueKind == JsonValueKind.Array
+                    ? new(SourceConnectionState.Reachable, "The API is available. No account is needed.")
+                    : new(SourceConnectionState.Unavailable, "The source returned an unexpected response.");
+            },
+            ct);
 
     public async Task<IReadOnlyCollection<SchaleMetadata>> SearchAsync(string galleryName)
     {

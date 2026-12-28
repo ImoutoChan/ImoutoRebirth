@@ -14,7 +14,7 @@ namespace ImoutoRebirth.Meido.DataAccess.Migrations
     [DbContext(typeof(MeidoDbContext))]
     partial class MeidoDbContextModelSnapshot : ModelSnapshot
     {
-        public override string LastMigrationId => "20261227202400_IndexPendingParsingsBySource";
+        public override string LastMigrationId => "20261229003500_IndexParsingErrorsBySource";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -61,8 +61,8 @@ namespace ImoutoRebirth.Meido.DataAccess.Migrations
 
                     b.HasKey("FileId", "Source");
 
-                    b.HasIndex("Source")
-                        .HasFilter("\"Status\" IN (0, 6)");
+                    b.HasIndex("Source", "Status")
+                        .HasFilter("\"Status\" IN (0, 3, 6)");
 
                     b.ToTable("ParsingStatuses");
                 });

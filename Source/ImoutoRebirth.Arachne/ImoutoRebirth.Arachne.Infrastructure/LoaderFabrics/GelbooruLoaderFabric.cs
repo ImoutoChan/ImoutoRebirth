@@ -1,6 +1,7 @@
 ﻿using Flurl.Http.Configuration;
 using Imouto.BooruParser;
 using Imouto.BooruParser.Implementations.Gelbooru;
+using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 using ImoutoRebirth.Arachne.Core.Models;
 using ImoutoRebirth.Arachne.Infrastructure.Abstract;
 using ImoutoRebirth.Arachne.Infrastructure.Availability;
@@ -9,7 +10,7 @@ using GelbooruSettings = ImoutoRebirth.Arachne.Infrastructure.Models.Settings.Ge
 
 namespace ImoutoRebirth.Arachne.Infrastructure.LoaderFabrics;
 
-internal class GelbooruLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider
+internal class GelbooruLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider, IAvailabilityChecker
 {
     private readonly GelbooruSettings _settings;
     private readonly IFlurlClientCache _flurlClientCache;
@@ -31,6 +32,24 @@ internal class GelbooruLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider
             PauseBetweenRequestsInMs = 1000
         }));
 
-    public IAvailabilityChecker CreateAvailabilityChecker()
-        => new SimpleAvailabilityChecker(_flurlClientCache, new Uri("https://gelbooru.com"));
+    public IAvailabilityChecker CreateAvailabilityChecker() => this;
+
+    public Task<bool> IsAvailable(CancellationToken ct)
+        => SourceConnectionHelper.IsHostAvailableAsync(_flurlClientCache, new Uri("https://gelbooru.com"), null, ct);
+
+    public Task<SourceConnectionCheck> CheckConnection(
+        IReadOnlyDictionary<string, string>? credentials,
+        CancellationToken ct)
+        => SourceConnectionHelper.CheckDapiAsync(
+            _flurlClientCache,
+            "gelbooru.com",
+            null,
+            new Dictionary<string, string>
+            {
+                ["UserId"] = _settings.UserId,
+                ["ApiKey"] = _settings.ApiKey
+            },
+            credentials,
+            expectPostObject: true,
+            ct);
 }

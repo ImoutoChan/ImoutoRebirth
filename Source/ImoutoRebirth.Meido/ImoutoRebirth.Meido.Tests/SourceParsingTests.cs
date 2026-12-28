@@ -24,8 +24,8 @@ public class SourceParsingTests
         danbooruState.MarkTagsUpdated(120, [], Instant.FromDateTimeOffset(now));
 
         var parsingRepo = new Mock<IParsingStatusRepository>();
-        parsingRepo.Setup(x => x.GetPendingCounts(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Dictionary<MetadataSource, long> { [MetadataSource.Danbooru] = 42 });
+        parsingRepo.Setup(x => x.GetCounts(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<MetadataSource, ParsingCounts> { [MetadataSource.Danbooru] = new(42, 7) });
 
         var actualizingRepo = new Mock<ISourceActualizingStateRepository>();
         actualizingRepo.Setup(x => x.GetAll(It.IsAny<CancellationToken>()))
@@ -53,12 +53,14 @@ public class SourceParsingTests
         var schale = response.Sources.Single(x => x.SourceId == (int)MetadataSource.Schale);
 
         danbooru.Pending.Should().Be(42);
+        danbooru.Errors.Should().Be(7);
         danbooru.HistoryEnabled.Should().BeTrue();
         danbooru.LastTagHistoryId.Should().Be(120);
         danbooru.LastTagUpdateAt.Should().Be(now);
         danbooru.LastNoteUpdateAt.Should().Be(lastNote);
 
         yandere.Pending.Should().Be(0);
+        yandere.Errors.Should().Be(0);
         yandere.HistoryEnabled.Should().BeFalse();
         yandere.LastTagHistoryId.Should().BeNull();
 

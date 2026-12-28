@@ -289,7 +289,7 @@ public class SourceAccountTests : IDisposable
 
         vm.Fields.Single(x => x.Property == "Login").Value = "bob";
         await vm.TestCommand.ExecuteAsync(null);
-        vm.Message.Should().Be("Draft · Verified");
+        vm.Message.Should().Be("Draft · Authenticated");
 
         await vm.SaveCommand.ExecuteAsync(null);
         vm.MessageKind.Should().Be(SourceIndicator.Warning);
@@ -297,10 +297,16 @@ public class SourceAccountTests : IDisposable
     }
 
     [Fact]
-    public async Task AccountVmWarnsBeforeTestingYandereDraftWithoutApiKey()
+    public async Task AccountVmTestsYanderePartialDraftThroughLilin()
     {
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
+        client.Setup(x => x.TestSourceConnectionAsync(
+                0,
+                It.Is<TestSourceConnectionRequest>(r => r.Credentials != null && r.Credentials["Login"] == "bob"),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new SourceConnectionResult("OK", 0, SourceConnectionStatus.Authenticated));
+
         var store = new FakeStore
         {
             LoadResult = _ => new Dictionary<string, string?>
@@ -317,9 +323,14 @@ public class SourceAccountTests : IDisposable
         vm.Fields.Single(x => x.Property == "Login").Value = "bob";
         await vm.TestCommand.ExecuteAsync(null);
 
-        vm.MessageKind.Should().Be(SourceIndicator.Warning);
-        vm.Message.Should().Contain("API key");
-        client.VerifyNoOtherCalls();
+        vm.MessageKind.Should().Be(SourceIndicator.Success);
+        vm.Message.Should().Be("Draft · Authenticated");
+        client.Verify(
+            x => x.TestSourceConnectionAsync(
+                0,
+                It.Is<TestSourceConnectionRequest>(r => r.Credentials != null && r.Credentials["Login"] == "bob"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
@@ -330,7 +341,7 @@ public class SourceAccountTests : IDisposable
         client.Setup(x => x.GetTagSourcesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new TagSource(1, false, true, "Danbooru"), new TagSource(8, false, true, "Lamia")]);
         client.Setup(x => x.GetSourceParsingAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync([new SourceParsingState(true, true, null, null, null, SourceParserStatus.Active, 12, 1)]);
+            .ReturnsAsync([new SourceParsingState(3, true, true, null, null, null, SourceParserStatus.Active, 12, 1)]);
         client.Setup(x => x.TestSourceConnectionsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync([new SourceConnectionResult("OK", 1, SourceConnectionStatus.Authenticated)]);
 
@@ -340,9 +351,11 @@ public class SourceAccountTests : IDisposable
         var danbooru = vm.Rows.Single(x => x.Source.Id == 1);
         var lamia = vm.Rows.Single(x => x.Source.Id == 8);
 
-        danbooru.ConnectionLabel.Should().Be("Verified");
+        danbooru.ConnectionLabel.Should().Be("Authenticated");
         danbooru.ParserLabel.Should().Be("Active");
         danbooru.Pending.Should().Be("12");
+        danbooru.Errors.Should().Be("3");
+        danbooru.HasErrors.Should().BeTrue();
         danbooru.HistorySummary.Should().Be("Updating…");
         lamia.ConnectionLabel.Should().Be("Local");
     }

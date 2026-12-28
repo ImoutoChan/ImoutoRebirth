@@ -9,7 +9,7 @@ public partial class TagSourcesView : UserControl
 
     private void UpdateLayoutMode(object sender, SizeChangedEventArgs e)
     {
-        var compact = e.NewSize.Width < 448;
+        var compact = e.NewSize.Width < 458;
         Header.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         SourceList.Tag = compact ? "Compact" : null;
     }

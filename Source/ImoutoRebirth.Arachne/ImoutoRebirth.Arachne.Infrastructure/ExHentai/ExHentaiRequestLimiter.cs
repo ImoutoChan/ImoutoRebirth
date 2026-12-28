@@ -12,14 +12,11 @@ public class ExHentaiRequestLimiter
 
     public bool IsPaused => Stopwatch.GetTimestamp() < Volatile.Read(ref _pausedUntil);
 
-    public Task<IFlurlResponse> SendAsync(Func<Task<IFlurlResponse>> send, CancellationToken ct)
-        => RunThrottledAsync(() => SendAndCheckResponse(send), ct);
-
-    public Task<HttpResponseMessage> SendHttpAsync(
-        Func<Task<HttpResponseMessage>> send,
-        long maxBufferSize,
-        CancellationToken ct)
-        => RunThrottledAsync(() => SendHttpAndCheckResponse(send, maxBufferSize, ct), ct);
+    public Task<IFlurlResponse> SendAsync(
+        Func<Task<IFlurlResponse>> send,
+        CancellationToken ct,
+        long? maxBufferSize = null)
+        => RunThrottledAsync(() => SendAndCheckResponse(send, maxBufferSize, ct), ct);
 
     private async Task<T> RunThrottledAsync<T>(Func<Task<T>> send, CancellationToken ct)
     {
@@ -48,57 +45,45 @@ public class ExHentaiRequestLimiter
         }
     }
 
-    private async Task<IFlurlResponse> SendAndCheckResponse(Func<Task<IFlurlResponse>> send)
+    private async Task<IFlurlResponse> SendAndCheckResponse(
+        Func<Task<IFlurlResponse>> send,
+        long? maxBufferSize,
+        CancellationToken ct)
     {
+        IFlurlResponse? response = null;
         try
         {
-            var response = await send();
+            response = await send();
+            if (response.StatusCode is 403 or 429 or 503 or 509)
+            {
+                Pause(response.ResponseMessage);
+                throw new ExHentaiMetadataProviderException("Gallery requests paused after a server restriction.");
+            }
+
             if (response.ResponseMessage.RequestMessage?.Method == HttpMethod.Head)
                 return response;
 
-            var body = await response.GetStringAsync();
+            var content = response.ResponseMessage.Content;
+            if (maxBufferSize.HasValue)
+            {
+                await content.LoadIntoBufferAsync(maxBufferSize.Value, ct);
+            }
+            else
+            {
+                await content.LoadIntoBufferAsync(ct);
+            }
+
+            var body = await content.ReadAsStringAsync(ct);
             if (!IsBanMessage(body))
                 return response;
 
             Pause(response.ResponseMessage);
-            response.Dispose();
             throw new ExHentaiMetadataProviderException("Gallery requests paused after a ban message.");
         }
         catch (FlurlHttpException ex) when (ex.StatusCode is 403 or 429 or 509 or 503)
         {
             Pause(ex.Call.Response!.ResponseMessage);
             throw;
-        }
-        finally
-        {
-            _lastCompletion = Stopwatch.GetTimestamp();
-        }
-    }
-
-    private async Task<HttpResponseMessage> SendHttpAndCheckResponse(
-        Func<Task<HttpResponseMessage>> send,
-        long maxBufferSize,
-        CancellationToken ct)
-    {
-        HttpResponseMessage? response = null;
-        try
-        {
-            response = await send();
-            if ((int)response.StatusCode is 403 or 429 or 503 or 509)
-            {
-                Pause(response);
-                throw new ExHentaiMetadataProviderException("Gallery requests paused after a server restriction.");
-            }
-
-            await response.Content.LoadIntoBufferAsync(maxBufferSize, ct);
-            var body = await response.Content.ReadAsStringAsync(ct);
-            if (IsBanMessage(body))
-            {
-                Pause(response);
-                throw new ExHentaiMetadataProviderException("Gallery requests paused after a ban message.");
-            }
-
-            return response;
         }
         catch
         {

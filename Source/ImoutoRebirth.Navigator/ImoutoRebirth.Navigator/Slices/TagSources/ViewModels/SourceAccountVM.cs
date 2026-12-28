@@ -33,8 +33,7 @@ internal partial class SourceAccountVM : ObservableObject, IDisposable
 
     public string Purpose => Row.BuiltInSource switch
     {
-        FileTagSource.Danbooru => "Metadata · History · Favorites",
-        FileTagSource.Yandere => "Public metadata and history · Account for favorites",
+        FileTagSource.Danbooru or FileTagSource.Yandere => "Metadata · History · Favorites",
         FileTagSource.Gelbooru or FileTagSource.Rule34 => "Post metadata",
         FileTagSource.Sankaku => "Tags and post metadata",
         FileTagSource.ExHentai => "Gallery metadata · Browser cookies",
@@ -194,15 +193,6 @@ internal partial class SourceAccountVM : ObservableObject, IDisposable
                     }
                 }
 
-                return;
-            }
-
-            if (Row.BuiltInSource == FileTagSource.Yandere
-                && HasDraft
-                && !IsRemoving
-                && Fields.Any(x => x.KeepSecret))
-            {
-                Show(SourceIndicator.Warning, "Enter the API key to test Yandere sign-in, or save directly.");
                 return;
             }
 

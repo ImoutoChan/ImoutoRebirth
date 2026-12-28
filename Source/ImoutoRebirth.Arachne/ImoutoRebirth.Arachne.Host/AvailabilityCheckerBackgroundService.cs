@@ -1,5 +1,5 @@
+using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 using ImoutoRebirth.Arachne.Core.Models;
-using ImoutoRebirth.Arachne.Infrastructure.Abstract;
 using ImoutoRebirth.Arachne.Service.Consumers;
 using ImoutoRebirth.Arachne.Service.SearchEngineHistory;
 using ImoutoRebirth.Common.MassTransit;

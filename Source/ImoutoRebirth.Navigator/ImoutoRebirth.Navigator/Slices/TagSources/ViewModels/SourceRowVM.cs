@@ -70,12 +70,12 @@ internal partial class SourceRowVM : ObservableObject
     };
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ParserLabel), nameof(ParserHint), nameof(Pending))]
+    [NotifyPropertyChangedFor(nameof(ParserLabel), nameof(ParserHint), nameof(Pending), nameof(Errors), nameof(HasErrors))]
     [NotifyPropertyChangedFor(nameof(HasHistory), nameof(HistorySummary), nameof(HasHistoryDetails))]
     public partial SourceParsingState? Parsing { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ParserLabel), nameof(Pending))]
+    [NotifyPropertyChangedFor(nameof(ParserLabel), nameof(Pending), nameof(Errors))]
     public partial bool IsReadingState { get; set; } = true;
 
     public string ParserLabel => Parsing?.Parser.ToString() ?? (IsReadingState ? "Loading…" : "Unknown");
@@ -91,6 +91,10 @@ internal partial class SourceRowVM : ObservableObject
     };
 
     public string Pending => Parsing?.Pending?.ToString("N0", CultureInfo.CurrentCulture) ?? (IsReadingState ? "…" : "—");
+
+    public string Errors => Parsing?.Errors?.ToString("N0", CultureInfo.CurrentCulture) ?? (IsReadingState ? "…" : "—");
+
+    public bool HasErrors => Parsing?.Errors > 0;
 
     public bool HasHistory => Parsing?.HistoryEnabled == true;
 
@@ -161,10 +165,10 @@ internal readonly record struct ConnectionPresentation(string Label, SourceIndic
 
     public static ConnectionPresentation For(SourceConnectionStatus status, string hint) => status switch
     {
-        SourceConnectionStatus.Authenticated => new("Verified", SourceIndicator.Success, hint),
-        SourceConnectionStatus.Reachable => new("Online", SourceIndicator.Success, hint),
+        SourceConnectionStatus.Authenticated => new("Authenticated", SourceIndicator.Success, hint),
+        SourceConnectionStatus.Reachable => new("Reachable", SourceIndicator.Success, hint),
         SourceConnectionStatus.NotConfigured => new("Unconfigured", SourceIndicator.Neutral, hint),
-        SourceConnectionStatus.InvalidCredentials => new("Rejected", SourceIndicator.Error, hint),
+        SourceConnectionStatus.InvalidCredentials => new("Auth rejected", SourceIndicator.Error, hint),
         SourceConnectionStatus.Unavailable => new("Unavailable", SourceIndicator.Error, hint),
         _ => new("Unknown", SourceIndicator.Neutral, hint)
     };

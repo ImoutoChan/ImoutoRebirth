@@ -22,13 +22,28 @@
                 <Setter Property="FontWeight" Value="SemiBold" />
             </Style>
 
+            <Style x:Key="ErrorCount" TargetType="TextBlock">
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="TextAlignment" Value="Right" />
+                <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+                <Setter Property="ToolTip" Value="{Binding Errors}" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasErrors}" Value="True">
+                        <Setter Property="Foreground" Value="#E05759" />
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+
             <DataTemplate x:Key="StatusColumns">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="116" />
-                        <ColumnDefinition Width="80" />
-                        <ColumnDefinition Width="76" />
+                        <ColumnDefinition Width="118" />
+                        <ColumnDefinition Width="72" />
+                        <ColumnDefinition Width="64" />
+                        <ColumnDefinition Width="58" />
                     </Grid.ColumnDefinitions>
 
                     <TextBlock Text="{Binding Source.Name}" Style="{StaticResource SourceName}" />
@@ -37,6 +52,7 @@
                                ToolTip="{Binding ParserHint}" />
                     <TextBlock Grid.Column="3" Text="{Binding Pending}" VerticalAlignment="Center" TextAlignment="Right"
                                Typography.NumeralAlignment="Tabular" TextTrimming="CharacterEllipsis" ToolTip="{Binding Pending}" />
+                    <TextBlock Grid.Column="4" Text="{Binding Errors}" Style="{StaticResource ErrorCount}" />
                 </Grid>
             </DataTemplate>
 
@@ -56,6 +72,20 @@
                     <DockPanel Margin="0,4,0,0">
                         <TextBlock DockPanel.Dock="Left" Text="{Binding ParserLabel, StringFormat='Parser · {0}'}"
                                    Style="{StaticResource Caption}" Margin="0,0,12,0" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Errors, StringFormat='Errors · {0}'}"
+                                   Margin="12,0,0,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock" BasedOn="{StaticResource Caption}">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasErrors}" Value="True">
+                                            <Setter Property="Foreground" Value="#E05759" />
+                                            <Setter Property="Opacity" Value="1" />
+                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
                         <TextBlock Text="{Binding Pending, StringFormat='Pending · {0}'}"
                                    Style="{StaticResource Caption}" TextAlignment="Right" />
                     </DockPanel>
@@ -101,11 +131,12 @@
                     <StackPanel Margin="0,0,4,0" Visibility="{Binding HasRows, Converter={StaticResource Visible}}">
                         <Grid x:Name="Header" Margin="4,0,30,6">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="42" />
+                                <ColumnDefinition Width="36" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="116" />
-                                <ColumnDefinition Width="80" />
-                                <ColumnDefinition Width="76" />
+                                <ColumnDefinition Width="118" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="64" />
+                                <ColumnDefinition Width="58" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource SourceColumn}" Text="ID" />
                             <TextBlock Grid.Column="1" Style="{StaticResource SourceColumn}" Text="Source" />
@@ -113,6 +144,8 @@
                             <TextBlock Grid.Column="3" Style="{StaticResource SourceColumn}" Text="Parser" />
                             <TextBlock Grid.Column="4" Style="{StaticResource SourceColumn}" Text="Pending" TextAlignment="Right"
                                        ToolTip="Files awaiting a search or update result, including work in progress." />
+                            <TextBlock Grid.Column="5" Style="{StaticResource SourceColumn}" Text="Errors" TextAlignment="Right"
+                                       ToolTip="Failed searches awaiting automatic retry." />
                         </Grid>
                         <ItemsControl x:Name="SourceList" SizeChanged="UpdateLayoutMode" ItemsSource="{Binding Rows}">
                             <ItemsControl.ItemTemplate>
@@ -124,7 +157,7 @@
                                                 CommandParameter="{Binding}">
                                             <Grid>
                                                 <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="42" />
+                                                    <ColumnDefinition Width="36" />
                                                     <ColumnDefinition Width="*" />
                                                     <ColumnDefinition Width="26" />
                                                 </Grid.ColumnDefinitions>

@@ -49,15 +49,17 @@ public class SearchEngineStatusTests
     }
 
     [Fact]
-    public async Task CheckSourceConnectionConsumerDelegatesToTester()
+    public async Task CheckSourceConnectionConsumerDelegatesToAvailabilityProvider()
     {
-        var tester = new Mock<ISourceConnectionTester>();
-        tester.Setup(x => x.TestAsync(
-                CoreEngine.Danbooru,
+        var checker = new Mock<IAvailabilityChecker>();
+        checker.Setup(x => x.CheckConnection(
                 It.Is<IReadOnlyDictionary<string, string>?>(d => d != null && d["Login"] == "bob" && d["ApiKey"] == "secret"),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SourceConnectionCheck(SourceConnectionState.Authenticated, "OK"));
-        var consumer = new CheckSourceConnectionConsumer(tester.Object);
+        var provider = new Mock<IAvailabilityProvider>();
+        provider.SetupGet(x => x.ForType).Returns(CoreEngine.Danbooru);
+        provider.Setup(x => x.CreateAvailabilityChecker()).Returns(checker.Object);
+        var consumer = new CheckSourceConnectionConsumer([provider.Object]);
 
         var protectedPayload = OperatingSystem.IsWindows()
             ? Convert.ToBase64String(

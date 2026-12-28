@@ -6,8 +6,10 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Flurl.Http;
 using Flurl.Http.Configuration;
+using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 using ImoutoRebirth.Arachne.Core.Models;
 using ImoutoRebirth.Arachne.Infrastructure.Abstract;
+using ImoutoRebirth.Arachne.Infrastructure.Availability;
 using ImoutoRebirth.Common;
 using Microsoft.Extensions.Logging;
 
@@ -95,6 +97,69 @@ public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider
 
         _lastCheck = Stopwatch.GetTimestamp();
         return _available;
+    }
+
+    public async Task<SourceConnectionCheck> CheckConnection(
+        IReadOnlyDictionary<string, string>? credentials,
+        CancellationToken ct)
+    {
+        var saved = new Dictionary<string, string>
+        {
+            ["IpbMemberId"] = _authConfig.IpbMemberId ?? "",
+            ["IpbPassHash"] = _authConfig.IpbPassHash ?? "",
+            ["Igneous"] = _authConfig.Igneous ?? "",
+            ["UserAgent"] = _authConfig.UserAgent ?? ""
+        };
+
+        var (account, isValid) = SourceConnectionHelper.ResolveCredentials(
+            saved,
+            credentials,
+            ["IpbMemberId", "IpbPassHash", "Igneous", "UserAgent"]);
+        if (!isValid)
+            return new(SourceConnectionState.NotConfigured, "The account details are incomplete or invalid.");
+
+        return await SourceConnectionHelper.RunCheckAsync(
+            async token =>
+            {
+                if (_limiter.IsPaused)
+                    return new(SourceConnectionState.Unavailable, "Gallery requests are paused after a server restriction.");
+
+                var host = account == null ? "e-hentai.org" : "exhentai.org";
+                var url = $"https://{host}/?f_search=imoutorebirth&f_apply=Search";
+                var request = SourceConnectionHelper.CreateCheckRequest(_flurlClientCache, url, account?["UserAgent"]);
+                if (account != null)
+                {
+                    request = request.WithHeader(
+                        "Cookie",
+                        $"ipb_member_id={account["IpbMemberId"]}; ipb_pass_hash={account["IpbPassHash"]}; igneous={account["Igneous"]}");
+                }
+
+                using var response = await _limiter.SendAsync(
+                    () => request.GetAsync(HttpCompletionOption.ResponseHeadersRead, token),
+                    token,
+                    SourceConnectionHelper.MaxResponseBufferSize);
+
+                var body = await response.ResponseMessage.Content.ReadAsStringAsync(token);
+                var mediaType = response.ResponseMessage.Content.Headers.ContentType?.MediaType;
+                if (account != null
+                    && (string.IsNullOrWhiteSpace(body)
+                        || body.Contains("Sad Panda", StringComparison.OrdinalIgnoreCase)
+                        || mediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true))
+                {
+                    return new(SourceConnectionState.InvalidCredentials, "Gallery sign-in failed. Check your cookies.");
+                }
+
+                if (response.StatusCode != (int)HttpStatusCode.OK)
+                    return new(SourceConnectionState.Unavailable, $"The source returned HTTP {response.StatusCode}.");
+
+                if (!body.Contains("f_search", StringComparison.OrdinalIgnoreCase))
+                    return new(SourceConnectionState.Unavailable, "The source returned an unexpected response.");
+
+                return account != null
+                    ? new(SourceConnectionState.Authenticated, "The gallery accepted the session cookies.")
+                    : new(SourceConnectionState.Reachable, "Public E-Hentai search works. ExHentai needs an account.");
+            },
+            ct);
     }
 
     public async Task<IReadOnlyCollection<FoundMetadata>> DeepSearchMetadataAsync(string galleryName)

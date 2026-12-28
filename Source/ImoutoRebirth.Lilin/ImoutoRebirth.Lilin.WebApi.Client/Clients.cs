@@ -3116,11 +3116,12 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
     public partial class SourceParsingState
     {
         [System.Text.Json.Serialization.JsonConstructor]
-        public SourceParsingState(bool @historyEnabled, bool @isLoadingHistory, System.DateTimeOffset? @lastNoteUpdateAt, int? @lastTagHistoryId, System.DateTimeOffset? @lastTagUpdateAt, SourceParserStatus @parser, long? @pending, int @sourceId)
+        public SourceParsingState(long? @errors, bool @historyEnabled, bool @isLoadingHistory, System.DateTimeOffset? @lastNoteUpdateAt, int? @lastTagHistoryId, System.DateTimeOffset? @lastTagUpdateAt, SourceParserStatus @parser, long? @pending, int @sourceId)
         {
             this.SourceId = @sourceId;
             this.Parser = @parser;
             this.Pending = @pending;
+            this.Errors = @errors;
             this.HistoryEnabled = @historyEnabled;
             this.IsLoadingHistory = @isLoadingHistory;
             this.LastTagHistoryId = @lastTagHistoryId;
@@ -3137,6 +3138,9 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
 
         [System.Text.Json.Serialization.JsonPropertyName("pending")]
         public long? Pending { get; }
+
+        [System.Text.Json.Serialization.JsonPropertyName("errors")]
+        public long? Errors { get; }
 
         [System.Text.Json.Serialization.JsonPropertyName("historyEnabled")]
         public bool HistoryEnabled { get; }
