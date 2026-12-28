@@ -129,7 +129,7 @@
 
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="0,0,4,0" Visibility="{Binding HasRows, Converter={StaticResource Visible}}">
-                        <Grid x:Name="Header" Margin="4,0,30,6">
+                        <Grid x:Name="Header" Margin="4,0,4,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="36" />
                                 <ColumnDefinition Width="*" />
@@ -159,7 +159,6 @@
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="36" />
                                                     <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="26" />
                                                 </Grid.ColumnDefinitions>
                                                 <Grid.RowDefinitions>
                                                     <RowDefinition Height="Auto" />
@@ -182,8 +181,6 @@
                                                         </Style>
                                                     </ContentPresenter.Style>
                                                 </ContentPresenter>
-                                                <TextBlock Grid.Column="2" Text="{Binding Icon}" Style="{StaticResource Glyph}" FontSize="14"
-                                                           Opacity=".76" HorizontalAlignment="Right" ToolTip="{Binding Action}" />
                                                 <ContentPresenter Grid.Row="1" Grid.Column="1" Content="{Binding}" ContentTemplate="{StaticResource HistorySummary}" />
                                             </Grid>
                                         </Button>

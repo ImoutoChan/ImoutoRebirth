@@ -40,8 +40,6 @@ internal partial class SourceRowVM : ObservableObject
 
     public string Category => Source.IsBuiltIn ? "Manual tags" : Source.IsArchived ? "Archived" : "Custom";
 
-    public string Icon => HasAccount ? "\uE713" : Source.IsBuiltIn ? "\uE76C" : "\uE70F";
-
     public string Action => HasAccount ? $"Configure {Source.Name}" : Source.IsBuiltIn ? $"View {Source.Name}" : $"Edit {Source.Name}";
 
     [ObservableProperty]
@@ -78,13 +76,16 @@ internal partial class SourceRowVM : ObservableObject
     [NotifyPropertyChangedFor(nameof(ParserLabel), nameof(Pending), nameof(Errors))]
     public partial bool IsReadingState { get; set; } = true;
 
-    public string ParserLabel => Parsing?.Parser.ToString() ?? (IsReadingState ? "Loading…" : "Unknown");
+    public string ParserLabel => Parsing?.Parser == SourceParserStatus.Checking
+        ? "Checking…"
+        : Parsing?.Parser.ToString() ?? (IsReadingState ? "Loading…" : "Unknown");
 
     public string ParserHint => Parsing?.Parser switch
     {
         SourceParserStatus.Paused => "The worker paused requests because the source was unavailable.",
         SourceParserStatus.Active => "The worker is processing files.",
         SourceParserStatus.History => "The worker is reading history.",
+        SourceParserStatus.Checking => "The worker is checking source availability.",
         SourceParserStatus.Ready when !IsNetwork => "The local worker is responding.",
         SourceParserStatus.Ready => "The worker is accepting metadata requests.",
         _ => "The worker has not reported its availability."
@@ -124,7 +125,7 @@ internal partial class SourceRowVM : ObservableObject
             if (batch == null)
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                timeout.CancelAfter(TimeSpan.FromSeconds(15));
+                timeout.CancelAfter(TimeSpan.FromSeconds(25));
                 result = await _client.TestSourceConnectionAsync(
                     Source.Id,
                     new TestSourceConnectionRequest(null),
@@ -144,7 +145,14 @@ internal partial class SourceRowVM : ObservableObject
             if (check == _check)
             {
                 if (!ct.IsCancellationRequested)
-                    Connection = result?.SourceId == Source.Id ? result : null;
+                {
+                    Connection = result?.SourceId == Source.Id
+                        ? result
+                        : new SourceConnectionResult(
+                            "Could not check the connection. Try refreshing.",
+                            Source.Id,
+                            SourceConnectionStatus.Unavailable);
+                }
 
                 IsChecking = false;
             }

@@ -3110,6 +3110,9 @@ namespace ImoutoRebirth.Lilin.WebApi.Client
         [System.Runtime.Serialization.EnumMember(Value = @"History")]
         History = 4,
 
+        [System.Runtime.Serialization.EnumMember(Value = @"Checking")]
+        Checking = 5,
+
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]

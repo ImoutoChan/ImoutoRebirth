@@ -78,7 +78,8 @@ internal static class SourceConnectionHelper
         {
             return new(SourceConnectionState.Unavailable, "Connection timed out. Try again later.");
         }
-        catch (FlurlHttpTimeoutException) when (!ct.IsCancellationRequested)
+        catch (FlurlHttpException ex) when (!ct.IsCancellationRequested
+                                           && (deadline.IsCancellationRequested || ex is FlurlHttpTimeoutException))
         {
             return new(SourceConnectionState.Unavailable, "Connection timed out. Try again later.");
         }

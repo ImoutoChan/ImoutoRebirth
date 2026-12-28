@@ -96,14 +96,16 @@ internal partial class TagSourcesVM : ObservableObject
     partial void OnSourcesChanged(IReadOnlyCollection<TagSource> value)
     {
         var existing = Rows.ToDictionary(row => row.Source.Id);
-        Rows = value.OrderByDescending(source => source.IsBuiltIn)
-            .ThenBy(source => source.Id)
+        Rows = value
             .Select(source => existing.TryGetValue(source.Id, out var row)
                               && row.Source.IsBuiltIn
                               && source.IsBuiltIn
                               && row.Source.Name == source.Name
                 ? row
                 : new SourceRowVM(source, _client))
+            .OrderByDescending(row => row.HasParser)
+            .ThenByDescending(row => row.Source.IsBuiltIn)
+            .ThenBy(row => row.Source.Id)
             .ToArray();
     }
 
@@ -216,7 +218,7 @@ internal partial class TagSourcesVM : ObservableObject
             return;
 
         using var checks = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        checks.CancelAfter(TimeSpan.FromSeconds(15));
+        checks.CancelAfter(TimeSpan.FromSeconds(25));
         var batch = _client.TestSourceConnectionsAsync(checks.Token);
         await Task.WhenAll(network.Select(row => row.CheckConnectionAsync(ct, batch)));
     }

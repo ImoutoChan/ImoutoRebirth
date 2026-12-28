@@ -19,6 +19,7 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
     private readonly ILogger<AvailabilityCheckerBackgroundService> _logger;
 
     private readonly Dictionary<SearchEngineType, HostReceiveEndpointHandle> _endpointHandles = new();
+    private readonly SemaphoreSlim _endpointGate = new(1, 1);
 
     private HostReceiveEndpointHandle? _tagHistoryEndpointHandler;
     private HostReceiveEndpointHandle? _danbooruTagHistoryEndpointHandler;
@@ -59,23 +60,8 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
 
     private async Task CheckAvailability(CancellationToken ct)
     {
-        foreach (var availabilityProvider in _availabilityProviders)
-        {
-            var booruType = availabilityProvider.ForType;
-            var availabilityChecker = availabilityProvider.CreateAvailabilityChecker();
-            var isAvailable = await availabilityChecker.IsAvailable(ct);
-            _availability.Set(booruType, isAvailable);
+        await Task.WhenAll(_availabilityProviders.Select(provider => CheckProviderAsync(provider, ct)));
 
-            if (isAvailable)
-            {
-                StartEndpoint(booruType);
-            }
-            else
-            {
-                await StopEndpoint(booruType, ct);
-            }
-        }
-        
         var danbooruAvailable = _availability.IsAvailable(SearchEngineType.Danbooru);
         var historyAvailable = danbooruAvailable || _availability.IsAvailable(SearchEngineType.Yandere);
         _tagHistoryEndpointHandler = await SetHistoryEndpoint<LoadTagHistoryCommandConsumer>(
@@ -90,6 +76,31 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
             _notesHistoryEndpointHandler,
             historyAvailable,
             ct);
+    }
+
+    private async Task CheckProviderAsync(IAvailabilityProvider availabilityProvider, CancellationToken ct)
+    {
+        var booruType = availabilityProvider.ForType;
+        var availabilityChecker = availabilityProvider.CreateAvailabilityChecker();
+        var isAvailable = await availabilityChecker.IsAvailable(ct);
+        _availability.Set(booruType, isAvailable);
+
+        await _endpointGate.WaitAsync(ct);
+        try
+        {
+            if (isAvailable)
+            {
+                StartEndpoint(booruType);
+            }
+            else
+            {
+                await StopEndpoint(booruType, ct);
+            }
+        }
+        finally
+        {
+            _endpointGate.Release();
+        }
     }
 
     private void StartEndpoint(SearchEngineType booruType)

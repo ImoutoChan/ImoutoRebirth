@@ -17,7 +17,7 @@ namespace ImoutoRebirth.Lilin.UI.WebApi;
 internal static class TagSourceEndpoints
 {
     private static readonly TimeSpan StatusTimeout = TimeSpan.FromSeconds(3);
-    private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan ConnectionTimeout = TimeSpan.FromSeconds(20);
 
     public static void MapTagSourceEndpoints(this WebApplication app)
     {
@@ -71,6 +71,7 @@ internal static class TagSourceEndpoints
                     { IsAvailable: false } => SourceParserStatus.Paused,
                     { IsReadingTagHistory: true } or { IsReadingNoteHistory: true } => SourceParserStatus.History,
                     { IsAvailable: true } => SourceParserStatus.Ready,
+                    { IsAvailable: null } => SourceParserStatus.Checking,
                     _ => SourceParserStatus.Unknown
                 };
 
@@ -186,5 +187,6 @@ public enum SourceParserStatus
     Ready,
     Active,
     Paused,
-    History
+    History,
+    Checking
 }

@@ -360,6 +360,62 @@ public class SourceAccountTests : IDisposable
         lamia.ConnectionLabel.Should().Be("Local");
     }
 
+    [Fact]
+    public void TagSourcesVmOrdersManualBelowBuiltInParsersAndAboveCustomSources()
+    {
+        using var http = new HttpClient();
+        var client = new Mock<TagSourcesClient>(http);
+        var vm = new TagSourcesVM(client.Object, new FakeStore())
+        {
+            Sources =
+            [
+                new TagSource(9, false, false, "Custom"),
+                new TagSource(3, false, true, "Manual"),
+                new TagSource(8, false, true, "Lamia"),
+                new TagSource(1, false, true, "Danbooru"),
+                new TagSource(0, false, true, "Yandere")
+            ]
+        };
+
+        vm.Rows.Select(x => x.Source.Id).Should().Equal([0, 1, 8, 3, 9]);
+    }
+
+    [Fact]
+    public void SourceRowVmShowsCheckingWhileParserAvailabilityIsPending()
+    {
+        using var http = new HttpClient();
+        var client = new Mock<TagSourcesClient>(http);
+        var row = new SourceRowVM(new TagSource(1, false, true, "Danbooru"), client.Object)
+        {
+            Parsing = new SourceParsingState(0, false, false, null, null, null, SourceParserStatus.Checking, 0, 1)
+        };
+
+        row.ParserLabel.Should().Be("Checking…");
+        row.ParserHint.Should().Contain("checking");
+    }
+
+    [Fact]
+    public async Task SourceRowVmShowsUnavailableWhenConnectionCheckFailsOrIsMissing()
+    {
+        using var http = new HttpClient();
+        var client = new Mock<TagSourcesClient>(http);
+        client.Setup(x => x.TestSourceConnectionAsync(
+                6,
+                It.IsAny<TestSourceConnectionRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TaskCanceledException());
+
+        var row = new SourceRowVM(new TagSource(6, false, true, "ExHentai"), client.Object);
+
+        await row.CheckConnectionAsync(CancellationToken.None);
+        row.ConnectionLabel.Should().Be("Unavailable");
+
+        await row.CheckConnectionAsync(
+            CancellationToken.None,
+            Task.FromResult<IReadOnlyCollection<SourceConnectionResult>>([]));
+        row.ConnectionLabel.Should().Be("Unavailable");
+    }
+
     private void WriteJson(string relativePath, string json)
     {
         var path = Path.Combine(_root.FullName, relativePath);
