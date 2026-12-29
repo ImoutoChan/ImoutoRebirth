@@ -100,6 +100,31 @@ public class SourceConnectionTests
         call.Request.Headers.Contains("Authorization").Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData(200, true)]
+    [InlineData(503, false)]
+    public async Task YandereChecksAvailabilityDirectlyOnPostsApi(int statusCode, bool expectedAvailability)
+    {
+        using var http = new HttpTest();
+        http.RespondWith("", statusCode);
+        var provider = new YandereLoaderFabric(
+            _clients,
+            new YandereSettings
+            {
+                Login = "alice",
+                ApiKey = "saved-key",
+                BotUserAgent = "Test/1.0"
+            });
+
+        var available = await provider.IsAvailable(CancellationToken.None);
+
+        available.Should().Be(expectedAvailability);
+        var request = http.CallLog.Should().ContainSingle().Subject.Request;
+        request.Verb.Should().Be(HttpMethod.Head);
+        request.Url.ToString().Should().Be("https://yande.re/post.json?limit=1");
+        request.Headers.FirstOrDefault("User-Agent").Should().Be("Test/1.0");
+    }
+
     [Fact]
     public async Task YandereAuthenticatesSavedCredentialsAndMergesPartialDraft()
     {

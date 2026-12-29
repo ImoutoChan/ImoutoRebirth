@@ -14,6 +14,8 @@ namespace ImoutoRebirth.Arachne.Infrastructure.LoaderFabrics;
 
 internal class YandereLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider, IAvailabilityChecker
 {
+    private const string PostsCheckUrl = "https://yande.re/post.json?limit=1";
+
     private readonly IFlurlClientCache _flurlClientCache;
     private readonly YandereSettings _settings;
 
@@ -46,7 +48,7 @@ internal class YandereLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider, 
     public Task<bool> IsAvailable(CancellationToken ct)
         => SourceConnectionHelper.IsHostAvailableAsync(
             _flurlClientCache,
-            new Uri("https://yande.re"),
+            new Uri(PostsCheckUrl),
             _settings.BotUserAgent,
             ct);
 
@@ -78,7 +80,7 @@ internal class YandereLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider, 
     private async Task<SourceConnectionCheck> CheckGuestAsync(CancellationToken ct)
     {
         using var response = await SourceConnectionHelper
-            .CreateCheckRequest(_flurlClientCache, "https://yande.re/post.json?limit=1", _settings.BotUserAgent)
+            .CreateCheckRequest(_flurlClientCache, PostsCheckUrl, _settings.BotUserAgent)
             .GetAsync(HttpCompletionOption.ResponseHeadersRead, ct);
 
         var body = await SourceConnectionHelper.ReadBodyAsync(response, ct);
@@ -97,7 +99,7 @@ internal class YandereLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider, 
     {
         var login = Uri.EscapeDataString(account["Login"]);
         var key = Uri.EscapeDataString(account["ApiKey"]);
-        var url = $"https://yande.re/post.json?limit=1&username={login}&api_key={key}";
+        var url = $"{PostsCheckUrl}&username={login}&api_key={key}";
 
         using var response = await SourceConnectionHelper
             .CreateCheckRequest(_flurlClientCache, url, _settings.BotUserAgent)
@@ -124,7 +126,7 @@ internal class YandereLoaderFabric : IBooruLoaderFabric, IAvailabilityProvider, 
         string key,
         CancellationToken ct)
     {
-        var url = $"https://yande.re/post.json?limit=1&login={login}&password_hash={key}";
+        var url = $"{PostsCheckUrl}&login={login}&password_hash={key}";
         using var fallback = await SourceConnectionHelper
             .CreateCheckRequest(_flurlClientCache, url, _settings.BotUserAgent)
             .GetAsync(HttpCompletionOption.ResponseHeadersRead, ct);
