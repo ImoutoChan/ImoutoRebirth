@@ -14,7 +14,7 @@
 
 ### Arachne
 
-* Find metadata on **Schale** again. The source moved to Koakuma, so searches now go to its current API and confirm the age gate when the source asks for it. Tags found earlier stay as they are; new matches record Koakuma gallery ids instead of the old Schale ids.
+* Rename the **Schale** tag source to **Koakuma**, use its current API with stricter gallery matching, and keep processing requests left in the old queue. Existing tags stay as they are; new matches record Koakuma gallery ids.
 
 # v4.31.1
 

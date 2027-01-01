@@ -9,6 +9,11 @@ namespace ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 
 public partial class KoakumaSearchEngine : ISearchEngine
 {
+    private const double SharedTitleTokenShare = 2.0 / 3.0;
+    private const string GenericIssueNumberKind = "number";
+    private const string EnglishLanguage = "english";
+    private const string JapaneseLanguage = "japanese";
+
     private readonly IKoakumaMetadataProvider _metadataProvider;
     private readonly ILogger<KoakumaSearchEngine> _logger;
 
@@ -27,19 +32,22 @@ public partial class KoakumaSearchEngine : ISearchEngine
         try
         {
             var name = Path.GetFileNameWithoutExtension(image.FileName);
-            var metadata = await _metadataProvider.SearchAsync(name);
+            var chosenMetadata = await FindGallery(name, name);
 
-            if (metadata.Any())
-                return ToMetadata(image, metadata);
+            if (chosenMetadata != null)
+                return ToMetadata(image, chosenMetadata);
 
-            name = NameCleanRegex().Replace(name, "");
-            metadata = await _metadataProvider.SearchAsync(name);
+            var cleanedName = NameCleanRegex().Replace(name, "");
 
-            if (metadata.Any())
-                return ToMetadata(image, metadata);
+            if (cleanedName != name)
+            {
+                chosenMetadata = await FindGallery(cleanedName, name);
+
+                if (chosenMetadata != null)
+                    return ToMetadata(image, chosenMetadata);
+            }
 
             return Metadata.NotFound(image, SearchEngineType);
-
         }
         catch (Exception e)
         {
@@ -48,19 +56,166 @@ public partial class KoakumaSearchEngine : ISearchEngine
         }
     }
 
-    private SearchResult ToMetadata(Image image, IReadOnlyCollection<KoakumaMetadata> metadata)
+    private async Task<KoakumaMetadata?> FindGallery(string query, string name)
     {
-        var chosenMetadata = ChooseMetadata(image.FileName, metadata);
+        var metadata = await _metadataProvider.SearchAsync(query);
 
-        return new Metadata(
-            image,
-            SearchEngineType,
-            true,
-            MapTags(chosenMetadata, image.Md5, image.FileName)
-                .DistinctBy(x => $"{x.Type}{x.Name}{x.Value}")
-                .ToList(),
-            [],
-            chosenMetadata.FileIdFromSource);
+        return ChooseGallery(name, metadata);
+    }
+
+    private static KoakumaMetadata? ChooseGallery(string name, IReadOnlyCollection<KoakumaMetadata> metadata)
+    {
+        var nameParts = new FileNameParts(name);
+
+        return metadata
+            .Select(x => CreateCandidate(x, nameParts))
+            .Where(x => x.IsSameWork)
+            .MaxBy(x => x.Rank)
+            ?.Metadata;
+    }
+
+    private static GalleryCandidate CreateCandidate(KoakumaMetadata metadata, FileNameParts nameParts)
+    {
+        var galleryTitleTokens = KoakumaWorkName.TitleTokens(metadata.RawTitle);
+        var sharedTitleTokens = CountSharedTokens(nameParts.TitleTokens, galleryTitleTokens);
+        var galleryIssueNumbers = KoakumaWorkName.IssueNumbers(metadata.RawTitle);
+
+        var galleryAuthorTokens = metadata.Authors.SelectMany(x => KoakumaWorkName.Tokens(x.Name)).ToHashSet(StringComparer.Ordinal);
+        var galleryTagTokens = metadata.Tags.SelectMany(x => KoakumaWorkName.Tokens(x.Name)).ToHashSet(StringComparer.Ordinal);
+        var galleryLanguageTokens = metadata.Languages.SelectMany(x => KoakumaWorkName.Tokens(x.Name)).ToHashSet(StringComparer.Ordinal);
+
+        return new GalleryCandidate(
+            metadata,
+            IsSameWork(sharedTitleTokens, nameParts.TitleTokens, galleryTitleTokens, nameParts.IssueNumbers, galleryIssueNumbers),
+            (
+                TitleScore(nameParts.TitleTokens, galleryTitleTokens),
+                TitleShareScore(sharedTitleTokens, nameParts.TitleTokens.Count, galleryTitleTokens.Count),
+                IssueNumberScore(nameParts.IssueNumbers, galleryIssueNumbers),
+                nameParts.BracketTokens.Count(galleryAuthorTokens.Contains),
+                nameParts.BracketTokens.Any(galleryLanguageTokens.Contains) ? 1 : 0,
+                HasLanguage(metadata, EnglishLanguage) ? 1 : 0,
+                HasLanguage(metadata, JapaneseLanguage) ? 1 : 0,
+                nameParts.TitleTokens.Count(galleryTagTokens.Contains)));
+    }
+
+    private static int CountSharedTokens(IReadOnlyList<string> nameTokens, IReadOnlyList<string> galleryTokens)
+    {
+        var remainingCounts = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        foreach (var token in galleryTokens)
+        {
+            remainingCounts.TryGetValue(token, out var count);
+            remainingCounts[token] = count + 1;
+        }
+
+        var shared = 0;
+
+        foreach (var token in nameTokens)
+        {
+            if (remainingCounts.TryGetValue(token, out var count) && count > 0)
+            {
+                remainingCounts[token] = count - 1;
+                shared++;
+            }
+        }
+
+        return shared;
+    }
+
+    private static bool IsSameWork(
+        int sharedTitleTokens,
+        IReadOnlyCollection<string> nameTokens,
+        IReadOnlyCollection<string> titleTokens,
+        IReadOnlyCollection<IssueNumber> nameIssueNumbers,
+        IReadOnlyCollection<IssueNumber> galleryIssueNumbers)
+        => nameTokens.Any()
+           && titleTokens.Any()
+           && SharedTokensCoverBothNames(sharedTitleTokens, nameTokens.Count, titleTokens.Count)
+           && SharedTokensConfirmTheWork(sharedTitleTokens, nameTokens, titleTokens)
+           && IssueNumbersDoNotConflict(nameIssueNumbers, galleryIssueNumbers);
+
+    private static bool SharedTokensCoverBothNames(int sharedTitleTokens, int nameTokenCount, int titleTokenCount)
+        => 2.0 * sharedTitleTokens / (nameTokenCount + titleTokenCount) >= SharedTitleTokenShare;
+
+    private static bool SharedTokensConfirmTheWork(int sharedTitleTokens, IReadOnlyCollection<string> nameTokens, IReadOnlyCollection<string> titleTokens)
+        => sharedTitleTokens >= 2 || (nameTokens.Count == 1 && titleTokens.Count == 1);
+
+    private static bool IssueNumbersDoNotConflict(
+        IReadOnlyCollection<IssueNumber> nameIssueNumbers,
+        IReadOnlyCollection<IssueNumber> galleryIssueNumbers)
+        => CommonIssueNumberKindsHaveSharedValue(nameIssueNumbers, galleryIssueNumbers)
+           && UnmarkedIssueNumbersDoNotConflict(nameIssueNumbers, galleryIssueNumbers)
+           && UnmarkedIssueNumbersDoNotConflict(galleryIssueNumbers, nameIssueNumbers);
+
+    private static bool CommonIssueNumberKindsHaveSharedValue(
+        IReadOnlyCollection<IssueNumber> nameIssueNumbers,
+        IReadOnlyCollection<IssueNumber> galleryIssueNumbers)
+        => nameIssueNumbers
+            .Select(x => x.Kind)
+            .Intersect(galleryIssueNumbers.Select(x => x.Kind), StringComparer.Ordinal)
+            .All(kind => IssueNumbersOf(nameIssueNumbers, kind).Any(IssueNumbersOf(galleryIssueNumbers, kind).Contains));
+
+    private static bool UnmarkedIssueNumbersDoNotConflict(
+        IReadOnlyCollection<IssueNumber> unmarkedSide,
+        IReadOnlyCollection<IssueNumber> otherSide)
+    {
+        if (unmarkedSide.Any(x => x.Kind != GenericIssueNumberKind)
+            || otherSide.None(x => x.Kind != GenericIssueNumberKind))
+            return true;
+
+        var unmarkedValues = IssueNumbersOf(unmarkedSide, GenericIssueNumberKind).ToList();
+
+        return unmarkedValues.None() || otherSide.Select(x => x.Value).Any(unmarkedValues.Contains);
+    }
+
+    private static IEnumerable<int> IssueNumbersOf(IReadOnlyCollection<IssueNumber> issueNumbers, string kind)
+        => issueNumbers.Where(x => x.Kind == kind).Select(x => x.Value);
+
+    private static int TitleScore(IReadOnlyCollection<string> nameTokens, IReadOnlyCollection<string> titleTokens)
+    {
+        if (nameTokens.SequenceEqual(titleTokens))
+            return 3;
+
+        return nameTokens.OrderBy(x => x, StringComparer.Ordinal).SequenceEqual(titleTokens.OrderBy(x => x, StringComparer.Ordinal))
+            ? 2
+            : 1;
+    }
+
+    private static int TitleShareScore(int sharedTitleTokens, int nameTokenCount, int titleTokenCount)
+        => (int)(20.0 * sharedTitleTokens / (nameTokenCount + titleTokenCount));
+
+    private static int IssueNumberScore(
+        IReadOnlyCollection<IssueNumber> nameIssueNumbers,
+        IReadOnlyCollection<IssueNumber> galleryIssueNumbers)
+    {
+        if (nameIssueNumbers.None() && galleryIssueNumbers.None())
+            return 1;
+
+        return nameIssueNumbers.Any(x => galleryIssueNumbers.Any(y => IssueNumbersMatch(x, y, nameIssueNumbers, galleryIssueNumbers)))
+            ? 2
+            : 0;
+    }
+
+    private static bool IssueNumbersMatch(
+        IssueNumber number,
+        IssueNumber other,
+        IReadOnlyCollection<IssueNumber> numberSide,
+        IReadOnlyCollection<IssueNumber> otherSide)
+        => number.Value == other.Value
+           && (number.Kind == other.Kind
+               || number.Kind == GenericIssueNumberKind && numberSide.None(x => x.Kind != GenericIssueNumberKind)
+               || other.Kind == GenericIssueNumberKind && otherSide.None(x => x.Kind != GenericIssueNumberKind));
+
+    private static bool HasLanguage(KoakumaMetadata metadata, string language)
+        => metadata.Languages.Any(x => x.Name.Equals(language, StringComparison.OrdinalIgnoreCase));
+
+    private SearchResult ToMetadata(Image image, KoakumaMetadata chosenMetadata)
+    {
+        var tags = MapTags(chosenMetadata, image.Md5, image.FileName)
+            .DistinctBy(x => $"{x.Type}{x.Name}{x.Value}")
+            .ToList();
+
+        return new Metadata(image, SearchEngineType, true, tags, [], chosenMetadata.FileIdFromSource);
     }
 
     private static IEnumerable<Tag> MapTags(KoakumaMetadata metadata, string imageMd5, string fileName)
@@ -125,41 +280,20 @@ public partial class KoakumaSearchEngine : ISearchEngine
     public Task<LoadedNotesHistory> LoadChangesForNotesSince(DateTimeOffset lastProcessedNoteUpdateAt)
         => Task.FromResult(new LoadedNotesHistory([], lastProcessedNoteUpdateAt));
 
-    private static KoakumaMetadata ChooseMetadata(string name, IReadOnlyCollection<KoakumaMetadata> metadata)
+    private record FileNameParts(string Name)
     {
-        var potentialLanguageMatches = NameLanguageRegex().Matches(name);
+        public IReadOnlyList<string> TitleTokens { get; } = KoakumaWorkName.TitleTokens(Name);
 
-        var nameLanguages = potentialLanguageMatches
-            .Select(x => x.Groups[1].Value.Trim())
-            .ToList();
+        public IReadOnlyList<string> BracketTokens { get; } = KoakumaWorkName.BracketTokens(Name);
 
-        if (nameLanguages.SafeAny())
-        {
-            var matchingMetadata = metadata
-                .Where(x => x.Languages.Any(y => nameLanguages.Any(z => y.Name.Contains(z, StringComparison.OrdinalIgnoreCase))))
-                .ToList();
-
-            if (matchingMetadata.Any())
-                return matchingMetadata.First();
-        }
-
-        var englishMetadata = metadata.FirstOrDefault(x => x.Languages.Select(z => z.Name).ContainsIgnoreCase("english"));
-
-        if (englishMetadata != null)
-            return englishMetadata;
-
-        var japaneseMetadata = metadata.FirstOrDefault(x => x.Languages.Select(z => z.Name).ContainsIgnoreCase("japanese"));
-
-        if (japaneseMetadata != null)
-            return japaneseMetadata;
-
-        return metadata.First();
+        public IReadOnlyCollection<IssueNumber> IssueNumbers { get; } = KoakumaWorkName.IssueNumbers(Name);
     }
 
-    [GeneratedRegex(@"\[([^\]]+)\]")]
-    private static partial Regex NameLanguageRegex();
+    private record GalleryCandidate(
+        KoakumaMetadata Metadata,
+        bool IsSameWork,
+        (int Title, int TitleShare, int IssueNumber, int Author, int RequestedLanguage, int DefaultEnglish, int DefaultJapanese, int Tags) Rank);
 
     [GeneratedRegex(@"(?:(\([^)]*?\)|\[[^]]*?\]|\{[^}]*?\})(?=\s*(?:(?:\([^)]*?\)|\[[^]]*?\]|\{[^}]*?\})\s*)*$))", RegexOptions.Compiled | RegexOptions.IgnoreCase)]
     private static partial Regex NameCleanRegex();
 }
-

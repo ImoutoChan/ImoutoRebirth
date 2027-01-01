@@ -307,15 +307,12 @@ public class SourceConnectionTests
     [Fact]
     public async Task KoakumaChecksGalleriesArray()
     {
-        // arrange
         using var http = new HttpTest();
         http.RespondWith("""{"data":[{"type":"galleries","id":"1"}]}""", 200, new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
-        var provider = new KoakumaMetadataProvider(_clients);
+        var provider = CreateKoakuma();
 
-        // act
         var result = await provider.CheckConnection(null, CancellationToken.None);
 
-        // assert
         result.Status.Should().Be(SourceConnectionState.Reachable);
         http.CallLog.Should().HaveCount(1);
     }
@@ -323,7 +320,6 @@ public class SourceConnectionTests
     [Fact]
     public async Task KoakumaConfirmsAgeGateBeforeReportingConnection()
     {
-        // arrange
         using var http = new HttpTest();
         http.RespondWith(
             """{"errors":[{"status":"403","code":"age-gate","title":"Age confirmation needed"}]}""",
@@ -331,12 +327,10 @@ public class SourceConnectionTests
             new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
         http.RespondWith("", 303, new Dictionary<string, string> { ["Set-Cookie"] = "__Host-prefs=eyJhZHVsdCI6dHJ1ZX0; Path=/" });
         http.RespondWith("""{"data":[]}""", 200, new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
-        var provider = new KoakumaMetadataProvider(_clients);
+        var provider = CreateKoakuma();
 
-        // act
         var result = await provider.CheckConnection(null, CancellationToken.None);
 
-        // assert
         result.Status.Should().Be(SourceConnectionState.Reachable);
         http.CallLog.Should().HaveCount(3);
         http.CallLog[1].Request.Verb.Should().Be(HttpMethod.Post);
@@ -345,7 +339,6 @@ public class SourceConnectionTests
     [Fact]
     public async Task KoakumaReportsDeniedAccessWhenAgeGateStaysClosed()
     {
-        // arrange
         using var http = new HttpTest();
         http.RespondWith(
             """{"errors":[{"status":"403","code":"age-gate","title":"Age confirmation needed"}]}""",
@@ -355,12 +348,10 @@ public class SourceConnectionTests
             """{"errors":[{"status":"403","code":"age-gate","title":"Age confirmation needed"}]}""",
             403,
             new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
-        var provider = new KoakumaMetadataProvider(_clients);
+        var provider = CreateKoakuma();
 
-        // act
         var result = await provider.CheckConnection(null, CancellationToken.None);
 
-        // assert
         result.Status.Should().Be(SourceConnectionState.Unavailable);
         result.Message.Should().Be("Access was denied by the source.");
     }
@@ -422,6 +413,13 @@ public class SourceConnectionTests
                 BotUserAgent = "Test/1.0"
             },
             _clients);
+
+    private KoakumaMetadataProvider CreateKoakuma()
+        => new(
+            _clients,
+            TimeSpan.FromMilliseconds(1),
+            TimeSpan.FromMilliseconds(1),
+            TimeSpan.FromMinutes(1));
 
     private class BlockingStream : Stream
     {

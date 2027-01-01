@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -24,7 +25,8 @@ public record KoakumaMetadata(
     IReadOnlyCollection<GalleryTag> Tags,
     IReadOnlyCollection<GalleryTag> Languages,
     int GalleryId,
-    DateTimeOffset PostedAt)
+    DateTimeOffset PostedAt,
+    string RawTitle)
 {
     public string FileIdFromSource => GalleryId.ToString(CultureInfo.InvariantCulture);
 }
@@ -34,20 +36,52 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
     private const string ClientKey = "koakuma";
     private const string BaseUrl = "https://koakuma.moe";
     private const string GalleriesPath = "api/v1/galleries";
+    private const string QueryParameter = "filter[q]";
 
     private const string AgeConfirmationCookieName = "__Host-prefs";
     private const string AgeConfirmationCookie = $"{AgeConfirmationCookieName}=eyJhZHVsdCI6dHJ1ZX0";
+    private const string AgeGateErrorCode = "age-gate";
 
-    private static readonly TimeSpan RequestRateLimit = TimeSpan.FromMilliseconds(1500);
-    private static readonly TimeSpan SearchRateLimit = TimeSpan.FromMilliseconds(3000);
+    private static readonly TimeSpan DefaultRequestRateLimit = TimeSpan.FromMilliseconds(1500);
+    private static readonly TimeSpan DefaultSearchRateLimit = TimeSpan.FromMilliseconds(3000);
+    private static readonly TimeSpan DefaultAvailabilityCacheDuration = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(15);
 
-    private static readonly SemaphoreSlim AgeGateLocker = new(1, 1);
-
     private readonly IFlurlClientCache _flurlClientCache;
+    private readonly TimeSpan _requestRateLimit;
+    private readonly TimeSpan _searchRateLimit;
+    private readonly TimeSpan _availabilityCacheDuration;
+
+    private readonly Throttler _requestThrottler = new();
+    private readonly Throttler _searchThrottler = new();
+    private readonly SemaphoreSlim _ageGateLocker = new(1, 1);
+
+    private readonly object _cookieLocker = new();
+    private string _requestCookie = AgeConfirmationCookie;
+    private int _cookieVersion;
+    private long? _lastAvailabilityCheck;
+    private bool _isAvailable;
 
     public KoakumaMetadataProvider(IFlurlClientCache flurlClientCache)
-        => _flurlClientCache = flurlClientCache;
+        : this(
+            flurlClientCache,
+            DefaultRequestRateLimit,
+            DefaultSearchRateLimit,
+            DefaultAvailabilityCacheDuration)
+    {
+    }
+
+    internal KoakumaMetadataProvider(
+        IFlurlClientCache flurlClientCache,
+        TimeSpan requestRateLimit,
+        TimeSpan searchRateLimit,
+        TimeSpan availabilityCacheDuration)
+    {
+        _flurlClientCache = flurlClientCache;
+        _requestRateLimit = requestRateLimit;
+        _searchRateLimit = searchRateLimit;
+        _availabilityCacheDuration = availabilityCacheDuration;
+    }
 
     public SearchEngineType ForType => SearchEngineType.Koakuma;
 
@@ -55,45 +89,29 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
 
     public async Task<bool> IsAvailable(CancellationToken ct)
     {
-        try
+        if (_isAvailable
+            && _lastAvailabilityCheck is { } last
+            && Stopwatch.GetElapsedTime(last) < _availabilityCacheDuration)
         {
-            using var response = await GetClient()
-                .Request(GalleriesPath)
-                .WithTimeout(RequestTimeout)
-                .AllowAnyHttpStatus()
-                .HeadAsync(cancellationToken: ct);
-
-            if ((HttpStatusCode)response.StatusCode != HttpStatusCode.Forbidden)
-                return response.StatusCode / 100 == 2;
-
-            return await ConfirmAgeGateAsync(ct) && await IsReachableAsync(ct);
+            return true;
         }
-        catch (Exception) when (!ct.IsCancellationRequested)
-        {
-            return false;
-        }
+
+        await CheckConnection(null, ct);
+
+        return _isAvailable;
     }
 
-    public Task<SourceConnectionCheck> CheckConnection(
+    public async Task<SourceConnectionCheck> CheckConnection(
         IReadOnlyDictionary<string, string>? credentials,
         CancellationToken ct)
-        => SourceConnectionHelper.RunCheckAsync(
-            async token =>
-            {
-                using var response = await CreateProbeRequest()
-                    .GetAsync(HttpCompletionOption.ResponseHeadersRead, token);
+    {
+        var check = await SourceConnectionHelper.RunCheckAsync(ProbeConnectionAsync, ct);
 
-                var body = await SourceConnectionHelper.ReadBodyAsync(response, token);
+        _isAvailable = check.Status == SourceConnectionState.Reachable;
+        _lastAvailabilityCheck = Stopwatch.GetTimestamp();
 
-                if (!IsAgeGate(response, body) || !await ConfirmAgeGateAsync(token))
-                    return DescribeProbe(response, body);
-
-                using var confirmed = await CreateProbeRequest()
-                    .GetAsync(HttpCompletionOption.ResponseHeadersRead, token);
-
-                return DescribeProbe(confirmed, await SourceConnectionHelper.ReadBodyAsync(confirmed, token));
-            },
-            ct);
+        return check;
+    }
 
     public async Task<IReadOnlyCollection<KoakumaMetadata>> SearchAsync(string galleryName)
     {
@@ -109,7 +127,11 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
 
         if (search.QueryIsTooBroad)
         {
-            search = await SearchGalleryIds(NarrowSearchTokens(searchTokens));
+            var narrowedTokens = NarrowSearchTokens(searchTokens);
+
+            search = narrowedTokens.Count == searchTokens.Count
+                ? search
+                : await SearchGalleryIds(narrowedTokens);
 
             if (search.QueryIsTooBroad)
                 throw new KoakumaMetadataProviderException("The source rejects the search query as too broad.");
@@ -121,115 +143,207 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
             return [];
 
         const int maxDetailedGalleries = 12;
+        var responses = new List<GalleryDetailResponse>();
 
-        var detailsTasks = galleryIds
-            .Take(maxDetailedGalleries)
-            .Select(x => GetDetails(x))
-            .ToList();
+        foreach (var galleryId in galleryIds.Take(maxDetailedGalleries))
+        {
+            var detail = await GetDetails(galleryId);
 
-        var details = await Task.WhenAll(detailsTasks);
+            if (detail != null)
+                responses.Add(detail);
+        }
 
-        return CreateMetadata(details.OfType<GalleryDetailResponse>().ToArray());
+        var metadata = CreateMetadata(responses);
+
+        if (responses.Any() && metadata.None())
+            throw UnexpectedResponse();
+
+        return metadata;
+    }
+
+    private async Task<SourceConnectionCheck> ProbeConnectionAsync(CancellationToken ct)
+    {
+        await WaitForSendSlotAsync(isSearch: false, ct);
+        var probe = await SendProbeRequestAsync(ct);
+
+        try
+        {
+            if (!IsAgeGate((HttpStatusCode)probe.Response.StatusCode, probe.Body))
+                return DescribeProbe(probe.Response, probe.Body);
+
+            if (!await ConfirmAgeGateAsync(probe.CookieVersion, ct))
+                return DescribeProbe(probe.Response, probe.Body);
+        }
+        finally
+        {
+            probe.Response.Dispose();
+        }
+
+        await WaitForSendSlotAsync(isSearch: false, ct);
+        var confirmed = await SendProbeRequestAsync(ct);
+
+        using (confirmed.Response)
+            return DescribeProbe(confirmed.Response, confirmed.Body);
     }
 
     private async Task<GalleryIdSearchResult> SearchGalleryIds(IReadOnlyList<string> searchTokens)
     {
-        const string searchThrottlerKey = "koakuma-search";
-
-        await Throttler.Get(searchThrottlerKey).UseAsync(SearchRateLimit);
-
         var query = string.Join(' ', searchTokens);
-        var (status, body) = await GetBodyWithRetriesAsync(
-            () => GetClient()
-                .Request(GalleriesPath)
-                .SetQueryParam("filter[q]", query));
+        var searchResponse = await GetBodyWithRetriesAsync(
+            cookie => Request(GalleriesPath, cookie).SetQueryParam(QueryParameter, query),
+            isSearch: true);
 
-        if (status == HttpStatusCode.BadRequest)
+        if (searchResponse.Status == HttpStatusCode.BadRequest)
+        {
+            if (!IsQueryTooBroad(searchResponse.Body))
+                throw new KoakumaMetadataProviderException($"The source rejected the request: {DescribeError(searchResponse.Body)}");
+
             return new GalleryIdSearchResult(true, []);
+        }
 
-        EnsureSuccess(status);
+        EnsureSuccess(searchResponse.Status, searchResponse.Body);
 
-        var search = JsonSerializer.Deserialize<GallerySearchResponse>(body);
+        var search = JsonSerializer.Deserialize<GallerySearchResponse>(searchResponse.Body);
 
-        var galleryIds = search?.Data?
-                           .Select(x => TryGetGalleryId(x.Id, out var id) ? id : (int?)null)
-                           .Where(x => x != null)
-                           .Select(x => x!.Value)
-                           .ToArray()
-                       ?? [];
+        if (search?.Data == null)
+            throw UnexpectedResponse();
+
+        var galleryIds = search.Data
+            .Select(x => TryGetGalleryId(x.Id, out var id) ? id : (int?)null)
+            .Where(x => x != null)
+            .Select(x => x!.Value)
+            .ToArray();
+
+        if (search.Data.Any() && galleryIds.None())
+            throw UnexpectedResponse();
 
         return new GalleryIdSearchResult(false, galleryIds);
     }
 
     private async Task<GalleryDetailResponse?> GetDetails(int galleryId)
     {
-        var (status, body) = await GetBodyWithRetriesAsync(
-            () => GetClient().Request(UrlForGallery(galleryId)));
+        var detail = await GetBodyWithRetriesAsync(
+            cookie => Request(UrlForGallery(galleryId), cookie),
+            isSearch: false);
 
-        if (status == HttpStatusCode.NotFound)
+        if (detail.Status == HttpStatusCode.NotFound)
             return null;
 
-        EnsureSuccess(status);
+        EnsureSuccess(detail.Status, detail.Body);
 
-        return JsonSerializer.Deserialize<GalleryDetailResponse>(body);
+        return JsonSerializer.Deserialize<GalleryDetailResponse>(detail.Body) ?? throw UnexpectedResponse();
     }
 
-    private async Task<(HttpStatusCode Status, string Body)> GetBodyWithRetriesAsync(Func<IFlurlRequest> createRequest)
+    private async Task<ResponseInfo> GetBodyWithRetriesAsync(Func<string, IFlurlRequest> createRequest, bool isSearch)
     {
-        var (status, body) = await GetBodyAsync(createRequest);
+        var response = await GetBodyAsync(createRequest, isSearch);
 
-        if (status == HttpStatusCode.Forbidden)
+        if (IsAgeGate(response.Status, response.Body))
         {
-            if (!await ConfirmAgeGateAsync())
-                return (status, body);
+            if (!await ConfirmAgeGateAsync(response.CookieVersion))
+                return response;
 
-            (status, body) = await GetBodyAsync(createRequest);
+            response = await GetBodyAsync(createRequest, isSearch);
         }
 
-        if (status == HttpStatusCode.TooManyRequests)
+        if (response.Status == HttpStatusCode.TooManyRequests)
         {
-            await Task.Delay(GetThrottleRetryDelay(body));
-            (status, body) = await GetBodyAsync(createRequest);
+            await Task.Delay(GetThrottleRetryDelay(response.Body));
+            response = await GetBodyAsync(createRequest, isSearch);
         }
 
-        return (status, body);
+        return response;
     }
 
-    private static async Task<(HttpStatusCode Status, string Body)> GetBodyAsync(Func<IFlurlRequest> createRequest)
+    private async Task<ResponseInfo> GetBodyAsync(Func<string, IFlurlRequest> createRequest, bool isSearch)
     {
-        using var response = await createRequest()
+        await WaitForSendSlotAsync(isSearch);
+
+        var (cookie, cookieVersion) = CaptureCookieState();
+
+        using var response = await createRequest(cookie)
             .WithTimeout(RequestTimeout)
             .AllowAnyHttpStatus()
             .GetAsync();
 
-        return ((HttpStatusCode)response.StatusCode, await response.GetStringAsync());
+        return new ResponseInfo((HttpStatusCode)response.StatusCode, await response.GetStringAsync(), cookieVersion);
     }
 
-    private static void EnsureSuccess(HttpStatusCode status)
+    private (string Cookie, int CookieVersion) CaptureCookieState()
+    {
+        lock (_cookieLocker)
+            return (_requestCookie, _cookieVersion);
+    }
+
+    private static KoakumaMetadataProviderException UnexpectedResponse()
+        => new("The source returned an unexpected response.");
+
+    private static bool IsAgeGate(HttpStatusCode status, string body)
+        => status == HttpStatusCode.Forbidden && TryReadErrors(body).Any(x => x.Code == AgeGateErrorCode);
+
+    private static bool IsQueryTooBroad(string body)
+        => TryReadErrors(body).Any(x => x.Source?.Parameter == QueryParameter && MatchesTooBroadProblem(x));
+
+    private static bool MatchesTooBroadProblem(ErrorEntry error)
+        => error.Detail != null
+           && (error.Detail.Contains("matches more than", StringComparison.OrdinalIgnoreCase)
+               || error.Detail.Contains("specific terms", StringComparison.OrdinalIgnoreCase));
+
+    private static string DescribeError(string body)
+    {
+        var errors = TryReadErrors(body);
+
+        return errors.FirstOrDefault(x => x.Detail != null)?.Detail
+            ?? errors.FirstOrDefault()?.Title
+            ?? "the source gave no details";
+    }
+
+    private static IReadOnlyCollection<ErrorEntry> TryReadErrors(string body)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<ErrorResponse>(body)?.Errors ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static void EnsureSuccess(HttpStatusCode status, string body)
     {
         if ((int)status / 100 == 2)
             return;
 
-        throw new KoakumaMetadataProviderException($"The source returned HTTP {(int)status}.");
+        throw new KoakumaMetadataProviderException($"The source returned HTTP {(int)status}: {DescribeError(body)}");
     }
 
-    private static TimeSpan GetThrottleRetryDelay(string body)
+    private TimeSpan GetThrottleRetryDelay(string body)
     {
         const int maxRetrySeconds = 30;
 
         var match = ThrottleRetryRegex().Match(body);
 
         if (!match.Success || !int.TryParse(match.Groups["seconds"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds))
-            return RequestRateLimit + SearchRateLimit;
+            return _requestRateLimit + _searchRateLimit;
 
         return TimeSpan.FromSeconds(Math.Clamp(seconds, 1, maxRetrySeconds));
     }
 
-    private async Task<bool> ConfirmAgeGateAsync(CancellationToken ct = default)
+    private async Task<bool> ConfirmAgeGateAsync(int sentWithCookieVersion, CancellationToken ct = default)
     {
-        await AgeGateLocker.WaitAsync(ct);
+        await _ageGateLocker.WaitAsync(ct);
+
         try
         {
+            lock (_cookieLocker)
+            {
+                if (sentWithCookieVersion != _cookieVersion)
+                    return true;
+            }
+
+            await WaitForSendSlotAsync(isSearch: false, ct);
+
             using var response = await GetClient()
                 .Request("age")
                 .WithTimeout(RequestTimeout)
@@ -245,36 +359,50 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
             if (cookie == null)
                 return false;
 
-            GetClient().WithHeader("Cookie", cookie);
+            lock (_cookieLocker)
+            {
+                _requestCookie = cookie;
+                _cookieVersion++;
+            }
+
             return true;
         }
         finally
         {
-            AgeGateLocker.Release();
+            _ageGateLocker.Release();
         }
     }
 
-    private async Task<bool> IsReachableAsync(CancellationToken ct)
+    private async Task<ProbeResponse> SendProbeRequestAsync(CancellationToken ct)
     {
-        using var response = await GetClient()
-            .Request(GalleriesPath)
-            .WithTimeout(RequestTimeout)
-            .AllowAnyHttpStatus()
-            .HeadAsync(cancellationToken: ct);
+        var (cookie, cookieVersion) = CaptureCookieState();
 
-        return response.StatusCode / 100 == 2;
-    }
-
-    private IFlurlRequest CreateProbeRequest()
-        => GetClient()
-            .Request(GalleriesPath)
+        var response = await Request(GalleriesPath, cookie)
             .AllowAnyHttpStatus()
             .WithAutoRedirect(false)
-            .WithHeader("Cache-Control", "no-cache, no-store");
+            .WithHeader("Cache-Control", "no-cache, no-store")
+            .GetAsync(HttpCompletionOption.ResponseHeadersRead, ct);
 
-    private static bool IsAgeGate(IFlurlResponse response, string body)
-        => (HttpStatusCode)response.StatusCode == HttpStatusCode.Forbidden
-           && body.Contains("\"age-gate\"", StringComparison.Ordinal);
+        try
+        {
+            var body = await SourceConnectionHelper.ReadBodyAsync(response, ct);
+
+            return new ProbeResponse(response, body, cookieVersion);
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
+    }
+
+    private async Task WaitForSendSlotAsync(bool isSearch, CancellationToken ct = default)
+    {
+        if (isSearch)
+            await _searchThrottler.UseAsync(_searchRateLimit, ct);
+
+        await _requestThrottler.UseAsync(_requestRateLimit, ct);
+    }
 
     private static SourceConnectionCheck DescribeProbe(IFlurlResponse response, string body)
     {
@@ -298,49 +426,41 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
     }
 
     private IFlurlClient GetClient()
+        => _flurlClientCache.GetOrAdd(ClientKey, BaseUrl, y => WithCommonHeaders(y));
+
+    private IFlurlRequest Request(string path, string cookie)
+        => GetClient().Request(path).WithHeader("Cookie", cookie);
+
+    private static IFlurlClientBuilder WithCommonHeaders(IFlurlClientBuilder builder)
     {
         const string userAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
 
-        return _flurlClientCache.GetOrAdd(
-            ClientKey,
-            BaseUrl,
-            y => y
-                .WithHeader("Accept", "application/vnd.api+json")
-                .WithHeader("Accept-Language", "en-US,en;q=0.9")
-                .WithHeader("Cookie", AgeConfirmationCookie)
-                .WithHeader("User-Agent", userAgent)
-                .BeforeCall(async _ => await Throttler.Get(ClientKey).UseAsync(RequestRateLimit)));
+        return builder
+            .WithHeader("Accept", "application/vnd.api+json")
+            .WithHeader("Accept-Language", "en-US,en;q=0.9")
+            .WithHeader("User-Agent", userAgent);
     }
 
     private static IReadOnlyList<string> CreateSearchTokens(string galleryName)
-        => SearchTermRegex()
-            .Matches(galleryName)
-            .Select(x => x.Value)
-            .Where(IsSearchableToken)
-            .ToArray();
+        => KoakumaWorkName.QueryTokens(galleryName);
 
     private static IReadOnlyList<string> NarrowSearchTokens(IReadOnlyList<string> searchTokens)
     {
-        const int longestWordsToKeep = 12;
+        const int maxTokensPerQuery = 12;
+
+        var numbers = searchTokens.Where(KoakumaWorkName.IsNumberToken).ToArray();
+
+        var longestWords = searchTokens
+            .Where(x => !KoakumaWorkName.IsNumberToken(x))
+            .OrderByDescending(x => x.Length)
+            .Take(Math.Max(0, maxTokensPerQuery - numbers.Length))
+            .ToHashSet(StringComparer.Ordinal);
 
         return searchTokens
-            .OrderByDescending(x => x.Length)
-            .Take(longestWordsToKeep)
+            .Where(x => longestWords.Contains(x) || KoakumaWorkName.IsNumberToken(x))
+            .Take(maxTokensPerQuery)
             .ToArray();
     }
-
-    private static bool IsSearchableToken(string token)
-    {
-        const int minLatinTokenLength = 3;
-
-        return IsNumberToken(token) || !IsLatinScript(token) || token.Length >= minLatinTokenLength;
-    }
-
-    private static bool IsNumberToken(string token)
-        => token.All(char.IsAsciiDigit);
-
-    private static bool IsLatinScript(string token)
-        => token.All(char.IsAscii);
 
     private static string UrlForGallery(int galleryId)
         => $"{GalleriesPath}/{galleryId.ToString(CultureInfo.InvariantCulture)}";
@@ -366,8 +486,8 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
                     tags,
                     tags.Where(y => y.Type == KoakumaType.Language).ToArray(),
                     galleryId,
-                    attributes.PublishedAt
-                ));
+                    attributes.PublishedAt,
+                    attributes.Title ?? ""));
         }
 
         return metadata;
@@ -376,6 +496,7 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
     private static IReadOnlyCollection<GalleryTag> CreateTags(GalleryDetailResponse detail)
     {
         var included = detail.Included;
+
         if (included == null)
             return [];
 
@@ -425,13 +546,14 @@ public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvaila
     [GeneratedRegex(@"^\s*(?:\((?<publisher>[^)]*)\))?\s*(?:\[(?<author>[^\]]*)\])?\s*(?<title>[^\[\(]+)")]
     private static partial Regex TitleRegex();
 
-    [GeneratedRegex(@"[\p{L}\p{N}]+")]
-    private static partial Regex SearchTermRegex();
-
     [GeneratedRegex(@"""retry""\s*:\s*(?<seconds>\d+)")]
     private static partial Regex ThrottleRetryRegex();
 
     private record GalleryIdSearchResult(bool QueryIsTooBroad, IReadOnlyCollection<int> GalleryIds);
+
+    private record ResponseInfo(HttpStatusCode Status, string Body, int CookieVersion);
+
+    private record ProbeResponse(IFlurlResponse Response, string Body, int CookieVersion);
 }
 
 internal record GallerySearchResponse(
@@ -460,6 +582,24 @@ internal record TagAttributes(
     [property: JsonPropertyName("name")] string? Name,
     [property: JsonPropertyName("namespace")] string? Namespace);
 
+internal record ErrorResponse(
+    [property: JsonPropertyName("errors")]
+    List<ErrorEntry>? Errors);
+
+internal record ErrorEntry(
+    [property: JsonPropertyName("code")]
+    string? Code,
+    [property: JsonPropertyName("title")]
+    string? Title,
+    [property: JsonPropertyName("detail")]
+    string? Detail,
+    [property: JsonPropertyName("source")]
+    ErrorSource? Source);
+
+internal record ErrorSource(
+    [property: JsonPropertyName("parameter")]
+    string? Parameter);
+
 public class KoakumaMetadataProviderException(string message) : Exception(message);
 
 public enum KoakumaType
@@ -479,6 +619,5 @@ public enum KoakumaType
     Other = 12,
     Reclass = 13,
 }
-
 
 public record GalleryTag(KoakumaType Type, string Name);
