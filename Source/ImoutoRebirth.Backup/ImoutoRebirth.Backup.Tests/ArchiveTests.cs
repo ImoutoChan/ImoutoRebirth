@@ -19,6 +19,7 @@ public class ArchiveTests : IDisposable
     [InlineData(true, true)]
     public void RoundTrip(bool encrypted, bool credentials)
     {
+        // arrange
         var path = Path.Combine(_root.FullName, "test" + BackupArchive.Extension);
         var password = encrypted ? "Test-12345" : null;
 
@@ -44,9 +45,11 @@ public class ArchiveTests : IDisposable
             1,
             sizes);
 
+        // act
         var partial = path + ".partial";
         BackupArchive.Write(partial, _root.FullName, header, password, default);
 
+        // assert
         if (OperatingSystem.IsWindows())
             AssertPrivateArchive(partial);
 
@@ -110,6 +113,7 @@ public class ArchiveTests : IDisposable
     [Fact]
     public void RetainsLastAvailableYearAndProtectedCopies()
     {
+        // arrange
         var id = Guid.NewGuid();
         var catalog = new Catalog();
         var items = Enumerable.Range(0, 1100).Select(i =>
@@ -122,8 +126,11 @@ public class ArchiveTests : IDisposable
         }).ToArray();
 
         catalog.Pinned.Add(items[500].Id);
+
+        // act
         var expired = History.Classify(items, id, catalog, new());
 
+        // assert
         Assert.Equal(7, items.Count(x => x.Reasons.Contains("Daily")));
         Assert.Equal(4, items.Count(x => x.Reasons.Contains("Weekly")));
         Assert.Equal(12, items.Count(x => x.Reasons.Contains("Monthly")));

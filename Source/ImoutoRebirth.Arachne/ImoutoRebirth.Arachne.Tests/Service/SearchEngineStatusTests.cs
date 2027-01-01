@@ -18,6 +18,7 @@ public class SearchEngineStatusTests
     [Fact]
     public async Task GetSearchEngineStatesReportsAvailabilityParsingAndHistoryFlags()
     {
+        // arrange
         var availability = new SearchEngineAvailability();
         availability.Set(CoreEngine.Danbooru, true);
         availability.Set(CoreEngine.Yandere, false);
@@ -34,8 +35,10 @@ public class SearchEngineStatusTests
             .Callback<SearchEngineStates>(x => response = x)
             .Returns(Task.CompletedTask);
 
+        // act
         await consumer.Consume(context.Object);
 
+        // assert
         response.Should().NotBeNull();
         var danbooru = response!.Sources.Single(x => x.SourceId == (int)CoreEngine.Danbooru);
         var yandere = response.Sources.Single(x => x.SourceId == (int)CoreEngine.Yandere);
@@ -51,6 +54,7 @@ public class SearchEngineStatusTests
     [Fact]
     public async Task CheckSourceConnectionConsumerDelegatesToAvailabilityProvider()
     {
+        // arrange
         var checker = new Mock<IAvailabilityChecker>();
         checker.Setup(x => x.CheckConnection(
                 It.Is<IReadOnlyDictionary<string, string>?>(d => d != null && d["Login"] == "bob" && d["ApiKey"] == "secret"),
@@ -84,21 +88,26 @@ public class SearchEngineStatusTests
         if (!OperatingSystem.IsWindows())
             return;
 
+        // act
         await consumer.Consume(context.Object);
 
+        // assert
         single.Should().BeEquivalentTo(new SourceConnectionResult((int)CoreEngine.Danbooru, SourceConnectionStatus.Authenticated, "OK"));
     }
 
     [Fact]
     public async Task RequestsSentUnderThePreviousSourceNameAreSearchedInTheCurrentSource()
     {
+        // arrange
         var handler = new Mock<ISearchMetadataCommandHandler>();
         var context = new Mock<ConsumeContext<SchaleSearchMetadataCommand>>();
         context.SetupGet(x => x.Message).Returns(new SchaleSearchMetadataCommand("d41d8cd98f00b204e9800998ecf8427e", Guid.NewGuid(), "gallery.cbz"));
         var consumer = new SchaleSearchMetadataCommandConsumer(handler.Object);
 
+        // act
         await consumer.Consume(context.Object);
 
+        // assert
         handler.Verify(x => x.Search(context.Object, CoreEngine.Koakuma), Times.Once);
     }
 }

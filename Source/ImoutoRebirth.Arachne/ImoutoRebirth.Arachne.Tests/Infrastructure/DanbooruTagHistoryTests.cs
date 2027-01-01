@@ -18,6 +18,7 @@ public class DanbooruTagHistoryTests
     [Fact]
     public async Task NextBatchStartsAtTheGreatestHistoryIdInThePreviousBatch()
     {
+        // arrange
         var loader = new Mock<IBooruApiLoader>();
         loader.Setup(x => x.GetTagHistoryPageAsync(It.IsAny<SearchToken?>(), 1000, It.IsAny<CancellationToken>()))
             .ReturnsAsync((SearchToken? token, int limit, CancellationToken ct) =>
@@ -33,9 +34,12 @@ public class DanbooruTagHistoryTests
             });
 
         var engine = CreateEngine(loader.Object);
+
+        // act
         var firstBatch = await engine.LoadChangesForTagsSinceHistoryId(50, CancellationToken.None);
         var nextBatch = await engine.LoadChangesForTagsSinceHistoryId(firstBatch.LastHistoryId, CancellationToken.None);
 
+        // assert
         firstBatch.LastHistoryId.Should().Be(2050);
         firstBatch.HasMore.Should().BeTrue();
         firstBatch.ChangedPostIds.Should().HaveCount(2001).And.Contain("parent");
@@ -47,6 +51,7 @@ public class DanbooruTagHistoryTests
     [Fact]
     public async Task RateLimitKeepsCompletedPagesAndResumesFromTheirCursorAfterRetryAfter()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith("""[{"id":11,"post_id":20,"updated_at":"2026-01-02T03:04:05Z","parent_changed":false}]""")
             .RespondWith("{}", 429, new Dictionary<string, string> { ["Retry-After"] = "1" })
@@ -57,9 +62,11 @@ public class DanbooruTagHistoryTests
             new FlurlClientCache(),
             Options.Create(new DanbooruSettings { PauseBetweenRequestsInMs = 0, BotUserAgent = "Test" })));
 
+        // act
         var partial = await engine.LoadChangesForTagsSinceHistoryId(10, CancellationToken.None);
         var paused = await engine.LoadChangesForTagsSinceHistoryId(partial.LastHistoryId, CancellationToken.None);
 
+        // assert
         partial.LastHistoryId.Should().Be(11);
         partial.ChangedPostIds.Should().ContainSingle().Which.Should().Be("20");
         partial.HasMore.Should().BeFalse();
@@ -67,9 +74,11 @@ public class DanbooruTagHistoryTests
         paused.LastHistoryId.Should().Be(11);
         http.CallLog.Should().HaveCount(2);
 
+        // act
         await Task.Delay(TimeSpan.FromMilliseconds(1100));
         var resumed = await engine.LoadChangesForTagsSinceHistoryId(paused.LastHistoryId, CancellationToken.None);
 
+        // assert
         resumed.LastHistoryId.Should().Be(12);
         resumed.ChangedPostIds.Should().ContainSingle().Which.Should().Be("21");
         http.ShouldHaveCalled("https://danbooru.donmai.us/post_versions.json*")

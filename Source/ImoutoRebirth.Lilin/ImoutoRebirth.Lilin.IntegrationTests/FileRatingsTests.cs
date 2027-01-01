@@ -16,6 +16,7 @@ public class FileRatingsTests
     [Fact]
     public async Task Handle_ShouldReturnOnlyRatingsAndFavoritesForRequestedFiles()
     {
+        // arrange
         using var scope = _webApp.GetScope();
         var db = _webApp.GetDbContext(scope);
         await using var transaction = await db.Database.BeginTransactionAsync();
@@ -38,9 +39,11 @@ public class FileRatingsTests
             new FileTagEntity { Id = Guid.NewGuid(), FileId = annotated, Tag = rate, TagSource = customSource, Value = "5" });
         await db.SaveChangesAsync();
 
+        // act
         var mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
         var ratings = await mediator.Send(new FileRatingsQuery([rated, invalid, rated, annotated, Guid.NewGuid()]));
 
+        // assert
         ratings.Should().BeEquivalentTo([new FileRating(rated, true, 4), new FileRating(invalid, false, 0)]);
     }
 }

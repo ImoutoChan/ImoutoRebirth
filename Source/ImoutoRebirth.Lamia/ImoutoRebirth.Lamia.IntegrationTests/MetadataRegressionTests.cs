@@ -18,8 +18,10 @@ public class MetadataRegressionTests
     public void ChoosesClosestStandardWithinTolerance(
         int width, int height, StandardAspectRatio expected, Orientation orientation)
     {
+        // act
         var ratio = Assert.IsType<AspectRatio>(AspectRatioCalculator.DetermineAspectRatio(new Resolution(width, height)));
 
+        // assert
         Assert.Equal(expected, ratio.Standard);
         Assert.Equal(orientation, ratio.Orientation);
     }
@@ -31,6 +33,7 @@ public class MetadataRegressionTests
     [InlineData(48 * 3600 + 7 * 60 + 9, "48:07:09")]
     public void DurationTagPreservesTotalHours(int seconds, string expected)
     {
+        // arrange
         var metadata = new FileMetadata(
             SizeInBytes: 1,
             MediaFileType: MediaFileType.Video,
@@ -47,14 +50,17 @@ public class MetadataRegressionTests
             Bpms: null,
             MaybeUgoira: false);
 
+        // act
         var duration = Assert.Single(metadata.ExtractTags(), tag => tag.tagName == "duration");
 
+        // assert
         Assert.Equal(expected, duration.tagValue);
     }
 
     [Fact]
     public async Task AudioOnlyContainerEmitsAudioMetadataWithoutVideoTags()
     {
+        // arrange
         var audio = Mock.Of<IAudioStream>(stream => stream.Codec == "aac");
         var media = new Mock<IMediaInfo>();
         media.SetupGet(info => info.VideoStreams).Returns([]);
@@ -63,10 +69,12 @@ public class MetadataRegressionTests
         var provider = new VideoMetadataProvider(new StubFFmpegAccessor(media.Object));
         var path = Path.Combine(AppContext.BaseDirectory, "Resources", "video.mp4");
 
+        // act
         Assert.True(provider.IsProviderFor(path));
         var metadata = await provider.GetMetadata(path);
         var tags = metadata.ExtractTags().ToDictionary(tag => tag.tagName, tag => tag.tagValue);
 
+        // assert
         Assert.Equal(MediaFileType.Audio, metadata.MediaFileType);
         Assert.Equal("0:04", tags["duration"]);
         Assert.Contains("type:audio", tags.Keys);
@@ -92,12 +100,15 @@ public class MetadataRegressionTests
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.ZIP");
         try
         {
+            // arrange
             File.Copy(Path.Combine(AppContext.BaseDirectory, "Resources", "ugoira.zip"), path);
             var provider = new ArchiveMetadataProvider();
 
+            // act
             Assert.True(provider.IsProviderFor(path));
             var metadata = await provider.GetMetadata(path);
 
+            // assert
             Assert.Equal(MediaFileType.Animation, metadata.MediaFileType);
             Assert.Equal(2, metadata.AnimationFrames);
             Assert.True(metadata.MaybeUgoira);

@@ -13,6 +13,7 @@ public class GalleryRatingLoaderTests
     [Fact]
     public async Task LoadAsync_ShouldRequestVisibleIdsOnceAndCacheDefaultsForUntaggedFiles()
     {
+        // arrange
         var rated = Entry(Guid.NewGuid());
         var duplicate = Entry(rated.DbId);
         var untagged = Entry(Guid.NewGuid());
@@ -23,9 +24,11 @@ public class GalleryRatingLoaderTests
             .ReturnsAsync([new FileRating(rated.DbId!.Value, true, 4)]);
         var loader = new GalleryRatingLoader(client.Object);
 
+        // act
         await loader.LoadAsync([rated, duplicate, untagged, local]);
         await loader.LoadAsync([rated, duplicate, untagged, local]);
 
+        // assert
         var query = Assert.IsType<FileRatingsQuery>(Assert.Single(client.Invocations).Arguments[0]);
         Assert.Equal(new[] { rated.DbId.Value, untagged.DbId!.Value }, query.FileIds);
         Assert.True(rated.IsFavorite && duplicate.IsFavorite);
@@ -39,6 +42,7 @@ public class GalleryRatingLoaderTests
     [Fact]
     public async Task LoadAsync_ShouldIgnoreSupersededResponseEvenIfTransportFinishesIt()
     {
+        // arrange
         var previous = Entry(Guid.NewGuid());
         var current = Entry(Guid.NewGuid());
         var oldResponse = new TaskCompletionSource<IReadOnlyCollection<FileRating>>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -49,11 +53,13 @@ public class GalleryRatingLoaderTests
             .ReturnsAsync([new FileRating(current.DbId!.Value, false, 5)]);
         var loader = new GalleryRatingLoader(client.Object);
 
+        // act
         var oldLoad = loader.LoadAsync([previous]);
         await loader.LoadAsync([current]);
         oldResponse.SetResult([new FileRating(previous.DbId!.Value, true, 2)]);
         await oldLoad;
 
+        // assert
         Assert.True(Assert.IsType<CancellationToken>(client.Invocations[0].Arguments[1]).IsCancellationRequested);
         Assert.False(previous.IsRatingLoaded);
         Assert.Equal(5, current.Rating);

@@ -15,8 +15,10 @@ public class DependencyManagerTests
     [Fact]
     public async Task PostgresInstaller_WhenDownloadIsCorrupt_ShouldRejectBeforeExecution()
     {
+        // arrange
         using var file = new MemoryStream("Invalid installer"u8.ToArray());
 
+        // assert
         await Assert.ThrowsAsync<InvalidDataException>(() => PostgresInstaller.Verify(file));
     }
 
@@ -25,6 +27,7 @@ public class DependencyManagerTests
     [Trait("ExternalResource", "Postgres")]
     public async Task DependencyManager_WhenCalledOnLocal_ShouldReturnVersions()
     {
+        // arrange
         var manager = new DependencyManager(
             TestOutputLogger.GetLogger<DependencyManager>(_output),
             Options.Create(
@@ -33,6 +36,7 @@ public class DependencyManagerTests
                     ProcessConsoleOutput = s => _output.WriteLine(s)
                 }));
 
+        // act
         var postgresServices = manager.GetPostgresWindowsServices();
         var isPostgresPortInUse = manager.IsPostgresPortInUse();
         var isPostgresInstalled = manager.IsPostgresInstalled();
@@ -41,6 +45,7 @@ public class DependencyManagerTests
         var isDotnetDesktopRuntimeInstalled = await manager.IsDotnetDesktopRuntimeInstalled("11.0.0");
         var dotnetRuntimes = await manager.GetDotnetRuntimes();
 
+        // assert
         postgresServices.Should().NotBeEmpty();
         isPostgresPortInUse.Should().BeTrue();
         isPostgresInstalled.Should().BeTrue();
@@ -54,6 +59,7 @@ public class DependencyManagerTests
     [Trait("ExternalResource", "Postgres")]
     public async Task DependencyManager_WhenCalledOnLocal_ShouldInstallPostgres()
     {
+        // arrange
         var manager = new DependencyManager(
             TestOutputLogger.GetLogger<DependencyManager>(_output),
             Options.Create(
@@ -63,6 +69,7 @@ public class DependencyManagerTests
                     IsDryRun = true
                 }));
 
+        // act
         await manager.InstallPostgres();
         await manager.InstallDotnetAspNetRuntime("9.0.6");
         await manager.InstallDotnetDesktopRuntime("9.0.6");

@@ -194,14 +194,17 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_SendsAgeConfirmedSearchAndParsesGallery()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync("(C100) [Yabitsu Touge (Mahiro Ootori)] My Wife Started Experimenting 5 [English]");
 
+        // assert
         var gallery = result.Should().ContainSingle().Subject;
         gallery.GalleryId.Should().Be(15516);
         gallery.FileIdFromSource.Should().Be("15516");
@@ -227,6 +230,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_ConfirmsAgeGateAndRepeatsTheRequestWithReturnedCookie()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
         http.RespondWith("", (int)HttpStatusCode.SeeOther, AgeConfirmationCookieResponse("__Host-prefs=eyJhZHVsdCI6ZmFsc2V9"));
@@ -234,8 +238,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(GalleryName);
 
+        // assert
         result.Should().BeEmpty();
         http.CallLog.Should().HaveCount(3);
         http.CallLog[0].Request.Url.Path.Should().Be("/api/v1/galleries");
@@ -249,14 +255,17 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_FailsWhenAgeConfirmationIsRefused()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
+        // assert
         await act.Should().ThrowAsync<KoakumaMetadataProviderException>().WithMessage("The source returned HTTP 403: Age confirmation needed");
         http.CallLog.Should().HaveCount(2);
         http.CallLog[1].Request.Verb.Should().Be(HttpMethod.Post);
@@ -265,6 +274,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_SkipsGalleryRemovedBetweenSearchAndDetails()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(SearchResponseWithTwoEntries, 200, JsonApiHeaders());
         http.RespondWith(NotFound, (int)HttpStatusCode.NotFound, JsonApiHeaders());
@@ -272,14 +282,17 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(GalleryName);
 
+        // assert
         result.Should().ContainSingle().Which.GalleryId.Should().Be(15516);
     }
 
     [Fact]
     public async Task SearchAsync_RetriesThrottledSearchOnceAndSucceeds()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(TooManyRequests, (int)HttpStatusCode.TooManyRequests, JsonApiHeaders());
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
@@ -287,8 +300,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(GalleryName);
 
+        // assert
         result.Should().ContainSingle().Which.GalleryId.Should().Be(15516);
         http.CallLog.Should().HaveCount(3);
     }
@@ -296,6 +311,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_RetriesThrottledSearchWithoutRetryHintWithOwnDelay()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(TooManyRequestsWithoutRetryHint, (int)HttpStatusCode.TooManyRequests, JsonApiHeaders());
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
@@ -303,8 +319,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(GalleryName);
 
+        // assert
         result.Should().ContainSingle().Which.GalleryId.Should().Be(15516);
         http.CallLog.Should().HaveCount(3);
     }
@@ -312,14 +330,17 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_FailsWhenSourceKeepsThrottlingSearch()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(TooManyRequests, (int)HttpStatusCode.TooManyRequests, JsonApiHeaders());
         http.RespondWith(TooManyRequests, (int)HttpStatusCode.TooManyRequests, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
+        // assert
         await act.Should().ThrowAsync<KoakumaMetadataProviderException>().WithMessage("The source returned HTTP 429: You can search once every 3 seconds. Try again in 3 seconds.");
         http.CallLog.Should().HaveCount(2);
     }
@@ -327,6 +348,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_RequestsDetailsOnlyForFirstGalleries()
     {
+        // arrange
         var foundEntries = string.Join(
             ",",
             Enumerable.Range(1, 13).Select(x => $$"""{ "type": "galleries", "id": "{{x}}" }"""));
@@ -337,8 +359,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(GalleryName);
 
+        // assert
         result.Should().HaveCount(12);
         http.CallLog.Should().HaveCount(13);
     }
@@ -346,6 +370,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_RetriesTooBroadQueryWithLongestWords()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(TooBroad, (int)HttpStatusCode.BadRequest, JsonApiHeaders());
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
@@ -353,8 +378,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(TooBroadName);
 
+        // assert
         result.Should().ContainSingle().Which.GalleryId.Should().Be(15516);
         http.CallLog.Should().HaveCount(3);
 
@@ -380,6 +407,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_NarrowsQueryOfNumbersToFirstTwelveTokens()
     {
+        // arrange
         var numbersName = string.Join(' ', Enumerable.Range(1, 15));
 
         using var http = new HttpTest();
@@ -388,8 +416,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(numbersName);
 
+        // assert
         result.Should().BeEmpty();
         http.CallLog.Should().HaveCount(2);
 
@@ -400,6 +430,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_RetriesTooBroadQueryAmongSeveralProblems()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(SeveralProblemsOneOfThemTooBroad, (int)HttpStatusCode.BadRequest, JsonApiHeaders());
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
@@ -407,8 +438,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(TooBroadName);
 
+        // assert
         result.Should().ContainSingle().Which.GalleryId.Should().Be(15516);
         http.CallLog.Should().HaveCount(3);
     }
@@ -423,13 +456,16 @@ public class KoakumaMetadataProviderTests
         string query,
         string expectedMessage)
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(responseBody, (int)HttpStatusCode.BadRequest, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(query);
 
+        // assert
         await act.Should().ThrowAsync<KoakumaMetadataProviderException>().WithMessage(expectedMessage);
         http.CallLog.Should().HaveCount(1);
     }
@@ -437,14 +473,17 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_FailsWhenNarrowedQueryIsStillTooBroad()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(TooBroad, (int)HttpStatusCode.BadRequest, JsonApiHeaders());
         http.RespondWith(TooBroad, (int)HttpStatusCode.BadRequest, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(TooBroadName);
 
+        // assert
         await act.Should()
             .ThrowAsync<KoakumaMetadataProviderException>()
             .WithMessage("The source rejects the search query as too broad.");
@@ -454,6 +493,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_ReturnsNothingWhenEveryFoundGalleryWasRemoved()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(SearchResponseWithTwoEntries, 200, JsonApiHeaders());
         http.RespondWith(NotFound, (int)HttpStatusCode.NotFound, JsonApiHeaders());
@@ -461,8 +501,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var result = await provider.SearchAsync(GalleryName);
 
+        // assert
         result.Should().BeEmpty();
         http.CallLog.Should().HaveCount(3);
     }
@@ -472,13 +514,16 @@ public class KoakumaMetadataProviderTests
     [InlineData("""{ "data": [{ "type": "galleries", "id": "not-a-number" }], "meta": { "page": { "number": 1, "size": 48, "total": 1 } } }""")]
     public async Task SearchAsync_FailsForMalformedSearchResponse(string body)
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(body, 200, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
+        // assert
         await act.Should()
             .ThrowAsync<KoakumaMetadataProviderException>()
             .WithMessage("The source returned an unexpected response.");
@@ -490,14 +535,17 @@ public class KoakumaMetadataProviderTests
     [InlineData("""{ "links": { "self": "/api/v1/galleries/15516" } }""")]
     public async Task SearchAsync_FailsForMalformedGalleryDetails(string body)
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
         http.RespondWith(body, 200, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
+        // assert
         await act.Should()
             .ThrowAsync<KoakumaMetadataProviderException>()
             .WithMessage("The source returned an unexpected response.");
@@ -506,13 +554,16 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task IsAvailable_ProbesTheGalleriesApi()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith("""{ "data": [] }""", 200, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var available = await provider.IsAvailable(CancellationToken.None);
 
+        // assert
         available.Should().BeTrue();
         var call = http.CallLog.Should().ContainSingle().Subject;
         call.Request.Verb.Should().Be(HttpMethod.Get);
@@ -522,6 +573,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task IsAvailable_ConfirmsAgeGateAndProbesGalleriesAgain()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
         http.RespondWith("", (int)HttpStatusCode.SeeOther, AgeConfirmationCookieResponse("__Host-prefs=eyJhZHVsdCI6dHJ1ZX0"));
@@ -529,8 +581,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var available = await provider.IsAvailable(CancellationToken.None);
 
+        // assert
         available.Should().BeTrue();
         http.CallLog.Should().HaveCount(3);
         http.CallLog[0].Request.Verb.Should().Be(HttpMethod.Get);
@@ -542,14 +596,17 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task IsAvailable_KeepsASuccessfulVerdictBetweenRepeatedChecks()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith("""{ "data": [] }""", 200, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var firstCheck = await provider.IsAvailable(CancellationToken.None);
         var secondCheck = await provider.IsAvailable(CancellationToken.None);
 
+        // assert
         firstCheck.Should().BeTrue();
         secondCheck.Should().BeTrue();
         http.CallLog.Should().HaveCount(1);
@@ -558,6 +615,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task IsAvailable_ReportsTheSourceAsUnavailableWhenItStopsInTheMiddleOfTheCheck()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
         http.RespondWith("", (int)HttpStatusCode.SeeOther, AgeConfirmationCookieResponse("__Host-prefs=eyJhZHVsdCI6dHJ1ZX0"));
@@ -565,8 +623,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var available = await provider.IsAvailable(CancellationToken.None);
 
+        // assert
         available.Should().BeFalse();
         http.CallLog.Should().HaveCount(3);
     }
@@ -574,13 +634,16 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task IsAvailable_ReportsTheSourceAsUnavailableWhenItShowsAnHtmlPageInsteadOfTheApi()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith("<html><body>Confirm that you are over 18 years of age.</body></html>", (int)HttpStatusCode.Forbidden, HtmlHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var available = await provider.IsAvailable(CancellationToken.None);
 
+        // assert
         available.Should().BeFalse();
         http.CallLog.Should().HaveCount(1);
     }
@@ -588,15 +651,18 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task IsAvailable_ProbesAgainAfterAFailedCheck()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith("", (int)HttpStatusCode.ServiceUnavailable);
         http.RespondWith("""{ "data": [] }""", 200, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var firstCheck = await provider.IsAvailable(CancellationToken.None);
         var secondCheck = await provider.IsAvailable(CancellationToken.None);
 
+        // assert
         firstCheck.Should().BeFalse();
         secondCheck.Should().BeTrue();
         http.CallLog.Should().HaveCount(2);
@@ -605,6 +671,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task CheckConnection_KeepsTheLastReliableVerdictWhenTheCallerCancels()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith("""{ "data": [] }""", 200, JsonApiHeaders());
 
@@ -614,8 +681,10 @@ public class KoakumaMetadataProviderTests
         using var caller = new CancellationTokenSource();
         caller.Cancel();
 
+        // act
         var act = async () => await provider.CheckConnection(null, caller.Token);
 
+        // assert
         await act.Should().ThrowAsync<OperationCanceledException>();
         (await provider.IsAvailable(CancellationToken.None)).Should().BeTrue();
         http.CallLog.Should().ContainSingle();
@@ -624,13 +693,16 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task CheckConnection_ReportsTheSourceUnavailableWhenASentRequestTimesOut()
     {
+        // arrange
         using var http = new HttpTest();
         http.SimulateTimeout();
 
         var provider = CreateProvider();
 
+        // act
         var check = await provider.CheckConnection(null, CancellationToken.None);
 
+        // assert
         check.Status.Should().Be(SourceConnectionState.Unavailable);
         check.Message.Should().Be("Connection timed out. Try again later.");
         http.CallLog.Should().ContainSingle();
@@ -639,13 +711,16 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_DoesNotConfirmTheAgeGateForAnotherForbiddenReason()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(ForbiddenForAnotherReason, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
+        // assert
         await act.Should()
             .ThrowAsync<KoakumaMetadataProviderException>()
             .WithMessage("The source returned HTTP 403: This request is not allowed.");
@@ -655,13 +730,16 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_DoesNotConfirmTheAgeGateWhenTheSourceAnswersWithAnHtmlPage()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(HtmlLockPage, (int)HttpStatusCode.Forbidden, HtmlHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
+        // assert
         await act.Should().ThrowAsync<KoakumaMetadataProviderException>();
         http.CallLog.Should().ContainSingle().Which.Request.Url.Path.Should().Be("/api/v1/galleries");
     }
@@ -669,6 +747,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_FailsWhenTheSourceKeepsAskingForAgeConfirmationAfterTheFirstOne()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
         http.RespondWith("", (int)HttpStatusCode.SeeOther, AgeConfirmationCookieResponse("__Host-prefs=eyJhZHVsdCI6ZmFsc2V9"));
@@ -676,8 +755,10 @@ public class KoakumaMetadataProviderTests
 
         var provider = CreateProvider();
 
+        // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
+        // assert
         await act.Should().ThrowAsync<KoakumaMetadataProviderException>().WithMessage("The source returned HTTP 403: Age confirmation needed");
         http.CallLog.Should().HaveCount(3);
         http.CallLog.Count(x => x.Request.Url.Path == "/age").Should().Be(1);
@@ -686,6 +767,7 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_ConfirmsTheAgeGateOnceWhileSeveralRequestsHitTheSameGate()
     {
+        // arrange
         var handler = new AgeGateSyncHandler();
         var clientCache = new FlurlClientCache();
         clientCache.GetOrAdd(
@@ -699,10 +781,12 @@ public class KoakumaMetadataProviderTests
             TimeSpan.FromMilliseconds(1),
             TimeSpan.FromMinutes(1));
 
+        // act
         var results = await Task.WhenAll(
             provider.SearchAsync(GalleryName),
             provider.SearchAsync(GalleryName));
 
+        // assert
         results.Should().OnlyContain(x => x.Count == 1);
         handler.AgeConfirmations.Should().Be(1);
     }
@@ -710,14 +794,17 @@ public class KoakumaMetadataProviderTests
     [Fact]
     public async Task SearchAsync_KeepsTheWholeGalleryTitleForSearching()
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(GalleryWithNumberInBracketsSearchResponse, 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailWithTitle(92, "Something [Vol. 3]"), 200, JsonApiHeaders());
 
         var provider = CreateProvider();
 
+        // act
         var gallery = (await provider.SearchAsync("Something [Vol. 3]")).Should().ContainSingle().Subject;
 
+        // assert
         gallery.Title.Should().Be("Something");
         gallery.RawTitle.Should().Be("Something [Vol. 3]");
     }
@@ -727,10 +814,13 @@ public class KoakumaMetadataProviderTests
     [Trait("ExternalResource", "Koakuma")]
     public async Task AvailabilityChecker_ShouldReturnAvailable()
     {
+        // arrange
         var provider = CreateLiveProvider();
 
+        // act
         var available = await provider.IsAvailable(CancellationToken.None);
 
+        // assert
         available.Should().BeTrue();
     }
 
@@ -739,10 +829,13 @@ public class KoakumaMetadataProviderTests
     [Trait("ExternalResource", "Koakuma")]
     public async Task MetadataProvider_WithSearchString_ReturnsGallery()
     {
+        // arrange
         var provider = CreateLiveProvider();
 
+        // act
         var result = await provider.SearchAsync(GalleryName);
 
+        // assert
         await Verify(result.Single());
     }
 
@@ -751,13 +844,16 @@ public class KoakumaMetadataProviderTests
     [Trait("ExternalResource", "Koakuma")]
     public async Task SearchEngine_WithSearchString_ReturnsGallery()
     {
+        // arrange
         AssertionConfiguration.Current.Formatting.MaxLines = int.MaxValue;
 
         var provider = CreateProvider();
         var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
+        // act
         var result = await engine.Search(new Image("", $"{GalleryName}.cbz"));
 
+        // assert
         var metadata = FoundMetadata(result);
         metadata.FileIdFromSource.Should().Be("15516");
         metadata.IsFound.Should().BeTrue();
@@ -770,14 +866,17 @@ public class KoakumaMetadataProviderTests
     [Trait("ExternalResource", "Koakuma")]
     public async Task SearchEngine_SameGalleryInSeveralLanguages_PicksTheMatchingOne()
     {
+        // arrange
         var provider = CreateProvider();
         var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
+        // act
         var result = await engine.Search(
             new Image(
                 "",
                 "(C109) [Atelier Hinata (Hinata Yuu)] Gohoubi wa, Sensei to. | 奖励嘛，就是和老师在一起 (Blue Archive) [Chinese] [个人AI渣翻].cbz"));
 
+        // assert
         var metadata = FoundMetadata(result);
         metadata.IsFound.Should().BeTrue();
         metadata.FileIdFromSource.Should().Be("140092");
@@ -788,14 +887,17 @@ public class KoakumaMetadataProviderTests
     [Trait("ExternalResource", "Koakuma")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata5()
     {
+        // arrange
         var provider = CreateProvider();
         var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
+        // act
         var result = await engine.Search(
             new Image(
                 "",
                 "(C94) [Castella Tamago (Piyopiyo)] Albedo wa Goshujin-sama no Yume o Miru ka Do Albedo Dream of Master (Overlord) [English] [Digital].cbz"));
 
+        // assert
         var metadata = FoundMetadata(result);
         metadata.IsFound.Should().BeFalse();
     }
@@ -805,14 +907,17 @@ public class KoakumaMetadataProviderTests
     [Trait("ExternalResource", "Koakuma")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata6()
     {
+        // arrange
         var provider = CreateProvider();
         var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
+        // act
         var result = await engine.Search(
             new Image(
                 "",
                 "(C81) [NIKOPONDO (Aoyama Reo)] DG - Daddy’s Girl Vol. 8 [English] [Whale].cbz"));
 
+        // assert
         var metadata = FoundMetadata(result);
         metadata.IsFound.Should().BeFalse();
     }

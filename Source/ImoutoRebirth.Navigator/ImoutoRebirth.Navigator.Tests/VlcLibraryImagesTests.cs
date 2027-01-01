@@ -13,9 +13,13 @@ public class VlcLibraryImagesTests : IDisposable
     [Fact]
     public async Task PrepareAsync_ShouldHoldImagesWithoutLoadingLibrariesAndReleaseThemOnDispose()
     {
+        // arrange
         var library = CopyLibrary();
+
+        // act
         using var images = await VlcLibraryImages.PrepareAsync(_directory);
 
+        // assert
         using var process = Process.GetCurrentProcess();
         process.Modules.Cast<ProcessModule>().Should().NotContain(x => x.FileName == library);
         Action openForWriting = () =>
@@ -32,11 +36,14 @@ public class VlcLibraryImagesTests : IDisposable
     [Fact]
     public async Task PrepareAsync_ShouldContinueWithValidLibrariesWhenAnotherImageIsInvalid()
     {
+        // arrange
         var library = CopyLibrary();
         await File.WriteAllTextAsync(Path.Combine(_directory, "invalid.dll"), "Not an executable image");
 
+        // act
         using var images = await VlcLibraryImages.PrepareAsync(_directory);
 
+        // assert
         Action openForWriting = () =>
         {
             using var file = File.OpenHandle(library, FileMode.Open, FileAccess.Write);
@@ -47,6 +54,7 @@ public class VlcLibraryImagesTests : IDisposable
     [Fact]
     public async Task PrepareAsync_ShouldAllowNormalStartupWhenDirectoryIsMissing()
     {
+        // act
         using var images = await VlcLibraryImages.PrepareAsync(_directory);
     }
 

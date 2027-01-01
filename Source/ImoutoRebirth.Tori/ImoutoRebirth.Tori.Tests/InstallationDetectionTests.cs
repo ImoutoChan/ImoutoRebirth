@@ -14,14 +14,17 @@ public class InstallationDetectionTests : IDisposable
     [InlineData(true)]
     public void MissingConfigurationRequiresFreshInstallation(bool createRegisteredDirectory)
     {
+        // arrange
         var installLocation = _root.CombineToDirectory("previous-installation");
         if (createRegisteredDirectory)
             installLocation.Create();
 
         var registry = new RegisteredInstallation(installLocation);
 
+        // act
         var result = registry.GetInstallationForUpdate(out var isRegistered);
 
+        // assert
         Assert.Null(result);
         Assert.True(isRegistered);
     }
@@ -29,11 +32,14 @@ public class InstallationDetectionTests : IDisposable
     [Fact]
     public void ExistingConfigurationUsesRegisteredLocation()
     {
+        // arrange
         File.WriteAllText(_root.CombineToFilePath(ConfigurationService.ConfigurationFilename), "{}");
         var registry = new RegisteredInstallation(_root);
 
+        // act
         var result = registry.GetInstallationForUpdate(out var isRegistered);
 
+        // assert
         Assert.Equal(_root.FullName, result?.FullName);
         Assert.True(isRegistered);
     }
@@ -41,10 +47,13 @@ public class InstallationDetectionTests : IDisposable
     [Fact]
     public void MissingRegistrationRequiresFreshInstallation()
     {
+        // arrange
         var registry = new RegisteredInstallation(null);
 
+        // act
         var result = registry.GetInstallationForUpdate(out var isRegistered);
 
+        // assert
         Assert.Null(result);
         Assert.False(isRegistered);
     }

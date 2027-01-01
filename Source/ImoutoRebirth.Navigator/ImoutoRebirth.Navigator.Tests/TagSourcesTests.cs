@@ -17,6 +17,7 @@ public class TagSourcesTests
     [Fact]
     public async Task FailedRefreshAfterCreateKeepsTheNewIdAndDoesNotRepeatThePost()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         var created = new TagSource(9, false, false, "Agent");
@@ -26,12 +27,14 @@ public class TagSourcesTests
         client.Setup(x => x.UpdateTagSourceAsync(created.Id, It.IsAny<UpdateTagSourceRequest>())).Returns(Task.CompletedTask);
         var vm = new TagSourcesVM(client.Object) { Name = "Agent" };
 
+        // act
         var saving = vm.SaveCommand.ExecuteAsync(null);
         vm.CanEdit.Should().BeFalse();
         vm.IsIdle.Should().BeFalse();
         pending.SetResult(created);
         await saving;
 
+        // assert
         vm.SelectedSource.Should().BeSameAs(created);
         vm.Sources.Should().ContainSingle();
         vm.CanEdit.Should().BeTrue();
@@ -44,6 +47,7 @@ public class TagSourcesTests
     [Fact]
     public async Task ConflictingNameKeepsTheDraftAndExplainsTheError()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         var source = new TagSource(9, false, false, "Agent");
@@ -55,8 +59,10 @@ public class TagSourcesTests
             Name = " PROPOSED NAME "
         };
 
+        // act
         await vm.SaveCommand.ExecuteAsync(null);
 
+        // assert
         vm.Error.Should().Be("A tag source with this name already exists.");
         vm.Name.Should().Be(" PROPOSED NAME ");
         vm.SelectedSource.Should().BeSameAs(source);
@@ -67,6 +73,7 @@ public class TagSourcesTests
     [Fact]
     public async Task RenamingKeepsTheArchiveStateWhenRefreshFails()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         var source = new TagSource(9, true, false, "Agent");
@@ -80,8 +87,10 @@ public class TagSourcesTests
             Name = " Reviewed "
         };
 
+        // act
         await vm.SaveCommand.ExecuteAsync(null);
 
+        // assert
         vm.Error.Should().Contain("load");
         vm.SelectedSource = other;
         vm.SelectedSource = vm.Sources.Single(x => x.Id == source.Id);
@@ -98,6 +107,7 @@ public class TagSourcesTests
     [InlineData(true, "Restore", "Archive")]
     public async Task ArchiveActionPreservesTheSavedNameAndUnsavedDraft(bool isArchived, string action, string nextAction)
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         var source = new TagSource(9, isArchived, false, "Agent");
@@ -106,9 +116,11 @@ public class TagSourcesTests
         client.Setup(x => x.GetTagSourcesAsync(It.IsAny<CancellationToken>())).ReturnsAsync([updated]);
         var vm = new TagSourcesVM(client.Object) { Sources = [source], SelectedSource = source, Name = "Draft" };
 
+        // act
         vm.ArchiveActionLabel.Should().Be(action);
         await vm.ChangeArchiveCommand.ExecuteAsync(null);
 
+        // assert
         vm.ArchiveActionLabel.Should().Be(nextAction);
         vm.SelectedSource.Should().BeSameAs(updated);
         vm.Name.Should().Be("Draft");
@@ -120,10 +132,12 @@ public class TagSourcesTests
     [Fact]
     public async Task BuiltInSourceHasNoEditOrArchiveAction()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         var vm = new TagSourcesVM(client.Object) { SelectedSource = new TagSource(3, false, true, "Manual") };
 
+        // assert
         vm.ShowEditor.Should().BeFalse();
         vm.IsCustomSource.Should().BeFalse();
         vm.SaveCommand.CanExecute(null).Should().BeFalse();
@@ -145,10 +159,12 @@ public class TagSourcesTests
         bool expectedCanUnbind,
         bool expectedIsEditable)
     {
+        // arrange
         var source = new FileTagSourceInfo(sourceId, "Agent", isBuiltIn);
         var fileTag = CreateFileTag("Counter", "Counter:1", source, isCounter: true);
         var vm = new BindedTagVM(fileTag, fileTag.FileId, null);
 
+        // assert
         fileTag.CanUnbind.Should().Be(expectedCanUnbind);
         vm.CanUnbind.Should().Be(expectedCanUnbind);
         fileTag.IsEditable.Should().Be(expectedIsEditable);
@@ -158,9 +174,11 @@ public class TagSourcesTests
     [Fact]
     public void TextWithACounterPrefixIsNotACounter()
     {
+        // arrange
         var fileTag = CreateFileTag("Text", "Counter:1", FileTagSourceInfo.Manual);
         var vm = new BindedTagVM(fileTag, fileTag.FileId, null);
 
+        // assert
         vm.IsCounterTag.Should().BeFalse();
         vm.Title.Should().Contain("Counter:1");
         vm.IncrementCounterCommand.CanExecute(null).Should().BeFalse();
@@ -177,9 +195,11 @@ public class TagSourcesTests
         int? expectedCount,
         bool canIncrement)
     {
+        // arrange
         var source = manual ? FileTagSourceInfo.Manual : new FileTagSourceInfo(9, "Manual", false);
         var tag = new BindedTagVM(CreateFileTag("Counter", value, source, isCounter: true), Guid.NewGuid(), null);
 
+        // assert
         tag.CounterCount.Should().Be(expectedCount);
         tag.IncrementCounterCommand.CanExecute(null).Should().Be(canIncrement);
     }
@@ -187,9 +207,11 @@ public class TagSourcesTests
     [Fact]
     public void UgoiraDelaysOnlyUseBuiltInTags()
     {
+        // arrange
         var custom = CreateFileTag("UgoiraFrameData", "invalid", new FileTagSourceInfo(9, "Manual", false));
         var manual = CreateFileTag("UgoiraFrameData", """{"data":[{"delay":50,"file":"1.jpg"}]}""", FileTagSourceInfo.Manual);
 
+        // assert
         UgoiraFrameData.GetDelays([custom]).Should().BeNull();
         UgoiraFrameData.GetDelays([custom, manual])!.Single().Delay.Should().Be(50);
     }
@@ -197,6 +219,7 @@ public class TagSourcesTests
     [Fact]
     public void LegacyResponseWithoutSourceDetailsStillResolvesManual()
     {
+        // arrange
         const string json = """
             {
               "tags": [
@@ -209,7 +232,10 @@ public class TagSourcesTests
             }
             """;
 
+        // act
         var response = JsonSerializer.Deserialize<DetailedFileInfo>(json)!;
+
+        // assert
         response.Tags.MapToModel().Single().Source.Should().Be(FileTagSourceInfo.Manual);
         response.Notes.MapToModel().Single().Source.Should().Be(FileTagSource.Danbooru);
     }

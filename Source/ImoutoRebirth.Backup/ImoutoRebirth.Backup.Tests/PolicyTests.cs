@@ -16,10 +16,12 @@ public class PolicyTests
         if (!OperatingSystem.IsWindows())
             return;
 
+        // arrange
         var settings = Storage.Protect("""{"InstallLocation":"original","Login":"user"}""", true);
         var connections = new JsonObject { ["configuration"] = settings, ["extra"] = "untouched" };
         var changes = new Dictionary<string, string> { ["Login"] = "new" };
 
+        // act
         Assert.Throws<InvalidDataException>(() => Storage.UpdateCredentials(connections, changes, _ => true));
         connections["credentialsAvailable"] = false;
         Assert.False(Storage.UpdateCredentials(connections, changes, _ => throw new InvalidOperationException()));
@@ -27,6 +29,7 @@ public class PolicyTests
         Assert.Throws<InvalidDataException>(() => Storage.UpdateCredentials(connections, changes, path => path == "another"));
         Assert.Equal(settings, connections["configuration"]!.GetValue<string>());
 
+        // assert
         Assert.True(Storage.UpdateCredentials(connections, changes, path => path == "original"));
         var updated = connections["configuration"]!.GetValue<string>();
         Assert.False(Storage.UpdateCredentials(connections, changes, path => path == "original"));
@@ -42,6 +45,7 @@ public class PolicyTests
         var root = Directory.CreateTempSubdirectory();
         try
         {
+            // arrange
             var config = Path.Combine(root.FullName, "settings.json");
             var key = Path.Combine(root.FullName, "password.bin");
             var settings = new BackupSettings();
@@ -49,6 +53,7 @@ public class PolicyTests
             if (hasPassword)
                 Storage.Save(key, "original");
 
+            // act
             Assert.Throws<IOException>(() => BackupSettingsWriter.Save(
                 config,
                 key,
@@ -59,6 +64,8 @@ public class PolicyTests
                     Assert.Equal("replacement", Storage.Read<string>(key));
                     throw new IOException("Registration failed");
                 }));
+
+            // assert
             Assert.Equal(settings, Storage.Read<BackupSettings>(config));
             Assert.Equal(hasPassword, File.Exists(key));
             if (hasPassword)
@@ -76,6 +83,7 @@ public class PolicyTests
         var root = Directory.CreateTempSubdirectory();
         try
         {
+            // arrange
             var owner = Guid.NewGuid();
             var catalog = new Catalog();
             BackupItem Archive(int year, int day)
@@ -98,6 +106,7 @@ public class PolicyTests
             BackupItem[] all = [old, last, current];
             var policy = new Retention(1, 1, 1, null);
 
+            // act
             Assert.Same(old, Assert.Single(History.Classify(all, owner, catalog, policy)));
             Assert.True(History.CanRotate(all, catalog));
 
@@ -107,6 +116,7 @@ public class PolicyTests
 
             catalog.Verified.Remove(last.Id);
 
+            // assert
             Assert.Empty(History.Classify(all, owner, catalog, policy));
             Assert.Equal("Yearly", old.Category);
         }
@@ -125,9 +135,13 @@ public class PolicyTests
         var root = Directory.CreateTempSubdirectory();
         try
         {
+            // arrange
             var path = Path.Combine(root.FullName, "backup.settings.json");
+
+            // act
             var first = BackupInstallation.ReadSettings(path, null);
 
+            // assert
             Assert.True(first.Enabled);
             Assert.Equal("03:00", first.Schedule.Time);
 
@@ -146,10 +160,14 @@ public class PolicyTests
     [Fact]
     public void DefaultsAndScheduleRoundTrip()
     {
+        // arrange
         var settings = new BackupSettings();
+
+        // act
         var json = JsonSerializer.Serialize(settings, Storage.Json);
         var copy = JsonSerializer.Deserialize<BackupSettings>(json, Storage.Json)!;
 
+        // assert
         Assert.Equal(settings, copy);
         Assert.True(copy.Enabled);
         Assert.Equal(new Retention(7, 4, 12, null), copy.Retention);
@@ -165,14 +183,17 @@ public class PolicyTests
     [Fact]
     public void SanitizesSecretsAndUnknownFields()
     {
+        // arrange
         var json = """
             {"RoomPort":"123","HarpySavePath":"D:\\Pictures","NewCredential":"secret",
             "RoomConnectionString":"Host=db;Password=secret","DanbooruApiKey":"secret","KekkaiAuthToken":"secret",
             "ExHentaiIpbPassHash":"secret","SankakuLogin":"secret","OpenSearchUri":"https://user:secret@example.com"}
             """;
 
+        // act
         var result = Profiles.Sanitize(json);
 
+        // assert
         Assert.DoesNotContain("secret", result);
         Assert.Contains("Pictures", result);
         Assert.Contains("123", result);
@@ -182,6 +203,7 @@ public class PolicyTests
     [Fact]
     public void ProtectsForeignManualUnreadableChangedAndUnknownArchives()
     {
+        // arrange
         var owner = Guid.NewGuid();
         var now = DateTimeOffset.Now;
         var catalog = new Catalog();
@@ -205,8 +227,10 @@ public class PolicyTests
         var manual = Item("manual", owner, "Manual");
         var other = Item("other", Guid.NewGuid());
 
+        // act
         var expired = History.Classify([latest, old, unknown, broken, manual, other], owner, catalog, new());
 
+        // assert
         Assert.Same(old, Assert.Single(expired));
         Assert.Equal("Manual", manual.Category);
         Assert.Equal("Other installation", other.Category);
@@ -216,6 +240,7 @@ public class PolicyTests
     [Fact]
     public void KeepsOnePerAvailablePeriodAcrossLeapDayAndIsoBoundary()
     {
+        // arrange
         var owner = Guid.NewGuid();
         var catalog = new Catalog();
         var dates = new[] { "2024-02-29", "2024-02-28", "2023-12-20", "2021-01-01", "2020-12-31" };
@@ -227,8 +252,10 @@ public class PolicyTests
             return new BackupItem(x, 0, header);
         }).ToArray();
 
+        // act
         History.Classify(items, owner, catalog, new Retention(1, null, 1, null));
 
+        // assert
         Assert.Contains("Weekly", items[3].Reasons);
         Assert.DoesNotContain("Weekly", items[4].Reasons);
 

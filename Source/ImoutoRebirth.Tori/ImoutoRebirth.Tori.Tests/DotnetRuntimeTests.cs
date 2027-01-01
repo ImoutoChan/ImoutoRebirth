@@ -12,13 +12,16 @@ public class DotnetRuntimeTests
     [InlineData("windowsdesktop", "windowsdesktop-runtime")]
     public async Task SelectInstaller_ShouldUseStableWindowsX64PatchAndVerifyItsHash(string component, string package)
     {
+        // arrange
         var runtime = component == "windowsdesktop" ? DotnetRuntime.Desktop : DotnetRuntime.AspNet;
         var bytes = "test installer"u8.ToArray();
         var checksum = Convert.ToHexStringLower(SHA512.HashData(bytes));
         var metadata = Metadata(component, package, checksum);
 
+        // act
         var installer = runtime.SelectInstaller(metadata, new Version(11, 0, 0));
 
+        // assert
         installer.Url.Segments.Last().Should().Be($"{package}-11.0.2-win-x64.exe");
         installer.Algorithm.Should().Be(HashAlgorithmName.SHA512);
 
@@ -35,8 +38,10 @@ public class DotnetRuntimeTests
     [InlineData("11.1.0")]
     public void SelectInstaller_ShouldRejectIncompatibleReleases(string minimum)
     {
+        // arrange
         var metadata = Metadata("windowsdesktop", "windowsdesktop-runtime", "unused");
 
+        // assert
         Assert.Throws<InvalidDataException>(() => DotnetRuntime.Desktop.SelectInstaller(metadata, Version.Parse(minimum)));
     }
 
@@ -45,8 +50,10 @@ public class DotnetRuntimeTests
     [InlineData("https://builds.dotnet.microsoft.com.example.org")]
     public void SelectInstaller_ShouldRejectUntrustedUrls(string origin)
     {
+        // arrange
         var metadata = Metadata("windowsdesktop", "windowsdesktop-runtime", "unused", origin);
 
+        // assert
         Assert.Throws<InvalidDataException>(() => DotnetRuntime.Desktop.SelectInstaller(metadata, new Version(11, 0, 0)));
     }
 

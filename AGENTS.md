@@ -10,10 +10,10 @@
 - Use primary constructors only in records.
 - Separate adjacent methods with exactly one blank line, including expression-bodied methods. Follow the same rule for adjacent properties and events.
 - Separate logical blocks within methods with blank lines.
-- Do not add code comments. Use clear names for methods, types, and variables. Extract a step into a descriptively named method when it makes the code easier to read.
+- Do not add code comments, except `// arrange`, `// act`, and `// assert` section comments in tests. Use clear names for methods, types, and variables. Extract a step into a descriptively named method when it makes the code easier to read.
 - Check existing project extensions before writing a helper. Use `Any()` and `None()` to test for elements or an empty collection. Reserve `Count` for cases where the number matters.
 - Make methods `private` when used only inside their declaring type and `public` when called from other types. Avoid `internal` methods.
-- Group related statements by purpose, including in constructors, conditional branches and tests. Separate setup, execution and assertions with blank lines.
+- Group related statements by purpose, including in constructors, conditional branches and tests. Separate setup, execution and assertions with blank lines and `// arrange`, `// act`, `// assert` comments in tests.
 
 ## Project structure and dependencies
 

@@ -15,6 +15,7 @@ public class ImportFileSystemTests : IDisposable
     [InlineData("identical")]
     public void DuplicateRemovalRequiresASeparateVerifiedCopy(string scenario)
     {
+        // arrange
         var source = _root.CreateSubdirectory("source");
         var archive = _root.CreateSubdirectory("archive");
         var incoming = Path.Combine(source.FullName, "image.jpg");
@@ -25,8 +26,11 @@ public class ImportFileSystemTests : IDisposable
 
         var prepared = new SystemFilePreparedToMove(SystemFile.Create(new(incoming))!, retained);
         prepared.SetProblem(MoveProblem.AlreadyContains);
+
+        // act
         var result = Destination(archive).Move(prepared, source.FullName);
 
+        // assert
         Assert.False(result.RequireSave);
         if (scenario == "identical" && OperatingSystem.IsWindows())
         {
@@ -45,6 +49,7 @@ public class ImportFileSystemTests : IDisposable
     [Fact]
     public void InPlaceQuarantineIsAnchoredAtSourceAndExcludedFromLaterScans()
     {
+        // arrange
         var nested = _root.CreateSubdirectory("nested");
         var path = Path.Combine(nested.FullName, "image.jpg");
         File.WriteAllText(path, "contents");
@@ -53,8 +58,10 @@ public class ImportFileSystemTests : IDisposable
         var candidate = Assert.Single(source.GetAllFileInfo(destination));
         var prepared = source.PrepareFileToMove(SystemFile.Create(candidate)!, null, true);
 
+        // act
         var moved = destination.Move(prepared, _root.FullName);
 
+        // assert
         Assert.False(moved.RequireSave);
         Assert.Equal("contents", File.ReadAllText(Path.Combine(_root.FullName, "!WithoutHashError", "image.jpg")));
         Assert.Empty(source.GetAllFileInfo(destination));
@@ -66,6 +73,7 @@ public class ImportFileSystemTests : IDisposable
         if (!OperatingSystem.IsWindows())
             return;
 
+        // arrange
         var source = _root.CreateSubdirectory("source");
         var archive = _root.CreateSubdirectory("archive");
         var incoming = Path.Combine(source.FullName, "image.jpg");
@@ -74,8 +82,11 @@ public class ImportFileSystemTests : IDisposable
         File.Copy(incoming, existing);
 
         var prepared = new SystemFilePreparedToMove(SystemFile.Create(new(incoming))!);
+
+        // act
         var result = Destination(archive).Move(prepared, source.FullName);
 
+        // assert
         Assert.True(result.RequireSave);
         Assert.Equal(existing, result.MovedFileInfo.FullName);
         Assert.Equal("contents", File.ReadAllText(existing));

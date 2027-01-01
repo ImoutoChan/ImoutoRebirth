@@ -12,16 +12,20 @@ public class BitmapFileCacheTests
     [Fact]
     public void GetOrLoad_ReusesFrameAndOriginalSizeForSameViewport()
     {
+        // arrange
         var path = Path.GetTempFileName();
         try
         {
             var cache = new BitmapFileCache();
             var viewPort = new Size(8, 8);
             var originalSize = new Size(16, 12);
+
+            // act
             var first = cache.GetOrLoad(path, viewPort, () => (CreateBitmap(), originalSize));
             var repeated = cache.GetOrLoad(path, viewPort, () => throw new InvalidOperationException());
             var resized = cache.GetOrLoad(path, new Size(12, 12), () => (CreateBitmap(), originalSize));
 
+            // assert
             Assert.Same(first.Bitmap, repeated.Bitmap);
             Assert.Equal(originalSize, repeated.OriginalSize);
             Assert.True(repeated.Bitmap.IsFrozen);
@@ -36,6 +40,7 @@ public class BitmapFileCacheTests
     [Fact]
     public void GetOrLoad_RefreshesFrameWhenFileChanges()
     {
+        // arrange
         var path = Path.GetTempFileName();
         try
         {
@@ -43,7 +48,10 @@ public class BitmapFileCacheTests
             var first = cache.GetOrLoad(path, CreateBitmap);
             File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(5));
 
+            // act
             var updated = cache.GetOrLoad(path, CreateBitmap);
+
+            // assert
             Assert.NotSame(first, updated);
         }
         finally

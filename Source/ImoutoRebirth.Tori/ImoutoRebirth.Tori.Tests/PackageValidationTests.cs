@@ -10,38 +10,46 @@ public class PackageValidationTests : IDisposable
     [Fact]
     public void MissingRoomExecutableRejectsPackage()
     {
+        // arrange
         CreateLegacyPackage();
         File.Delete(Path.Combine(_package.FullName, "ImoutoRebirth.Room", "ImoutoRebirth.Room.Host.exe"));
 
+        // assert
         Assert.Throws<InvalidDataException>(() => WindowsServiceUpdater.ValidatePackage(_package));
     }
 
     [Fact]
     public void EmptyNavigatorAssemblyRejectsLegacyPackage()
     {
+        // arrange
         CreateLegacyPackage();
         File.WriteAllBytes(Path.Combine(_package.FullName, "ImoutoRebirth.Navigator", "ImoutoRebirth.Navigator.dll"), []);
 
+        // assert
         Assert.Throws<InvalidDataException>(() => WindowsServiceUpdater.ValidatePackage(_package));
     }
 
     [Fact]
     public void InventoryDetectsTruncatedDependency()
     {
+        // arrange
         CreateLegacyPackage();
         const string library = "ImoutoRebirth.Room/dependency.dll";
         File.WriteAllBytes(Path.Combine(_package.FullName, library), [1]);
         var inventory = JsonSerializer.Serialize(new Dictionary<string, long> { [library] = 2 });
         File.WriteAllText(Path.Combine(_package.FullName, "package-files.json"), inventory);
 
+        // assert
         Assert.Throws<InvalidDataException>(() => WindowsServiceUpdater.ValidatePackage(_package));
     }
 
     [Fact]
     public void CompleteLegacyPackagePassesValidation()
     {
+        // arrange
         CreateLegacyPackage();
 
+        // act
         WindowsServiceUpdater.ValidatePackage(_package);
     }
 

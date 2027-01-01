@@ -12,6 +12,7 @@ public class ExHentaiRequestTests
     [Fact]
     public async Task SearchApiAndAvailabilityShareOneIntervalAcrossProviders()
     {
+        // arrange
         using var http = new HttpTest();
         http.ForCallsTo("https://exhentai.org/*").RespondWith("/g/123/abc/");
         http.ForCallsTo("https://api.e-hentai.org/*").RespondWithJson(new { gmetadata = Array.Empty<object>() });
@@ -21,10 +22,12 @@ public class ExHentaiRequestTests
         var search = CreateProvider(clients, limiter, new ExHentaiAuthConfig("1", "hash", "cookie", "Browser/1.0"));
         var checker = CreateProvider(clients, limiter);
 
+        // act
         var result = search.DeepSearchMetadataAsync("sample");
         var available = checker.IsAvailable(CancellationToken.None);
         await Task.WhenAll(result, available);
 
+        // assert
         (await result).Should().BeEmpty();
         (await available).Should().BeTrue();
         (await checker.IsAvailable(CancellationToken.None)).Should().BeTrue();
@@ -45,6 +48,7 @@ public class ExHentaiRequestTests
     [InlineData(200, "Your IP address has been temporarily banned for excessive pageloads")]
     public async Task RestrictionStopsSearchAndAvailabilityAcrossProviders(int status, string body)
     {
+        // arrange
         using var http = new HttpTest();
         http.RespondWith(body, status);
         var clients = new FlurlClientCache();
@@ -52,9 +56,11 @@ public class ExHentaiRequestTests
         var first = CreateProvider(clients, limiter);
         var second = CreateProvider(clients, limiter);
 
+        // act
         var error = await Record.ExceptionAsync(() => first.DeepSearchMetadataAsync("sample"));
         var available = await second.IsAvailable(CancellationToken.None);
 
+        // assert
         error.Should().NotBeNull();
         available.Should().BeFalse();
         await Assert.ThrowsAsync<ExHentaiMetadataProviderException>(() => second.GetGalleryIds("another"));

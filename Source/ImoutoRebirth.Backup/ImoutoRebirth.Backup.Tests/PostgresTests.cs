@@ -16,6 +16,7 @@ public class PostgresTests
         if (Environment.GetEnvironmentVariable("IMOUTO_TEST_PG_BIN") is not { } bin)
             return;
 
+        // arrange
         var temp = Directory.CreateTempSubdirectory("ImoutoPgTest-");
         var data = Path.Combine(temp.FullName, "cluster");
 
@@ -103,10 +104,12 @@ public class PostgresTests
             var header = new Manifest(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.Now, "4", "Manual", true, false, 1, sizes);
             var archive = Path.Combine(temp.FullName, "sample" + BackupArchive.Extension);
 
+            // act
             BackupArchive.Write(archive, temp.FullName, header, pass, default);
             var destination = temp.CreateSubdirectory("restore").FullName;
             BackupArchive.Verify(archive, pass, destination);
 
+            // assert
             foreach (var name in BackupArchive.Databases)
             {
                 var db = "restored_" + name.ToLowerInvariant();

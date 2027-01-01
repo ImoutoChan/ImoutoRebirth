@@ -9,6 +9,7 @@ public class MetaParsingResultsTests
     [Fact]
     public void ShouldReturnAllSimpleTags()
     {
+        // arrange
         var generatedTags = Enumerable.Range(0, 11).Select(x => $"tag{x}").ToArray();
 
         var obj = new MetaParsingResults(
@@ -29,8 +30,10 @@ public class MetaParsingResultsTests
             notes: Array.Empty<Note>(),
             null);
 
+        // act
         var metaTags = obj.GetMetaTags().ToList();
 
+        // assert
         var stringTags = metaTags.Select(y => y.Value).ToArray();
 
         foreach (var x in generatedTags)
@@ -42,6 +45,7 @@ public class MetaParsingResultsTests
     [Fact]
     public void ShouldReturnPools()
     {
+        // arrange
         var generatedTags = Enumerable.Range(0, 10).Select(x => $"tag{x}").ToArray();
 
         var obj = new MetaParsingResults(
@@ -62,8 +66,10 @@ public class MetaParsingResultsTests
             notes: Array.Empty<Note>(),
             null);
 
+        // act
         var resultTagsValues = obj.GetMetaTags().ToArray();
 
+        // assert
         foreach (var tag in generatedTags)
         {
             resultTagsValues.Count(x => x.Tag == "Pool" && x.Value == tag).Should().Be(1);
@@ -73,6 +79,7 @@ public class MetaParsingResultsTests
     [Fact]
     public void ShouldReturnChildren()
     {
+        // arrange
         var generatedTags = Enumerable.Range(0, 10).Select(x => $"tag{x}").ToArray();
 
         var obj = new MetaParsingResults(
@@ -93,8 +100,10 @@ public class MetaParsingResultsTests
             notes: Array.Empty<Note>(),
             null);
             
+        // act
         var resultTagsValues = obj.GetMetaTags().ToArray();
 
+        // assert
         foreach (var tag in generatedTags)
         {
             resultTagsValues.Count(x => x.Tag == "Child" && x.Value == tag).Should().Be(1);
@@ -104,6 +113,7 @@ public class MetaParsingResultsTests
     [Fact]
     public void ShouldReturnUgoiraFrameData()
     {
+        // arrange
         var generatedTags = Enumerable.Range(0, 10).Select(x => $"tag{x}").ToArray();
 
         var obj = new MetaParsingResults(
@@ -124,8 +134,10 @@ public class MetaParsingResultsTests
             notes: Array.Empty<Note>(),
             new UgoiraFrameData("jpeg", new[] { new FrameData(10, "file") }));
             
+        // act
         var tags = obj.GetMetaTags().ToArray();
 
+        // assert
         tags.FirstOrDefault(x => x.Tag == "UgoiraFrameData").Should().NotBeNull();
         tags.FirstOrDefault(x => x.Tag == "UgoiraFrameData").Value.Should().NotBeEmpty();
     }

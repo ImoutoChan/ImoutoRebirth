@@ -8,6 +8,7 @@ public class Md5PresenceCacheTests
     [Fact]
     public async Task FindPresentReusesPositiveAndNegativeAnswers()
     {
+        // arrange
         using var cache = new Md5PresenceCache();
         var requests = new List<string[]>();
 
@@ -17,9 +18,11 @@ public class Md5PresenceCacheTests
             return Task.FromResult<IReadOnlyCollection<string>>(hashes.Where(hash => hash == "abc").ToArray());
         }
 
+        // act
         var first = await cache.FindPresent(["abc", "missing"], Load, CancellationToken.None);
         var second = await cache.FindPresent(["ABC", "MISSING", "new"], Load, CancellationToken.None);
 
+        // assert
         Assert.Equal(new[] { "abc" }, first);
         Assert.Equal(new[] { "ABC" }, second);
         Assert.Equal(new[] { "abc", "missing" }, requests[0]);
@@ -32,9 +35,11 @@ public class Md5PresenceCacheTests
     [InlineData(true)]
     public async Task InvalidationPreventsAnInFlightReadFromRefillingTheCache(bool clearAll)
     {
+        // arrange
         using var cache = new Md5PresenceCache();
         var loading = new TaskCompletionSource<IReadOnlyCollection<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        // act
         var inFlight = cache.FindPresent(["abc"], (_, _) => loading.Task, CancellationToken.None);
 
         if (clearAll)
@@ -54,6 +59,7 @@ public class Md5PresenceCacheTests
             (_, _) => Task.FromResult<IReadOnlyCollection<string>>([]),
             CancellationToken.None);
 
+        // assert
         Assert.Empty(current);
     }
 }

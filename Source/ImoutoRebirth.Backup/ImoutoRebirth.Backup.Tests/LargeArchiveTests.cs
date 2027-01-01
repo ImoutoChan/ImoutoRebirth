@@ -13,6 +13,7 @@ public class LargeArchiveTests
         var root = Directory.CreateTempSubdirectory("ImoutoZip64-");
         try
         {
+            // arrange
             var sizes = new Dictionary<string, long>();
             foreach (var name in BackupArchive.Parts)
             {
@@ -27,7 +28,10 @@ public class LargeArchiveTests
             var archive = Path.Combine(root.FullName, "large" + BackupArchive.Extension);
             var header = new Manifest(Guid.NewGuid(), Guid.NewGuid(), DateTimeOffset.Now, "4", "Manual", false, false, 1, sizes);
 
+            // act
             BackupArchive.Write(archive, root.FullName, header, null, default);
+
+            // assert
             Assert.True(new FileInfo(archive).Length > uint.MaxValue);
             Assert.Equal(header.BackupId, BackupArchive.Verify(archive, null).BackupId);
             const string sevenZip = @"C:\Program Files\7-Zip\7z.exe";

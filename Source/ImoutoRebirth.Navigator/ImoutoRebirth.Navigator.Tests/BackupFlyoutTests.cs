@@ -10,6 +10,7 @@ public class BackupFlyoutTests
     [Fact]
     public async Task BackupPanelsLoadWithMediaWarningAndIndependentPrivacyControls()
     {
+        // arrange
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
@@ -38,7 +39,11 @@ public class BackupFlyoutTests
             }
         });
         thread.SetApartmentState(ApartmentState.STA);
+
+        // act
         thread.Start();
+
+        // assert
         await completion.Task.WaitAsync(TimeSpan.FromSeconds(60));
     }
 }

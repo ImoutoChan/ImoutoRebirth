@@ -25,8 +25,10 @@ public class UpdateSignatureTests
     [InlineData(FileContents, "ImoutoRebirth-1.2.4.exe", false)]
     public async Task VerifiesThePackageAndItsReleaseVersion(string contents, string name, bool expected)
     {
+        // arrange
         using var file = new MemoryStream(Encoding.UTF8.GetBytes(contents));
 
+        // act
         var result = await MinisignSignature.VerifyAsync(
             file,
             Signature,
@@ -34,16 +36,19 @@ public class UpdateSignatureTests
             name,
             CancellationToken.None);
 
+        // assert
         Assert.Equal(expected, result);
     }
 
     [Fact]
     public async Task RejectsASignedInstallerRelabeledAsAnotherVersion()
     {
+        // arrange
         using var file = new MemoryStream(Encoding.UTF8.GetBytes(FileContents));
         const string otherFileName = "ImoutoRebirth-1.2.4.exe";
         var alteredSignature = Signature.Replace(FileName, otherFileName, StringComparison.Ordinal);
 
+        // act
         var result = await MinisignSignature.VerifyAsync(
             file,
             alteredSignature,
@@ -51,12 +56,14 @@ public class UpdateSignatureTests
             otherFileName,
             CancellationToken.None);
 
+        // assert
         Assert.False(result);
     }
 
     [Fact]
     public async Task RejectsAnInstallerWithoutItsMatchingSignatureBeforeDownloading()
     {
+        // arrange
         using var http = new HttpClient();
         var service = new UpdateService(http);
         var release = new GitHubRelease
@@ -70,6 +77,7 @@ public class UpdateSignatureTests
         };
         var update = ReleaseInfo.FromGitHubRelease(release);
 
+        // assert
         Assert.NotNull(update);
         await Assert.ThrowsAsync<InvalidDataException>(() => service.DownloadInstallerAsync(update));
     }

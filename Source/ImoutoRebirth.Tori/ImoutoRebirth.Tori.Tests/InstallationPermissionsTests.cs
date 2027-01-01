@@ -13,11 +13,15 @@ public class InstallationPermissionsTests
         if (!OperatingSystem.IsWindows())
             return;
 
+        // arrange
         var users = new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null);
+
+        // act
         var root = InstallationPermissions.RootPermissions();
         var service = InstallationPermissions.DirectoryPermissions(true);
         var desktop = InstallationPermissions.DirectoryPermissions(false);
 
+        // assert
         Assert.True(root.AreAccessRulesProtected);
         Assert.True(service.AreAccessRulesProtected);
         Assert.True(desktop.AreAccessRulesProtected);

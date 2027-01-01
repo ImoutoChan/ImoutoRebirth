@@ -27,8 +27,10 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public void CatalogValidatesFieldsAndAllowsBlankRemoval()
     {
+        // arrange
         var danbooru = SourceAccountCatalog.All[FileTagSource.Danbooru];
 
+        // assert
         danbooru.Validate(new Dictionary<string, string>
         {
             ["DanbooruLogin"] = "",
@@ -58,17 +60,21 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public void StoreDoesNotResolveInstallationDuringConstruction()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
 
+        // act
         var act = () => new TagSourcesVM(client.Object);
 
+        // assert
         act.Should().NotThrow();
     }
 
     [Fact]
     public async Task StoreRejectsRemoteLilinHostAndMismatchedPort()
     {
+        // arrange
         WriteJson("configuration.json", """
             {
               "LilinPort": "11302",
@@ -87,9 +93,11 @@ public class SourceAccountTests : IDisposable
             () => new NoopDisposable(),
             lilinHost: "http://localhost:11402/");
 
+        // act
         var remoteLoad = () => remoteStore.LoadAsync(FileTagSource.Danbooru, CancellationToken.None);
         var wrongPortLoad = () => wrongPortStore.LoadAsync(FileTagSource.Danbooru, CancellationToken.None);
 
+        // assert
         await remoteLoad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*local Lilin*");
         await wrongPortLoad.Should().ThrowAsync<InvalidOperationException>().WithMessage("*different Lilin port*");
 
@@ -122,6 +130,7 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task StoreLoadsMaskedSecretsUpdatesServicesAndRestarts()
     {
+        // arrange
         WriteJson("configuration.json", """
             {
               "LilinPort": "11302",
@@ -144,6 +153,7 @@ public class SourceAccountTests : IDisposable
             },
             lilinHost: "http://localhost:11302/");
 
+        // act
         var loaded = await store.LoadAsync(FileTagSource.Danbooru, CancellationToken.None);
         loaded["DanbooruLogin"].Should().Be("alice");
         loaded["DanbooruUserId"].Should().Be("42");
@@ -155,6 +165,7 @@ public class SourceAccountTests : IDisposable
             remove: false,
             CancellationToken.None);
 
+        // assert
         result.Saved.Should().BeTrue();
         result.FailedRestarts.Should().BeEmpty();
 
@@ -176,18 +187,22 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task StoreDoesNotWriteAnyFileWhenServiceSettingsAreMissingOrInvalid()
     {
+        // arrange
         const string originalConfig = """{"DanbooruLogin":"alice","DanbooruUserId":"42","DanbooruApiKey":"secret"}""";
         const string originalArachne = """{"DanbooruSettings":{"Login":"alice"}}""";
         WriteJson("configuration.json", originalConfig);
         WriteJson(@"Arachne\appsettings.Production.json", originalArachne);
 
         var store = new SourceConfigurationStore(_root, () => new NoopDisposable());
+
+        // act
         var missingAct = () => store.SaveAsync(
             FileTagSource.Danbooru,
             new Dictionary<string, string> { ["DanbooruLogin"] = "bob", ["DanbooruUserId"] = "99" },
             remove: false,
             CancellationToken.None);
 
+        // assert
         await missingAct.Should().ThrowAsync<FileNotFoundException>();
         File.ReadAllText(Path.Combine(_root.FullName, "configuration.json")).Should().Be(originalConfig);
         File.ReadAllText(Path.Combine(_root.FullName, @"Arachne\appsettings.Production.json")).Should().Be(originalArachne);
@@ -207,6 +222,7 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task StoreContinuesRestartingOtherServicesAndReportsFailures()
     {
+        // arrange
         WriteJson("configuration.json", """{"DanbooruLogin":"alice","DanbooruUserId":"42","DanbooruApiKey":"secret"}""");
         WriteJson(@"Arachne\appsettings.Production.json", """{"DanbooruSettings":{}}""");
         WriteJson(@"Harpy\appsettings.Production.json", """{"Danbooru":{}}""");
@@ -221,12 +237,14 @@ public class SourceAccountTests : IDisposable
                 return name != "ImoutoRebirth.Arachne";
             });
 
+        // act
         var result = await store.SaveAsync(
             FileTagSource.Danbooru,
             new Dictionary<string, string> { ["DanbooruLogin"] = "bob", ["DanbooruUserId"] = "99" },
             remove: false,
             CancellationToken.None);
 
+        // assert
         attempted.Should().BeEquivalentTo(["ImoutoRebirth.Arachne", "ImoutoRebirth.Harpy"]);
         result.Saved.Should().BeTrue();
         result.FailedRestarts.Should().ContainSingle().Which.Should().Be("ImoutoRebirth.Arachne");
@@ -235,16 +253,20 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task StoreRemovesAccountFromAllFiles()
     {
+        // arrange
         WriteJson("configuration.json", """{"SankakuLogin":"alice","SankakuPassword":"secret"}""");
         WriteJson(@"Arachne\appsettings.Production.json", """{"SankakuSettings":{"Login":"alice","Password":"secret"}}""");
 
         var store = new SourceConfigurationStore(_root, () => new NoopDisposable());
+
+        // act
         await store.SaveAsync(
             FileTagSource.Sankaku,
             new Dictionary<string, string>(),
             remove: true,
             CancellationToken.None);
 
+        // assert
         var config = ReadJson("configuration.json");
         config["SankakuLogin"]!.GetValue<string>().Should().Be("");
         config["SankakuPassword"]!.GetValue<string>().Should().Be("");
@@ -257,6 +279,7 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task AccountVmSupportsUnlockDraftTestAndRestartWarning()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         client.Setup(x => x.TestSourceConnectionAsync(
@@ -280,6 +303,7 @@ public class SourceAccountTests : IDisposable
         var row = new SourceRowVM(new TagSource(1, false, true, "Danbooru"), client.Object);
         using var vm = new SourceAccountVM(row, client.Object, store);
 
+        // act
         await vm.LoadAsync();
         vm.IsProtected.Should().BeTrue();
 
@@ -292,6 +316,8 @@ public class SourceAccountTests : IDisposable
         vm.Message.Should().Be("Draft · Authenticated");
 
         await vm.SaveCommand.ExecuteAsync(null);
+
+        // assert
         vm.MessageKind.Should().Be(SourceIndicator.Warning);
         vm.Message.Should().Contain("ImoutoRebirth.Arachne");
     }
@@ -299,6 +325,7 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task AccountVmTestsYanderePartialDraftThroughLilin()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         client.Setup(x => x.TestSourceConnectionAsync(
@@ -319,10 +346,12 @@ public class SourceAccountTests : IDisposable
         var row = new SourceRowVM(new TagSource(0, false, true, "Yandere"), client.Object);
         using var vm = new SourceAccountVM(row, client.Object, store);
 
+        // act
         await vm.LoadAsync();
         vm.Fields.Single(x => x.Property == "Login").Value = "bob";
         await vm.TestCommand.ExecuteAsync(null);
 
+        // assert
         vm.MessageKind.Should().Be(SourceIndicator.Success);
         vm.Message.Should().Be("Draft · Authenticated");
         client.Verify(
@@ -336,6 +365,7 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task TagSourcesVmLoadsStatusAndConnectionResults()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         client.Setup(x => x.GetTagSourcesAsync(It.IsAny<CancellationToken>()))
@@ -346,8 +376,11 @@ public class SourceAccountTests : IDisposable
             .ReturnsAsync([new SourceConnectionResult("OK", 1, SourceConnectionStatus.Authenticated)]);
 
         var vm = new TagSourcesVM(client.Object, new FakeStore());
+
+        // act
         await vm.RefreshCommand.ExecuteAsync(null);
 
+        // assert
         var danbooru = vm.Rows.Single(x => x.Source.Id == 1);
         var lamia = vm.Rows.Single(x => x.Source.Id == 8);
 
@@ -363,6 +396,7 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public void TagSourcesVmOrdersManualBelowBuiltInParsersAndAboveCustomSources()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         var vm = new TagSourcesVM(client.Object, new FakeStore())
@@ -377,12 +411,14 @@ public class SourceAccountTests : IDisposable
             ]
         };
 
+        // assert
         vm.Rows.Select(x => x.Source.Id).Should().Equal([0, 1, 8, 3, 9]);
     }
 
     [Fact]
     public void SourceRowVmShowsCheckingWhileParserAvailabilityIsPending()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         var row = new SourceRowVM(new TagSource(1, false, true, "Danbooru"), client.Object)
@@ -390,6 +426,7 @@ public class SourceAccountTests : IDisposable
             Parsing = new SourceParsingState(0, false, false, null, null, null, SourceParserStatus.Checking, 0, 1)
         };
 
+        // assert
         row.ParserLabel.Should().Be("Checking…");
         row.ParserHint.Should().Contain("checking");
     }
@@ -397,6 +434,7 @@ public class SourceAccountTests : IDisposable
     [Fact]
     public async Task SourceRowVmShowsUnavailableWhenConnectionCheckFailsOrIsMissing()
     {
+        // arrange
         using var http = new HttpClient();
         var client = new Mock<TagSourcesClient>(http);
         client.Setup(x => x.TestSourceConnectionAsync(
@@ -407,7 +445,10 @@ public class SourceAccountTests : IDisposable
 
         var row = new SourceRowVM(new TagSource(6, false, true, "ExHentai"), client.Object);
 
+        // act
         await row.CheckConnectionAsync(CancellationToken.None);
+
+        // assert
         row.ConnectionLabel.Should().Be("Unavailable");
 
         await row.CheckConnectionAsync(

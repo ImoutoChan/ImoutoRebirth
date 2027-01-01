@@ -16,6 +16,7 @@ public class SourceParsingTests
     [Fact]
     public async Task ConsumerMapsPendingCountsAndActualizingState()
     {
+        // arrange
         var now = new DateTimeOffset(2026, 1, 3, 2, 0, 0, TimeSpan.Zero);
         var lastNote = now.AddDays(-2);
 
@@ -45,8 +46,10 @@ public class SourceParsingTests
             .Callback<SourceParsingStates>(x => response = x)
             .Returns(Task.CompletedTask);
 
+        // act
         await consumer.Consume(context.Object);
 
+        // assert
         response.Should().NotBeNull();
         var danbooru = response!.Sources.Single(x => x.SourceId == (int)MetadataSource.Danbooru);
         var yandere = response.Sources.Single(x => x.SourceId == (int)MetadataSource.Yandere);

@@ -10,7 +10,10 @@ public class TextSourcesTests
     [Fact]
     public void BuiltInIdsAndMeidoSourcesStayStable()
     {
+        // act
         var names = WellKnownTagSources.All.OrderBy(x => x.Id).Select(x => (x.Id, x.Name));
+
+        // assert
         names.Should().Equal(
             (0, "Yandere"),
             (1, "Danbooru"),
@@ -29,9 +32,13 @@ public class TextSourcesTests
     [Fact]
     public void AddRejectsDuplicateNamesAndSkipsOccupiedIds()
     {
+        // arrange
         var sources = new TextSources([.. WellKnownTagSources.All, new(9, "Legacy", IsArchived: true)]);
+
+        // act
         var created = sources.Add("Agent");
 
+        // assert
         sources.Invoking(x => x.Add("  manual  ")).Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
         sources.Invoking(x => x.Add("LEGACY")).Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
         sources.Invoking(x => x.Add("agent")).Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
@@ -43,10 +50,12 @@ public class TextSourcesTests
     [Fact]
     public void RenameRejectsAnotherSourcesNameAndAllowsUpdatingItsOwnName()
     {
+        // arrange
         var sources = new TextSources(WellKnownTagSources.All);
         var source = sources.Add("Agent");
         var other = sources.Add("Other");
 
+        // act
         sources.Invoking(x => x.Update(source.Id, " other ", true))
             .Should().ThrowExactly<TagSourceNameAlreadyExistsException>();
         sources.Invoking(x => x.Update(source.Id, "lamia", true))
@@ -55,15 +64,21 @@ public class TextSourcesTests
 
         sources.Update(other.Id, "OTHER", true);
 
+        // assert
         sources.Sources.Single(x => x.Id == other.Id).Should().Be(other with { Name = "OTHER", IsArchived = true });
     }
 
     [Fact]
     public void NamesAreTrimmedBeforeCheckingTheirLength()
     {
+        // arrange
         var sources = new TextSources(WellKnownTagSources.All);
         var name = new string('a', 128);
+
+        // act
         var created = sources.Add($" {name} ");
+
+        // assert
         created.Name.Should().Be(name);
 
         sources.Update(created.Id, " Updated ", true);

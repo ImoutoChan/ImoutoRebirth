@@ -19,8 +19,10 @@ public class TagValueFilterTests
     [InlineData("=", "", true)]
     public void MatchesTagValue(string filter, string? value, bool expected)
     {
+        // arrange
         var tags = new[] { new FileTagEntity { Value = value } }.AsQueryable();
 
+        // assert
         Assert.Equal(expected, tags.MakeValueFilter(filter).Any());
     }
 }

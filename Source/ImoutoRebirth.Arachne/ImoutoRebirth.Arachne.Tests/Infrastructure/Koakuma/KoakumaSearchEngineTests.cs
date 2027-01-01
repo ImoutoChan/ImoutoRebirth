@@ -20,12 +20,15 @@ public class KoakumaSearchEngineTests
     [InlineData("My Wife Started Experimenting", "My Wife Started Experimenting Vol. 5", "[Yabitsu Touge] My Wife Started Experimenting 5.cbz")]
     public async Task Search_PicksTheGalleryWithTheMatchingIssueNumber(string wrongTitle, string expectedTitle, string fileName)
     {
+        // arrange
         var engine = CreateEngine(
             Gallery(11, wrongTitle, (KoakumaType.Circle, "yabitsu touge")),
             Gallery(12, expectedTitle, (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, fileName));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("12");
     }
 
@@ -45,10 +48,13 @@ public class KoakumaSearchEngineTests
     [InlineData("Series 2 Chapter 6", "Series 2 Chapter 5.cbz")]
     public async Task Search_ReportsNotFoundWhenIssueNumbersConflict(string galleryTitle, string fileName)
     {
+        // arrange
         var engine = CreateEngine(GalleryWithRawTitle(20, galleryTitle, (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, fileName));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.IsFound.Should().BeFalse();
     }
 
@@ -75,10 +81,13 @@ public class KoakumaSearchEngineTests
     [InlineData("Li Adventures", "Li Adventures.cbz")]
     public async Task Search_MatchesCompatibleGalleryTitle(string galleryTitle, string fileName)
     {
+        // arrange
         var engine = CreateEngine(GalleryWithRawTitle(30, galleryTitle, (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, fileName));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("30");
     }
 
@@ -97,53 +106,66 @@ public class KoakumaSearchEngineTests
     [InlineData("My Wife Started Experimenting 5", "[Yabitsu Touge] [Chinese].cbz")]
     public async Task Search_ReportsNotFoundWhenTitleDoesNotMatch(string galleryTitle, string fileName)
     {
+        // arrange
         var engine = CreateEngine(GalleryWithRawTitle(40, galleryTitle, (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, fileName));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.IsFound.Should().BeFalse();
     }
 
     [Fact]
     public async Task Search_DoesNotTreatShortLatinWordAsARomanIssueNumber()
     {
+        // arrange
         var engine = CreateEngine(
             Gallery(41, "Li Adventures 2", (KoakumaType.Circle, "yabitsu touge")),
             Gallery(42, "Vi Adventures 2", (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "Vi Adventures 2.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("42");
     }
 
     [Fact]
     public async Task Search_PrefersExactTitleWordOrderAndCoverage()
     {
+        // arrange
         var engine = CreateEngine(
             Gallery(50, "Experimenting Wife Started My 5", (KoakumaType.Circle, "yabitsu touge")),
             Gallery(51, "My Wife Started Experimenting 5 Extra Chapters", (KoakumaType.Circle, "yabitsu touge")),
             Gallery(52, "My Wife Started Experimenting 5", (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "[Yabitsu Touge] My Wife Started Experimenting 5.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("52");
     }
 
     [Fact]
     public async Task Search_PrefersTheGalleryWithMoreMatchingTitleWords()
     {
+        // arrange
         var engine = CreateEngine(
             Gallery(53, "My First", (KoakumaType.Circle, "yabitsu touge")),
             Gallery(54, "My First Summer Vacation Special", (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "My First Summer Vacation.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("54");
     }
 
     [Fact]
     public async Task Search_PrefersTheGalleryWhoseTitleMatchesOverOneWithMatchingTags()
     {
+        // arrange
         var galleryWithMatchingTags = Gallery(
             60,
             "My Started 5",
@@ -155,28 +177,34 @@ public class KoakumaSearchEngineTests
 
         var engine = CreateEngine(galleryWithMatchingTags, galleryWithMatchingTitle);
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "[Yabitsu Touge] My Wife Started Experimenting 5.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("61");
     }
 
     [Fact]
     public async Task Search_PicksTheGalleryOfTheMatchingAuthorOverTagOrOtherAuthor()
     {
+        // arrange
         var otherAuthor = Gallery(70, "My Wife Started Experimenting 5", (KoakumaType.Circle, "atelier hinata"));
         var themeTag = Gallery(71, "My Wife Started Experimenting 5", (KoakumaType.Tag, "wife"), (KoakumaType.Tag, "experimenting"));
         var matchingAuthor = Gallery(72, "My Wife Started Experimenting 5", (KoakumaType.Circle, "yabitsu touge"));
 
         var engine = CreateEngine(otherAuthor, themeTag, matchingAuthor);
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "[Yabitsu Touge] My Wife Started Experimenting 5.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("72");
     }
 
     [Fact]
     public async Task Search_PicksRequestedLanguageOverDefaultOrMoreMatchingTags()
     {
+        // arrange
         var englishWithTag = Gallery(
             80,
             "My Wife Started Experimenting 5",
@@ -191,14 +219,17 @@ public class KoakumaSearchEngineTests
 
         var engine = CreateEngine(englishWithTag, chinese);
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "[Yabitsu Touge] My Wife Started Experimenting 5 [Chinese].cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("81");
     }
 
     [Fact]
     public async Task Search_PrefersEnglishThenJapaneseWhenFileNameNamesNoLanguage()
     {
+        // arrange
         var chineseWithTag = Gallery(90, "My Wife Started Experimenting", (KoakumaType.Language, "chinese"), (KoakumaType.Tag, "wife"));
         var japanese = Gallery(91, "My Wife Started Experimenting", (KoakumaType.Language, "japanese"));
         var english = Gallery(92, "My Wife Started Experimenting", (KoakumaType.Language, "english"));
@@ -206,9 +237,11 @@ public class KoakumaSearchEngineTests
         var engineWithEnglish = CreateEngine(chineseWithTag, japanese, english);
         var engineWithoutEnglish = CreateEngine(chineseWithTag, japanese);
 
+        // act
         var englishResult = await engineWithEnglish.Search(new Image(ImageMd5, "My Wife Started Experimenting.cbz"));
         var japaneseResult = await engineWithoutEnglish.Search(new Image(ImageMd5, "My Wife Started Experimenting.cbz"));
 
+        // assert
         englishResult.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("92");
         japaneseResult.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("91");
     }
@@ -216,31 +249,38 @@ public class KoakumaSearchEngineTests
     [Fact]
     public async Task Search_IgnoresAFileNameGroupThatIsNotALanguage()
     {
+        // arrange
         var engine = CreateEngine(
             Gallery(95, "My Wife Started Experimenting", (KoakumaType.Language, "chinese"), (KoakumaType.Circle, "yabitsu touge")),
             Gallery(96, "My Wife Started Experimenting", (KoakumaType.Language, "english"), (KoakumaType.Circle, "yabitsu touge")));
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "[Ch] My Wife Started Experimenting.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("96");
     }
 
     [Fact]
     public async Task Search_PicksTheGalleryWithMoreTagsFromTheFileNameWhenTitlesAndLanguageTie()
     {
+        // arrange
         var withTag = Gallery(100, "My Wife Started Experimenting", (KoakumaType.Tag, "wife"), (KoakumaType.Tag, "ahegao"));
         var withoutTag = Gallery(101, "My Wife Started Experimenting", (KoakumaType.Tag, "ahegao"));
 
         var engine = CreateEngine(withoutTag, withTag);
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "[Yabitsu Touge] My Wife Started Experimenting 5.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("100");
     }
 
     [Fact]
     public async Task Search_KeepsTheLanguageFromFileNameForTheRepeatedSearch()
     {
+        // arrange
         var provider = new StubMetadataProvider(
             [
                 [],
@@ -251,8 +291,10 @@ public class KoakumaSearchEngineTests
             ]);
         var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "[Yabitsu Touge] My Wife Started Experimenting 5 [Chinese].cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.FileIdFromSource.Should().Be("111");
         provider.RequestedNames.Should().HaveCount(2);
     }
@@ -260,11 +302,14 @@ public class KoakumaSearchEngineTests
     [Fact]
     public async Task Search_DoesNotRepeatTheSearchWhenCleaningChangesNothing()
     {
+        // arrange
         var provider = new StubMetadataProvider([]);
         var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
+        // act
         var result = await engine.Search(new Image(ImageMd5, "My Wife Started Experimenting 5.cbz"));
 
+        // assert
         result.Should().BeOfType<Metadata>().Which.IsFound.Should().BeFalse();
         provider.RequestedNames.Should().ContainSingle();
     }

@@ -14,6 +14,7 @@ public class DodjiEntryVMTests
     [Fact]
     public async Task ViewportChange_ShouldDiscardWaitingCoverAndAllowRescheduling()
     {
+        // arrange
         using var queue = new AsyncThreadQueue();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -25,6 +26,7 @@ public class DodjiEntryVMTests
             await release.Task;
         }
 
+        // act
         queue.Add(HoldWorker);
         queue.Add(HoldWorker);
         try
@@ -38,6 +40,8 @@ public class DodjiEntryVMTests
         {
             release.SetResult();
         }
+
+        // assert
         Assert.Equal(2, await queue.Run(() => 2).WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
@@ -46,6 +50,7 @@ public class DodjiEntryVMTests
     [InlineData(false)]
     public async Task Load_ShouldFinishAndPublishFrozenCoverWhenAvailable(bool hasCover)
     {
+        // arrange
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cbz");
         try
         {
@@ -74,10 +79,13 @@ public class DodjiEntryVMTests
                 if (e.PropertyName == nameof(entry.IsLoading) && !entry.IsLoading)
                     finished.TrySetResult();
             };
+
+            // act
             entry.Load();
             entry.Load();
             await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
 
+            // assert
             if (hasCover)
             {
                 Assert.True(entry.Image?.IsFrozen);
@@ -99,6 +107,7 @@ public class DodjiEntryVMTests
     [InlineData(false)]
     public async Task Load_ShouldFinishWithoutCoverForMissingOrCorruptArchive(bool corrupt)
     {
+        // arrange
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.cbz");
         try
         {
@@ -112,8 +121,12 @@ public class DodjiEntryVMTests
                 if (e.PropertyName == nameof(entry.IsLoading) && !entry.IsLoading)
                     finished.TrySetResult();
             };
+
+            // act
             entry.Load();
             await finished.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            // assert
             Assert.Null(entry.Image);
         }
         finally

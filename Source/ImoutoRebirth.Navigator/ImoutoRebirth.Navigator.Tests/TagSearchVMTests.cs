@@ -18,10 +18,12 @@ public class TagSearchVMTests
     [InlineData(false)]
     public async Task SelectingAndEditingOneScopeDoesNotModifyTheOther(bool presetFirst)
     {
+        // arrange
         var tag = CreateTag("Favorite");
         using var http = new HttpClient();
         var vm = CreateSearch(tag, http);
 
+        // act
         if (presetFirst)
             await vm.SelectStaticTagCommand.ExecuteAsync("Favorite");
 
@@ -30,6 +32,7 @@ public class TagSearchVMTests
         await vm.SelectStaticTagCommand.ExecuteAsync("Favorite");
         await vm.SelectStaticTagCommand.ExecuteAsync("Favorite");
 
+        // assert
         vm.SelectedBindedTags.Should().HaveCount(2);
         var selected = vm.SelectedBindedTags.Last();
         var other = vm.SelectedBindedTags.First();
@@ -45,6 +48,7 @@ public class TagSearchVMTests
     [Fact]
     public async Task HistoryRestoresIndependentCriteriaWithTheirOriginalScopeAndDirection()
     {
+        // arrange
         var tag = CreateTag("Rate", true);
         using var http = new HttpClient();
         var vm = CreateSearch(tag, http);
@@ -54,7 +58,10 @@ public class TagSearchVMTests
         var preset = vm.SelectedBindedTags.First();
         vm.InvertSearchTypeCommand.Execute(preset);
 
+        // act
         vm.BackToPrevSearchCommand.Execute(null);
+
+        // assert
         var restored = vm.SelectedBindedTags.First();
         restored.Should().NotBeSameAs(preset);
         restored.SearchType.Should().Be(SearchType.Include);

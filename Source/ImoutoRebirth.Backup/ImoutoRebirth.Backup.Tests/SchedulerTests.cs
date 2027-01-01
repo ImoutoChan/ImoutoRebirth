@@ -16,6 +16,7 @@ public class SchedulerTests
         if (!OperatingSystem.IsWindows())
             return;
 
+        // arrange
         var expected = XDocument.Parse($"""
             <Task><Triggers><TimeTrigger>
               <Repetition><Interval>PT6H</Interval><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
@@ -31,9 +32,12 @@ public class SchedulerTests
             </TimeTrigger></Triggers></Task>
             """);
 
+        // act
         Assert.Equal(matches, ScheduledBackup.TriggersMatch(registered, expected));
 
         registered.Descendants("TimeTrigger").Single().Add(new XElement("Enabled", false));
+
+        // assert
         Assert.False(ScheduledBackup.TriggersMatch(registered, expected));
     }
 
@@ -46,11 +50,15 @@ public class SchedulerTests
         if (!OperatingSystem.IsWindows())
             return;
 
+        // arrange
         var settings = new BackupSettings { Schedule = new Schedule(frequency, Days: [DayOfWeek.Tuesday]) };
         var owner = WindowsIdentity.GetCurrent().User!.Value;
+
+        // act
         dynamic definition = ScheduledBackup.CreateDefinition(@"C:\Program Files\Imouto\Backup\Config", settings, owner);
         var xml = XDocument.Parse((string)definition.XmlText);
 
+        // assert
         Assert.Contains(xml.Descendants(), x => x.Name.LocalName == expected);
         Assert.Contains(xml.Descendants(), x => x.Name.LocalName == "StartWhenAvailable" && x.Value == "true");
         Assert.Contains(xml.Descendants(), x => x.Name.LocalName == "LogonType" && x.Value == "InteractiveToken");
