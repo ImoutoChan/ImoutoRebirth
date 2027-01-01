@@ -14,7 +14,7 @@ namespace ImoutoRebirth.Meido.DataAccess.Migrations
     [DbContext(typeof(MeidoDbContext))]
     partial class MeidoDbContextModelSnapshot : ModelSnapshot
     {
-        public override string LastMigrationId => "20261229003500_IndexParsingErrorsBySource";
+        public override string LastMigrationId => "20270102041500_RequeueKoakumaParsings";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {

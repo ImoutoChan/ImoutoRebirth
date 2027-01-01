@@ -14,7 +14,7 @@
 
 ### Arachne
 
-* Rename the **Schale** tag source to **Koakuma**, use its current API with stricter gallery matching, and keep processing requests left in the old queue. Existing tags stay as they are; new matches record Koakuma gallery ids.
+* Rename the **Schale** tag source to **Koakuma**, use its current API with stricter gallery matching, keep processing requests left in the old queue, and re-search existing Koakuma entries. Existing tags stay as they are if nothing new matches; new matches record Koakuma gallery ids.
 
 # v4.31.1
 
