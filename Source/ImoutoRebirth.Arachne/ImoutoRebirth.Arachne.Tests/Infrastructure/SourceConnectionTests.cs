@@ -305,15 +305,64 @@ public class SourceConnectionTests
     }
 
     [Fact]
-    public async Task SchaleChecksEntriesArray()
+    public async Task SchaleChecksGalleriesArray()
     {
+        // arrange
         using var http = new HttpTest();
-        http.RespondWith("""{"entries":[{"id":1}]}""", 200, new Dictionary<string, string> { ["Content-Type"] = "application/json" });
+        http.RespondWith("""{"data":[{"type":"galleries","id":"1"}]}""", 200, new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
         var provider = new SchaleMetadataProvider(_clients);
 
+        // act
         var result = await provider.CheckConnection(null, CancellationToken.None);
 
+        // assert
         result.Status.Should().Be(SourceConnectionState.Reachable);
+        http.CallLog.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task SchaleConfirmsAgeGateBeforeReportingConnection()
+    {
+        // arrange
+        using var http = new HttpTest();
+        http.RespondWith(
+            """{"errors":[{"status":"403","code":"age-gate","title":"Age confirmation needed"}]}""",
+            403,
+            new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
+        http.RespondWith("", 303, new Dictionary<string, string> { ["Set-Cookie"] = "__Host-prefs=eyJhZHVsdCI6dHJ1ZX0; Path=/" });
+        http.RespondWith("""{"data":[]}""", 200, new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
+        var provider = new SchaleMetadataProvider(_clients);
+
+        // act
+        var result = await provider.CheckConnection(null, CancellationToken.None);
+
+        // assert
+        result.Status.Should().Be(SourceConnectionState.Reachable);
+        http.CallLog.Should().HaveCount(3);
+        http.CallLog[1].Request.Verb.Should().Be(HttpMethod.Post);
+    }
+
+    [Fact]
+    public async Task SchaleReportsDeniedAccessWhenAgeGateStaysClosed()
+    {
+        // arrange
+        using var http = new HttpTest();
+        http.RespondWith(
+            """{"errors":[{"status":"403","code":"age-gate","title":"Age confirmation needed"}]}""",
+            403,
+            new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
+        http.RespondWith(
+            """{"errors":[{"status":"403","code":"age-gate","title":"Age confirmation needed"}]}""",
+            403,
+            new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
+        var provider = new SchaleMetadataProvider(_clients);
+
+        // act
+        var result = await provider.CheckConnection(null, CancellationToken.None);
+
+        // assert
+        result.Status.Should().Be(SourceConnectionState.Unavailable);
+        result.Message.Should().Be("Access was denied by the source.");
     }
 
     [Fact]

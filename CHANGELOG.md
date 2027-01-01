@@ -12,6 +12,10 @@
 * Middle-click an image to open it in PhotoCraft or Paint from the Microsoft Store. **Edit With** also detects more Photoshop installations and prefers 64-bit IrfanView when both versions are installed.
 * Keep all editor buttons visible in narrow windows and show an error if an editor fails to start.
 
+### Arachne
+
+* Find metadata on **Schale** again. The source moved to Koakuma, so searches now go to its current API and confirm the age gate when the source asks for it. Tags found earlier stay as they are; new matches record Koakuma gallery ids instead of the old Schale ids.
+
 # v4.31.1
 
 ### Highlights

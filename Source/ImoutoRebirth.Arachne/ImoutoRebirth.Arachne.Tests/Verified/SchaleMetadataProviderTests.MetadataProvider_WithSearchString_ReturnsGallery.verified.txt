@@ -1,40 +1,44 @@
 ﻿{
-  Title: My Wife Started Experimenting -Desperate Housewife-,
+  Title: My Wife Started Experimenting 5,
   Authors: [
     {
       Type: Artist,
       Name: ootori mahiro
+    },
+    {
+      Type: Circle,
+      Name: yabitsu touge
     }
   ],
   Publisher: ,
   Tags: [
     {
-      Name: ahegao
+      Type: Language,
+      Name: english
     },
     {
-      Name: big penis
-    },
-    {
-      Name: blowjob
-    },
-    {
-      Name: bukkake
-    },
-    {
-      Name: fingering
-    },
-    {
-      Name: lingerie
-    },
-    {
-      Name: masturbation
-    },
-    {
-      Name: nakadashi
+      Type: Language,
+      Name: translated
     },
     {
       Type: Artist,
       Name: ootori mahiro
+    },
+    {
+      Type: Circle,
+      Name: yabitsu touge
+    },
+    {
+      Type: Parody,
+      Name: original work
+    },
+    {
+      Type: Female,
+      Name: big breasts
+    },
+    {
+      Type: Female,
+      Name: business suit
     },
     {
       Type: Female,
@@ -58,15 +62,73 @@
     },
     {
       Type: Mixed,
+      Name: fffm foursome
+    },
+    {
+      Type: Mixed,
       Name: group
     },
     {
-      Type: Language,
-      Name: english
+      Name: ahegao
     },
     {
-      Type: Language,
-      Name: translated
+      Name: bathroom
+    },
+    {
+      Name: big penis
+    },
+    {
+      Name: blowjob
+    },
+    {
+      Name: booty
+    },
+    {
+      Name: bukkake
+    },
+    {
+      Name: deepthroat
+    },
+    {
+      Name: fingering
+    },
+    {
+      Name: fivesome plus
+    },
+    {
+      Name: light hair
+    },
+    {
+      Name: lingerie
+    },
+    {
+      Name: masturbation
+    },
+    {
+      Name: nakadashi
+    },
+    {
+      Name: ponytail
+    },
+    {
+      Name: short hair
+    },
+    {
+      Name: twintails
+    },
+    {
+      Name: very long hair
+    },
+    {
+      Name: x-ray
+    },
+    {
+      Type: Other,
+      Name: story arc
+    },
+    {
+      Type: Other,
+      Name: uncensored
     }
   ],
   Languages: [
@@ -79,8 +141,7 @@
       Name: translated
     }
   ],
-  GalleryId: 24929,
-  GalleryToken: 221a6bd176fe,
-  PostedAt: 2025-02-02 01:11:28.25 +0,
-  FileIdFromSource: 24929|221a6bd176fe
+  GalleryId: 15516,
+  PostedAt: 2025-02-02 01:11:28 +0,
+  FileIdFromSource: 15516
 }
