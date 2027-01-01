@@ -3,7 +3,7 @@ using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 using ImoutoRebirth.Arachne.Core.Models;
 using ImoutoRebirth.Arachne.Infrastructure.Abstract;
 using ImoutoRebirth.Arachne.Infrastructure.ExHentai;
-using ImoutoRebirth.Arachne.Infrastructure.Schale;
+using ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 using Mackiovello.Maybe;
 
 namespace ImoutoRebirth.Arachne.Infrastructure;
@@ -13,19 +13,19 @@ internal class SearchEngineProvider : ISearchEngineProvider
     private readonly IEnumerable<IBooruLoaderFabric> _booruLoaderFabrics;
     private readonly BooruSearchEngine.IFactory _booruSearchEngineFactory;
     private readonly ExHentaiSearchEngine _exHentaiSearchEngine;
-    private readonly SchaleSearchEngine _schaleSearchEngine;
+    private readonly KoakumaSearchEngine _koakumaSearchEngine;
     private readonly Dictionary<SearchEngineType, ISearchEngine> _searchEngineCache;
 
     public SearchEngineProvider(
         IEnumerable<IBooruLoaderFabric> booruLoaderFabrics, 
         BooruSearchEngine.IFactory booruSearchEngineFactory,
         ExHentaiSearchEngine exHentaiSearchEngine,
-        SchaleSearchEngine schaleSearchEngine)
+        KoakumaSearchEngine koakumaSearchEngine)
     {
         _booruLoaderFabrics = booruLoaderFabrics;
         _booruSearchEngineFactory = booruSearchEngineFactory;
         _exHentaiSearchEngine = exHentaiSearchEngine;
-        _schaleSearchEngine = schaleSearchEngine;
+        _koakumaSearchEngine = koakumaSearchEngine;
         _searchEngineCache = new Dictionary<SearchEngineType, ISearchEngine>();
     }
 
@@ -55,8 +55,8 @@ internal class SearchEngineProvider : ISearchEngineProvider
         if (type == SearchEngineType.ExHentai)
             return _exHentaiSearchEngine;
 
-        if (type == SearchEngineType.Schale)
-            return _schaleSearchEngine;
+        if (type == SearchEngineType.Koakuma)
+            return _koakumaSearchEngine;
 
         var fabric = _booruLoaderFabrics.SingleMaybe(x => x.ForType == type);
         var loaderFabric = fabric.SelectOrElse(x => x, () => throw new NotImplementedException());

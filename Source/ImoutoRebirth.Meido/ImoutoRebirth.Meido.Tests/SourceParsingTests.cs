@@ -50,7 +50,7 @@ public class SourceParsingTests
         response.Should().NotBeNull();
         var danbooru = response!.Sources.Single(x => x.SourceId == (int)MetadataSource.Danbooru);
         var yandere = response.Sources.Single(x => x.SourceId == (int)MetadataSource.Yandere);
-        var schale = response.Sources.Single(x => x.SourceId == (int)MetadataSource.Schale);
+        var koakuma = response.Sources.Single(x => x.SourceId == (int)MetadataSource.Koakuma);
 
         danbooru.Pending.Should().Be(42);
         danbooru.Errors.Should().Be(7);
@@ -64,6 +64,6 @@ public class SourceParsingTests
         yandere.HistoryEnabled.Should().BeFalse();
         yandere.LastTagHistoryId.Should().BeNull();
 
-        schale.HistoryEnabled.Should().BeFalse();
+        koakuma.HistoryEnabled.Should().BeFalse();
     }
 }

@@ -19,7 +19,7 @@ public class TextSourcesTests
             (4, "Gelbooru"),
             (5, "Rule34"),
             (6, "ExHentai"),
-            (7, "Schale"),
+            (7, "Koakuma"),
             (8, "Lamia"));
 
         WellKnownTagSources.All.Should().OnlyContain(x => x.IsBuiltIn && !x.IsArchived);

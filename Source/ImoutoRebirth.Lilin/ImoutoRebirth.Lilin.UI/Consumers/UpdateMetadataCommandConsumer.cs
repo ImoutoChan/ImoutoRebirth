@@ -44,7 +44,7 @@ public class UpdateMetadataCommandConsumer : IConsumer<UpdateMetadataCommand>
             MetadataSource.Gelbooru => WellKnownTagSources.Gelbooru.Id,
             MetadataSource.Rule34 => WellKnownTagSources.Rule34.Id,
             MetadataSource.ExHentai => WellKnownTagSources.ExHentai.Id,
-            MetadataSource.Schale => WellKnownTagSources.Schale.Id,
+            MetadataSource.Koakuma => WellKnownTagSources.Koakuma.Id,
             MetadataSource.Lamia => WellKnownTagSources.Lamia.Id,
             _ => throw new ArgumentOutOfRangeException(nameof(metadata), metadata, null)
         };

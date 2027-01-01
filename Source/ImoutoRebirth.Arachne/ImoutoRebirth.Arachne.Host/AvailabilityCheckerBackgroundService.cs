@@ -24,6 +24,7 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
     private HostReceiveEndpointHandle? _tagHistoryEndpointHandler;
     private HostReceiveEndpointHandle? _danbooruTagHistoryEndpointHandler;
     private HostReceiveEndpointHandle? _notesHistoryEndpointHandler;
+    private HostReceiveEndpointHandle? _renamedSourceEndpointHandler;
 
     public AvailabilityCheckerBackgroundService(
         IEnumerable<IAvailabilityProvider> availabilityProviders,
@@ -64,17 +65,22 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
 
         var danbooruAvailable = _availability.IsAvailable(SearchEngineType.Danbooru);
         var historyAvailable = danbooruAvailable || _availability.IsAvailable(SearchEngineType.Yandere);
-        _tagHistoryEndpointHandler = await SetHistoryEndpoint<LoadTagHistoryCommandConsumer>(
+        _tagHistoryEndpointHandler = await SetEndpoint<LoadTagHistoryCommandConsumer>(
             _tagHistoryEndpointHandler,
             historyAvailable,
             ct);
-        _danbooruTagHistoryEndpointHandler = await SetHistoryEndpoint<LoadDanbooruTagHistoryCommandConsumer>(
+        _danbooruTagHistoryEndpointHandler = await SetEndpoint<LoadDanbooruTagHistoryCommandConsumer>(
             _danbooruTagHistoryEndpointHandler,
             danbooruAvailable,
             ct);
-        _notesHistoryEndpointHandler = await SetHistoryEndpoint<LoadNoteHistoryCommandConsumer>(
+        _notesHistoryEndpointHandler = await SetEndpoint<LoadNoteHistoryCommandConsumer>(
             _notesHistoryEndpointHandler,
             historyAvailable,
+            ct);
+
+        _renamedSourceEndpointHandler = await SetEndpoint<SchaleSearchMetadataCommandConsumer>(
+            _renamedSourceEndpointHandler,
+            _availability.IsAvailable(SearchEngineType.Koakuma),
             ct);
     }
 
@@ -131,7 +137,7 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
                 SearchEngineType.Gelbooru => _busControl.ConnectNewConsumer<GelbooruSearchMetadataCommandConsumer>(_serviceProvider),
                 SearchEngineType.Rule34 => _busControl.ConnectNewConsumer<Rule34SearchMetadataCommandConsumer>(_serviceProvider),
                 SearchEngineType.ExHentai => _busControl.ConnectNewConsumer<ExHentaiSearchMetadataCommandConsumer>(_serviceProvider),
-                SearchEngineType.Schale => _busControl.ConnectNewConsumer<SchaleSearchMetadataCommandConsumer>(_serviceProvider),
+                SearchEngineType.Koakuma => _busControl.ConnectNewConsumer<KoakumaSearchMetadataCommandConsumer>(_serviceProvider),
                 _ => throw new ArgumentOutOfRangeException()
             };
             _endpointHandles[booruType] = handle;
@@ -157,7 +163,7 @@ internal class AvailabilityCheckerBackgroundService : BackgroundService
         }
     }
 
-    private async Task<HostReceiveEndpointHandle?> SetHistoryEndpoint<TConsumer>(
+    private async Task<HostReceiveEndpointHandle?> SetEndpoint<TConsumer>(
         HostReceiveEndpointHandle? handle,
         bool isAvailable,
         CancellationToken ct)

@@ -1,7 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using Flurl.Http.Configuration;
 using ImoutoRebirth.Arachne.Infrastructure.ExHentai;
-using ImoutoRebirth.Arachne.Infrastructure.Schale;
+using ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 using ImoutoRebirth.Common;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,14 +31,14 @@ internal static partial class Scripts
 
                 if (found.None())
                 {
-                    var schaleFound = await FindOnSchale(file.Name);
+                    var koakumaFound = await FindOnKoakuma(file.Name);
 
-                    var isFound = schaleFound.Any();
+                    var isFound = koakumaFound.Any();
                     Console.WriteLine(
-                        $"{++counter:000}/{files.Length:000} | {schaleFound.Any().ToString()[0]} ({schaleFound.Count:00}) | {file.Name} | ({schaleFound.FirstOrDefault()?.Title})");
+                        $"{++counter:000}/{files.Length:000} | {koakumaFound.Any().ToString()[0]} ({koakumaFound.Count:00}) | {file.Name} | ({koakumaFound.FirstOrDefault()?.Title})");
 
                     var newPath = isFound
-                        ? Path.Combine(targetFoundPath.FullName, $"schale-{schaleFound.Count:00}", file.Name)
+                        ? Path.Combine(targetFoundPath.FullName, $"koakuma-{koakumaFound.Count:00}", file.Name)
                         : Path.Combine(targetMissPath.FullName, file.Name);
 
                     new FileInfo(newPath).Directory?.Create();
@@ -87,9 +87,9 @@ internal static partial class Scripts
         return await provider.DeepSearchMetadataAsync(name);
     }
 
-    private static async Task<IReadOnlyCollection<SchaleMetadata>> FindOnSchale(string fileName)
+    private static async Task<IReadOnlyCollection<KoakumaMetadata>> FindOnKoakuma(string fileName)
     {
-        var provider = new SchaleMetadataProvider(new FlurlClientCache());
+        var provider = new KoakumaMetadataProvider(new FlurlClientCache());
 
         var name = Path.GetFileNameWithoutExtension(fileName);
 

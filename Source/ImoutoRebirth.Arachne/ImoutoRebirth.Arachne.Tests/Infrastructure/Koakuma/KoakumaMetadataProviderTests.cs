@@ -3,12 +3,12 @@ using AwesomeAssertions;
 using Flurl.Http.Configuration;
 using Flurl.Http.Testing;
 using ImoutoRebirth.Arachne.Core.Models;
-using ImoutoRebirth.Arachne.Infrastructure.Schale;
+using ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace ImoutoRebirth.Arachne.Tests.Infrastructure.Schale;
+namespace ImoutoRebirth.Arachne.Tests.Infrastructure.Koakuma;
 
-public class SchaleMetadataProviderTests
+public class KoakumaMetadataProviderTests
 {
     private const string GalleriesUrl = "https://koakuma.moe/api/v1/galleries";
     private const string GalleryName = "[Yabitsu Touge (Mahiro Ootori)] My Wife Started Experimenting 5";
@@ -112,7 +112,7 @@ public class SchaleMetadataProviderTests
         { "errors": [{ "status": "400", "code": "bad-request", "title": "Bad Request", "detail": "This search matches more than 2,500 tags. Use fewer or more specific terms." }] }
         """;
 
-    private static readonly string[] TagsFromPreviousSchaleSource =
+    private static readonly string[] TagsFromPreviousKoakumaSource =
     [
         "Language:english",
         "Language:translated",
@@ -143,7 +143,7 @@ public class SchaleMetadataProviderTests
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync("(C100) [Yabitsu Touge (Mahiro Ootori)] My Wife Started Experimenting 5 [English]");
@@ -213,14 +213,14 @@ public class SchaleMetadataProviderTests
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(GalleryName);
 
         // assert
         var tags = result.Single().Tags.Select(x => $"{x.Type}:{x.Name}");
-        tags.Should().Contain(TagsFromPreviousSchaleSource);
+        tags.Should().Contain(TagsFromPreviousKoakumaSource);
     }
 
     [Fact]
@@ -235,7 +235,7 @@ public class SchaleMetadataProviderTests
         });
         http.RespondWith("""{ "data": [] }""", 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(GalleryName);
@@ -259,13 +259,13 @@ public class SchaleMetadataProviderTests
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
         http.RespondWith(AgeGateError, (int)HttpStatusCode.Forbidden, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
         // assert
-        await act.Should().ThrowAsync<SchaleMetadataProviderException>().WithMessage("The source returned HTTP 403.");
+        await act.Should().ThrowAsync<KoakumaMetadataProviderException>().WithMessage("The source returned HTTP 403.");
         http.CallLog.Should().HaveCount(2);
         http.CallLog[1].Request.Verb.Should().Be(HttpMethod.Post);
     }
@@ -279,7 +279,7 @@ public class SchaleMetadataProviderTests
         http.RespondWith(NotFound, (int)HttpStatusCode.NotFound, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(GalleryName);
@@ -297,7 +297,7 @@ public class SchaleMetadataProviderTests
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(GalleryName);
@@ -315,13 +315,13 @@ public class SchaleMetadataProviderTests
         http.RespondWith(TooManyRequests, (int)HttpStatusCode.TooManyRequests, JsonApiHeaders());
         http.RespondWith(TooManyRequests, (int)HttpStatusCode.TooManyRequests, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
         // assert
-        await act.Should().ThrowAsync<SchaleMetadataProviderException>().WithMessage("The source returned HTTP 429.");
+        await act.Should().ThrowAsync<KoakumaMetadataProviderException>().WithMessage("The source returned HTTP 429.");
         http.CallLog.Should().HaveCount(2);
     }
 
@@ -337,7 +337,7 @@ public class SchaleMetadataProviderTests
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(GalleryName);
@@ -359,7 +359,7 @@ public class SchaleMetadataProviderTests
         http.RespondWith($$"""{ "data": [{{foundEntries}}] }""", 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(GalleryName);
@@ -378,7 +378,7 @@ public class SchaleMetadataProviderTests
         http.RespondWith(SearchResponse, 200, JsonApiHeaders());
         http.RespondWith(GalleryDetailResponse, 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(
@@ -403,14 +403,14 @@ public class SchaleMetadataProviderTests
         http.RespondWith(TooBroad, (int)HttpStatusCode.BadRequest, JsonApiHeaders());
         http.RespondWith(TooBroad, (int)HttpStatusCode.BadRequest, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var act = async () => await provider.SearchAsync(GalleryName);
 
         // assert
         await act.Should()
-            .ThrowAsync<SchaleMetadataProviderException>()
+            .ThrowAsync<KoakumaMetadataProviderException>()
             .WithMessage("The source rejects the search query as too broad.");
     }
 
@@ -421,7 +421,7 @@ public class SchaleMetadataProviderTests
         using var http = new HttpTest();
         http.RespondWith("", 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var available = await provider.IsAvailable(CancellationToken.None);
@@ -442,7 +442,7 @@ public class SchaleMetadataProviderTests
         http.RespondWith("", (int)HttpStatusCode.SeeOther, new Dictionary<string, string> { ["Set-Cookie"] = "__Host-prefs=eyJhZHVsdCI6dHJ1ZX0; Path=/" });
         http.RespondWith("", 200, JsonApiHeaders());
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var available = await provider.IsAvailable(CancellationToken.None);
@@ -461,11 +461,11 @@ public class SchaleMetadataProviderTests
     /// </summary>
     [Fact]
     [Trait("ExternalResourceRequired", "True")]
-    [Trait("ExternalResource", "Schale")]
+    [Trait("ExternalResource", "Koakuma")]
     public async Task AvailabilityChecker_ShouldReturnAvailable()
     {
         // arrange
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var available = await provider.IsAvailable(CancellationToken.None);
@@ -476,11 +476,11 @@ public class SchaleMetadataProviderTests
 
     [Fact]
     [Trait("ExternalResourceRequired", "True")]
-    [Trait("ExternalResource", "Schale")]
+    [Trait("ExternalResource", "Koakuma")]
     public async Task MetadataProvider_WithSearchString_ReturnsGallery()
     {
         // arrange
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
 
         // act
         var result = await provider.SearchAsync(GalleryName);
@@ -491,14 +491,14 @@ public class SchaleMetadataProviderTests
 
     [Fact]
     [Trait("ExternalResourceRequired", "True")]
-    [Trait("ExternalResource", "Schale")]
+    [Trait("ExternalResource", "Koakuma")]
     public async Task SearchEngine_WithSearchString_ReturnsGallery()
     {
         // arrange
         AssertionConfiguration.Current.Formatting.MaxLines = int.MaxValue;
 
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
-        var engine = new SchaleSearchEngine(provider, NullLogger<SchaleSearchEngine>.Instance);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
+        var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
         // act
         var result = await engine.Search(new Image("", $"{GalleryName}.cbz"));
@@ -513,12 +513,12 @@ public class SchaleMetadataProviderTests
 
     [Fact]
     [Trait("ExternalResourceRequired", "True")]
-    [Trait("ExternalResource", "Schale")]
+    [Trait("ExternalResource", "Koakuma")]
     public async Task SearchEngine_SameGalleryInSeveralLanguages_PicksTheMatchingOne()
     {
         // arrange
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
-        var engine = new SchaleSearchEngine(provider, NullLogger<SchaleSearchEngine>.Instance);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
+        var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
         // act
         var result = await engine.Search(
@@ -534,12 +534,12 @@ public class SchaleMetadataProviderTests
 
     [Fact]
     [Trait("ExternalResourceRequired", "True")]
-    [Trait("ExternalResource", "Schale")]
+    [Trait("ExternalResource", "Koakuma")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata5()
     {
         // arrange
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
-        var engine = new SchaleSearchEngine(provider, NullLogger<SchaleSearchEngine>.Instance);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
+        var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
         // act
         var result = await engine.Search(
@@ -554,12 +554,12 @@ public class SchaleMetadataProviderTests
 
     [Fact]
     [Trait("ExternalResourceRequired", "True")]
-    [Trait("ExternalResource", "Schale")]
+    [Trait("ExternalResource", "Koakuma")]
     public async Task SearchMetadataAsync_ValidResponse_ReturnsParsedMetadata6()
     {
         // arrange
-        var provider = new SchaleMetadataProvider(_flurlClientCache);
-        var engine = new SchaleSearchEngine(provider, NullLogger<SchaleSearchEngine>.Instance);
+        var provider = new KoakumaMetadataProvider(_flurlClientCache);
+        var engine = new KoakumaSearchEngine(provider, NullLogger<KoakumaSearchEngine>.Instance);
 
         // act
         var result = await engine.Search(

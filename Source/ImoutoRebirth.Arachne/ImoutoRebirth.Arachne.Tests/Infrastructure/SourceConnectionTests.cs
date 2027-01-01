@@ -9,7 +9,7 @@ using ImoutoRebirth.Arachne.Core.InfrastructureContracts;
 using ImoutoRebirth.Arachne.Infrastructure.ExHentai;
 using ImoutoRebirth.Arachne.Infrastructure.LoaderFabrics;
 using ImoutoRebirth.Arachne.Infrastructure.Models.Settings;
-using ImoutoRebirth.Arachne.Infrastructure.Schale;
+using ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
@@ -305,12 +305,12 @@ public class SourceConnectionTests
     }
 
     [Fact]
-    public async Task SchaleChecksGalleriesArray()
+    public async Task KoakumaChecksGalleriesArray()
     {
         // arrange
         using var http = new HttpTest();
         http.RespondWith("""{"data":[{"type":"galleries","id":"1"}]}""", 200, new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
-        var provider = new SchaleMetadataProvider(_clients);
+        var provider = new KoakumaMetadataProvider(_clients);
 
         // act
         var result = await provider.CheckConnection(null, CancellationToken.None);
@@ -321,7 +321,7 @@ public class SourceConnectionTests
     }
 
     [Fact]
-    public async Task SchaleConfirmsAgeGateBeforeReportingConnection()
+    public async Task KoakumaConfirmsAgeGateBeforeReportingConnection()
     {
         // arrange
         using var http = new HttpTest();
@@ -331,7 +331,7 @@ public class SourceConnectionTests
             new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
         http.RespondWith("", 303, new Dictionary<string, string> { ["Set-Cookie"] = "__Host-prefs=eyJhZHVsdCI6dHJ1ZX0; Path=/" });
         http.RespondWith("""{"data":[]}""", 200, new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
-        var provider = new SchaleMetadataProvider(_clients);
+        var provider = new KoakumaMetadataProvider(_clients);
 
         // act
         var result = await provider.CheckConnection(null, CancellationToken.None);
@@ -343,7 +343,7 @@ public class SourceConnectionTests
     }
 
     [Fact]
-    public async Task SchaleReportsDeniedAccessWhenAgeGateStaysClosed()
+    public async Task KoakumaReportsDeniedAccessWhenAgeGateStaysClosed()
     {
         // arrange
         using var http = new HttpTest();
@@ -355,7 +355,7 @@ public class SourceConnectionTests
             """{"errors":[{"status":"403","code":"age-gate","title":"Age confirmation needed"}]}""",
             403,
             new Dictionary<string, string> { ["Content-Type"] = "application/vnd.api+json" });
-        var provider = new SchaleMetadataProvider(_clients);
+        var provider = new KoakumaMetadataProvider(_clients);
 
         // act
         var result = await provider.CheckConnection(null, CancellationToken.None);

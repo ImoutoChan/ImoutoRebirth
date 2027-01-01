@@ -10,14 +10,14 @@ using ImoutoRebirth.Arachne.Core.Models;
 using ImoutoRebirth.Arachne.Infrastructure.Availability;
 using ImoutoRebirth.Common;
 
-namespace ImoutoRebirth.Arachne.Infrastructure.Schale;
+namespace ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 
-public interface ISchaleMetadataProvider
+public interface IKoakumaMetadataProvider
 {
-    Task<IReadOnlyCollection<SchaleMetadata>> SearchAsync(string galleryName);
+    Task<IReadOnlyCollection<KoakumaMetadata>> SearchAsync(string galleryName);
 }
 
-public record SchaleMetadata(
+public record KoakumaMetadata(
     string Title,
     IReadOnlyCollection<GalleryTag> Authors,
     string Publisher,
@@ -29,9 +29,9 @@ public record SchaleMetadata(
     public string FileIdFromSource => GalleryId.ToString(CultureInfo.InvariantCulture);
 }
 
-public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabilityProvider, IAvailabilityChecker
+public partial class KoakumaMetadataProvider : IKoakumaMetadataProvider, IAvailabilityProvider, IAvailabilityChecker
 {
-    private const string ClientKey = "schale";
+    private const string ClientKey = "koakuma";
     private const string BaseUrl = "https://koakuma.moe";
     private const string GalleriesPath = "api/v1/galleries";
 
@@ -46,10 +46,10 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
 
     private readonly IFlurlClientCache _flurlClientCache;
 
-    public SchaleMetadataProvider(IFlurlClientCache flurlClientCache)
+    public KoakumaMetadataProvider(IFlurlClientCache flurlClientCache)
         => _flurlClientCache = flurlClientCache;
 
-    public SearchEngineType ForType => SearchEngineType.Schale;
+    public SearchEngineType ForType => SearchEngineType.Koakuma;
 
     public IAvailabilityChecker CreateAvailabilityChecker() => this;
 
@@ -95,7 +95,7 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
             },
             ct);
 
-    public async Task<IReadOnlyCollection<SchaleMetadata>> SearchAsync(string galleryName)
+    public async Task<IReadOnlyCollection<KoakumaMetadata>> SearchAsync(string galleryName)
     {
         if (string.IsNullOrWhiteSpace(galleryName))
             return [];
@@ -112,7 +112,7 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
             search = await SearchGalleryIds(NarrowSearchTokens(searchTokens));
 
             if (search.QueryIsTooBroad)
-                throw new SchaleMetadataProviderException("The source rejects the search query as too broad.");
+                throw new KoakumaMetadataProviderException("The source rejects the search query as too broad.");
         }
 
         var galleryIds = search.GalleryIds;
@@ -134,7 +134,7 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
 
     private async Task<GalleryIdSearchResult> SearchGalleryIds(IReadOnlyList<string> searchTokens)
     {
-        const string searchThrottlerKey = "schale-search";
+        const string searchThrottlerKey = "koakuma-search";
 
         await Throttler.Get(searchThrottlerKey).UseAsync(SearchRateLimit);
 
@@ -210,7 +210,7 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
         if ((int)status / 100 == 2)
             return;
 
-        throw new SchaleMetadataProviderException($"The source returned HTTP {(int)status}.");
+        throw new KoakumaMetadataProviderException($"The source returned HTTP {(int)status}.");
     }
 
     private static TimeSpan GetThrottleRetryDelay(string body)
@@ -345,9 +345,9 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
     private static string UrlForGallery(int galleryId)
         => $"{GalleriesPath}/{galleryId.ToString(CultureInfo.InvariantCulture)}";
 
-    private static IReadOnlyCollection<SchaleMetadata> CreateMetadata(IReadOnlyCollection<GalleryDetailResponse> details)
+    private static IReadOnlyCollection<KoakumaMetadata> CreateMetadata(IReadOnlyCollection<GalleryDetailResponse> details)
     {
-        var metadata = new List<SchaleMetadata>();
+        var metadata = new List<KoakumaMetadata>();
 
         foreach (var detail in details)
         {
@@ -359,12 +359,12 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
             var tags = CreateTags(detail);
 
             metadata.Add(
-                new SchaleMetadata(
+                new KoakumaMetadata(
                     title.Title,
-                    tags.Where(y => y.Type is SchaleType.Artist or SchaleType.Circle).ToArray(),
+                    tags.Where(y => y.Type is KoakumaType.Artist or KoakumaType.Circle).ToArray(),
                     title.Publisher,
                     tags,
-                    tags.Where(y => y.Type == SchaleType.Language).ToArray(),
+                    tags.Where(y => y.Type == KoakumaType.Language).ToArray(),
                     galleryId,
                     attributes.PublishedAt
                 ));
@@ -383,30 +383,30 @@ public partial class SchaleMetadataProvider : ISchaleMetadataProvider, IAvailabi
             .Where(x => x.Type == "tags" && x.Attributes != null)
             .Select(x => x.Attributes!)
             .Where(x => !string.IsNullOrWhiteSpace(x.Name))
-            .Select(x => new GalleryTag(ToSchaleType(x.Namespace), x.Name!.ToLowerInvariant()))
+            .Select(x => new GalleryTag(ToKoakumaType(x.Namespace), x.Name!.ToLowerInvariant()))
             .ToArray();
     }
 
     private static bool TryGetGalleryId(string? id, out int galleryId)
         => int.TryParse(id, NumberStyles.None, CultureInfo.InvariantCulture, out galleryId);
 
-    private static SchaleType ToSchaleType(string? namespaceName)
+    private static KoakumaType ToKoakumaType(string? namespaceName)
         => namespaceName switch
         {
-            "artist" => SchaleType.Artist,
-            "group" => SchaleType.Circle,
-            "parody" => SchaleType.Parody,
-            "magazine" => SchaleType.Magazine,
-            "character" => SchaleType.Character,
-            "cosplayer" => SchaleType.Cosplayer,
-            "uploader" => SchaleType.Uploader,
-            "male" => SchaleType.Male,
-            "female" => SchaleType.Female,
-            "mixed" => SchaleType.Mixed,
-            "language" => SchaleType.Language,
-            "other" => SchaleType.Other,
-            "reclass" => SchaleType.Reclass,
-            _ => SchaleType.Tag,
+            "artist" => KoakumaType.Artist,
+            "group" => KoakumaType.Circle,
+            "parody" => KoakumaType.Parody,
+            "magazine" => KoakumaType.Magazine,
+            "character" => KoakumaType.Character,
+            "cosplayer" => KoakumaType.Cosplayer,
+            "uploader" => KoakumaType.Uploader,
+            "male" => KoakumaType.Male,
+            "female" => KoakumaType.Female,
+            "mixed" => KoakumaType.Mixed,
+            "language" => KoakumaType.Language,
+            "other" => KoakumaType.Other,
+            "reclass" => KoakumaType.Reclass,
+            _ => KoakumaType.Tag,
         };
 
     private static (string Title, string Publisher) ParseTitle(string? title)
@@ -460,9 +460,9 @@ internal record TagAttributes(
     [property: JsonPropertyName("name")] string? Name,
     [property: JsonPropertyName("namespace")] string? Namespace);
 
-public class SchaleMetadataProviderException(string message) : Exception(message);
+public class KoakumaMetadataProviderException(string message) : Exception(message);
 
-public enum SchaleType
+public enum KoakumaType
 {
     Tag = 0,
     Artist = 1,
@@ -481,4 +481,4 @@ public enum SchaleType
 }
 
 
-public record GalleryTag(SchaleType Type, string Name);
+public record GalleryTag(KoakumaType Type, string Name);

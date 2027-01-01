@@ -5,22 +5,22 @@ using Microsoft.Extensions.Logging;
 using System.Text.RegularExpressions;
 using System.Web;
 
-namespace ImoutoRebirth.Arachne.Infrastructure.Schale;
+namespace ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 
-public partial class SchaleSearchEngine : ISearchEngine
+public partial class KoakumaSearchEngine : ISearchEngine
 {
-    private readonly ISchaleMetadataProvider _metadataProvider;
-    private readonly ILogger<SchaleSearchEngine> _logger;
+    private readonly IKoakumaMetadataProvider _metadataProvider;
+    private readonly ILogger<KoakumaSearchEngine> _logger;
 
-    public SchaleSearchEngine(
-        ISchaleMetadataProvider metadataProvider,
-        ILogger<SchaleSearchEngine> logger)
+    public KoakumaSearchEngine(
+        IKoakumaMetadataProvider metadataProvider,
+        ILogger<KoakumaSearchEngine> logger)
     {
         _metadataProvider = metadataProvider;
         _logger = logger;
     }
 
-    public SearchEngineType SearchEngineType => SearchEngineType.Schale;
+    public SearchEngineType SearchEngineType => SearchEngineType.Koakuma;
 
     public async Task<SearchResult> Search(Image image)
     {
@@ -43,12 +43,12 @@ public partial class SchaleSearchEngine : ISearchEngine
         }
         catch (Exception e)
         {
-            _logger.LogError(e, "Error occurred while searching in Schale");
+            _logger.LogError(e, "Error occurred while searching in Koakuma");
             return new SearchError(image, SearchEngineType, e.ToString());
         }
     }
 
-    private SearchResult ToMetadata(Image image, IReadOnlyCollection<SchaleMetadata> metadata)
+    private SearchResult ToMetadata(Image image, IReadOnlyCollection<KoakumaMetadata> metadata)
     {
         var chosenMetadata = ChooseMetadata(image.FileName, metadata);
 
@@ -63,7 +63,7 @@ public partial class SchaleSearchEngine : ISearchEngine
             chosenMetadata.FileIdFromSource);
     }
 
-    private static IEnumerable<Tag> MapTags(SchaleMetadata metadata, string imageMd5, string fileName)
+    private static IEnumerable<Tag> MapTags(KoakumaMetadata metadata, string imageMd5, string fileName)
     {
         yield return ToTag("LocalMeta", "BooruPostId", metadata.FileIdFromSource);
         yield return ToTag("LocalMeta", "Md5", imageMd5);
@@ -76,35 +76,35 @@ public partial class SchaleSearchEngine : ISearchEngine
 
         foreach (var tag in metadata.Tags)
         {
-            if (tag.Type == SchaleType.Language)
+            if (tag.Type == KoakumaType.Language)
                 yield return ToTag("Meta", tag.Name);
 
-            else if (tag.Type == SchaleType.Parody)
+            else if (tag.Type == KoakumaType.Parody)
                 yield return ToTag("Copyright", tag.Name);
 
-            else if (tag.Type == SchaleType.Circle)
+            else if (tag.Type == KoakumaType.Circle)
                 yield return ToTag("Artist", tag.Name);
 
-            else if (tag.Type == SchaleType.Artist)
+            else if (tag.Type == KoakumaType.Artist)
                 yield return ToTag("Artist", tag.Name);
 
-            else if (tag.Type == SchaleType.Other)
+            else if (tag.Type == KoakumaType.Other)
                 yield return ToTag("Meta", tag.Name);
 
-            else if (tag.Type == SchaleType.Mixed)
+            else if (tag.Type == KoakumaType.Mixed)
                 yield return ToTag("General", tag.Name);
 
-            else if (tag.Type == SchaleType.Character)
+            else if (tag.Type == KoakumaType.Character)
                 yield return ToTag("Character", FlipCharacterName(tag.Name));
 
             else
             {
                 yield return ToTag("General", tag.Name);
 
-                if (tag.Type == SchaleType.Male)
+                if (tag.Type == KoakumaType.Male)
                     yield return ToTag("General", $"male:{tag.Name}");
 
-                if (tag.Type == SchaleType.Female)
+                if (tag.Type == KoakumaType.Female)
                     yield return ToTag("General", $"female:{tag.Name}");
             }
         }
@@ -125,7 +125,7 @@ public partial class SchaleSearchEngine : ISearchEngine
     public Task<LoadedNotesHistory> LoadChangesForNotesSince(DateTimeOffset lastProcessedNoteUpdateAt)
         => Task.FromResult(new LoadedNotesHistory([], lastProcessedNoteUpdateAt));
 
-    private static SchaleMetadata ChooseMetadata(string name, IReadOnlyCollection<SchaleMetadata> metadata)
+    private static KoakumaMetadata ChooseMetadata(string name, IReadOnlyCollection<KoakumaMetadata> metadata)
     {
         var potentialLanguageMatches = NameLanguageRegex().Matches(name);
 

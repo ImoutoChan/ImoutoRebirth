@@ -37,7 +37,7 @@ internal partial class SourceAccountVM : ObservableObject, IDisposable
         FileTagSource.Gelbooru or FileTagSource.Rule34 => "Post metadata",
         FileTagSource.Sankaku => "Tags and post metadata",
         FileTagSource.ExHentai => "Gallery metadata · Browser cookies",
-        FileTagSource.Schale => "Gallery metadata · Public API",
+        FileTagSource.Koakuma => "Gallery metadata · Public API",
         FileTagSource.Lamia => "Local file metadata",
         _ => "Tags added manually in Navigator"
     };

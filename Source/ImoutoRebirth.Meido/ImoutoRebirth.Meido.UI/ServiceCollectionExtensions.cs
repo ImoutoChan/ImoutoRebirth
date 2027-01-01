@@ -39,7 +39,7 @@ public static class ServiceCollectionExtensions
             .AddCommand<Rule34SearchMetadataCommand>()
             .AddCommand<SankakuSearchMetadataCommand>()
             .AddCommand<ExHentaiSearchMetadataCommand>()
-            .AddCommand<SchaleSearchMetadataCommand>()
+            .AddCommand<KoakumaSearchMetadataCommand>()
             .AddCommand<LoadTagHistoryCommand>()
             .AddCommand<LoadDanbooruTagHistoryCommand>()
             .AddCommand<LoadNoteHistoryCommand>();

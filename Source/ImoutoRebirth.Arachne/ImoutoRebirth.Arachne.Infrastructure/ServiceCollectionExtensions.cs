@@ -5,7 +5,7 @@ using ImoutoRebirth.Arachne.Infrastructure.Abstract;
 using ImoutoRebirth.Arachne.Infrastructure.ExHentai;
 using ImoutoRebirth.Arachne.Infrastructure.LoaderFabrics;
 using ImoutoRebirth.Arachne.Infrastructure.Models.Settings;
-using ImoutoRebirth.Arachne.Infrastructure.Schale;
+using ImoutoRebirth.Arachne.Infrastructure.Koakuma;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -37,11 +37,12 @@ public static class ServiceCollectionExtensions
                 exHentaiSettings.Igneous,
                 exHentaiSettings.UserAgent));
 
-        services.AddTransient<ISchaleMetadataProvider, SchaleMetadataProvider>();
-        services.AddTransient<SchaleMetadataProvider>();
+        services.AddSingleton<KoakumaMetadataProvider>();
+        services.AddSingleton<IKoakumaMetadataProvider>(sp => sp.GetRequiredService<KoakumaMetadataProvider>());
+        services.AddSingleton<IAvailabilityProvider>(sp => sp.GetRequiredService<KoakumaMetadataProvider>());
 
-        services.AddTransient<ISearchEngine, SchaleSearchEngine>();
-        services.AddTransient<SchaleSearchEngine>();
+        services.AddTransient<ISearchEngine, KoakumaSearchEngine>();
+        services.AddTransient<KoakumaSearchEngine>();
 
         // singleton: contains cache of loaders (ensure delays and such)
         services.AddSingleton<ISearchEngineProvider, SearchEngineProvider>();
@@ -67,7 +68,6 @@ public static class ServiceCollectionExtensions
         services.AddTransient<IAvailabilityProvider, GelbooruLoaderFabric>();
         services.AddTransient<IAvailabilityProvider, Rule34LoaderFabric>();
         services.AddTransient<IAvailabilityProvider, ExHentaiMetadataProvider>();
-        services.AddTransient<IAvailabilityProvider, SchaleMetadataProvider>();
 
 
         services.AddTransient<DanbooruSettings>(x => danbooruSettings);

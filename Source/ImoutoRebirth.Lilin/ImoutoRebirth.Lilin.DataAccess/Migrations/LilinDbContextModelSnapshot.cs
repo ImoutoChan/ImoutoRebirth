@@ -14,7 +14,7 @@ namespace ImoutoRebirth.Lilin.DataAccess.Migrations
     [DbContext(typeof(LilinDbContext))]
     partial class LilinDbContextModelSnapshot : ModelSnapshot
     {
-        public override string LastMigrationId => "20261212173925_AddFileAlternatives";
+        public override string LastMigrationId => "20270101120000_RenameTagSourceToKoakuma";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {

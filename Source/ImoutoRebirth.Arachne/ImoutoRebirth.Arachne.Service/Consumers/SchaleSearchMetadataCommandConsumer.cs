@@ -12,5 +12,5 @@ public class SchaleSearchMetadataCommandConsumer : IConsumer<SchaleSearchMetadat
         => _searchMetadataCommandHandler = searchMetadataCommandHandler;
 
     public async Task Consume(ConsumeContext<SchaleSearchMetadataCommand> context)
-        => await _searchMetadataCommandHandler.Search(context, SearchEngineType.Schale);
+        => await _searchMetadataCommandHandler.Search(context, SearchEngineType.Koakuma);
 }

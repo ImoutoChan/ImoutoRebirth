@@ -57,7 +57,7 @@ internal class SaveCompletedSearchCommandHandler : ICommandHandler<SaveCompleted
             await CreateFallbackParsingStatus(parsingStatus, MetadataSource.Rule34, now, ct);
 
         if (source == MetadataSource.ExHentai)
-            await CreateSchaleParsingStatus(parsingStatus, now);
+            await CreateKoakumaParsingStatus(parsingStatus, now);
     }
 
     private async Task CreateFallbackParsingStatus(
@@ -80,9 +80,9 @@ internal class SaveCompletedSearchCommandHandler : ICommandHandler<SaveCompleted
             _eventStorage.AddRange(result.EventsCollection);
     }
 
-    private async Task CreateSchaleParsingStatus(ParsingStatus status, Instant now)
+    private async Task CreateKoakumaParsingStatus(ParsingStatus status, Instant now)
     {
-        var existing = await _parsingStatusRepository.Get(status.FileId, MetadataSource.Schale);
+        var existing = await _parsingStatusRepository.Get(status.FileId, MetadataSource.Koakuma);
         if (existing != null)
         {
             if (existing.FileName != status.FileName || existing.Md5 != status.Md5)
@@ -94,7 +94,7 @@ internal class SaveCompletedSearchCommandHandler : ICommandHandler<SaveCompleted
             status.FileId,
             status.Md5,
             status.FileName,
-            MetadataSource.Schale,
+            MetadataSource.Koakuma,
             now);
 
         await _parsingStatusRepository.Add(result.Result);

@@ -39,13 +39,13 @@ public class SearchEngineStatusTests
         response.Should().NotBeNull();
         var danbooru = response!.Sources.Single(x => x.SourceId == (int)CoreEngine.Danbooru);
         var yandere = response.Sources.Single(x => x.SourceId == (int)CoreEngine.Yandere);
-        var schale = response.Sources.Single(x => x.SourceId == (int)CoreEngine.Schale);
+        var koakuma = response.Sources.Single(x => x.SourceId == (int)CoreEngine.Koakuma);
 
         danbooru.IsAvailable.Should().BeTrue();
         danbooru.IsReadingTagHistory.Should().BeTrue();
         danbooru.IsReadingNoteHistory.Should().BeFalse();
         yandere.IsAvailable.Should().BeFalse();
-        schale.IsAvailable.Should().BeNull();
+        koakuma.IsAvailable.Should().BeNull();
     }
 
     [Fact]
@@ -87,5 +87,18 @@ public class SearchEngineStatusTests
         await consumer.Consume(context.Object);
 
         single.Should().BeEquivalentTo(new SourceConnectionResult((int)CoreEngine.Danbooru, SourceConnectionStatus.Authenticated, "OK"));
+    }
+
+    [Fact]
+    public async Task RequestsSentUnderThePreviousSourceNameAreSearchedInTheCurrentSource()
+    {
+        var handler = new Mock<ISearchMetadataCommandHandler>();
+        var context = new Mock<ConsumeContext<SchaleSearchMetadataCommand>>();
+        context.SetupGet(x => x.Message).Returns(new SchaleSearchMetadataCommand("d41d8cd98f00b204e9800998ecf8427e", Guid.NewGuid(), "gallery.cbz"));
+        var consumer = new SchaleSearchMetadataCommandConsumer(handler.Object);
+
+        await consumer.Consume(context.Object);
+
+        handler.Verify(x => x.Search(context.Object, CoreEngine.Koakuma), Times.Once);
     }
 }

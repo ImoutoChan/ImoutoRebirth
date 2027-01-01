@@ -13,7 +13,7 @@ public partial class InitSourceActualizingStates : Migration
         InsertInitial(migrationBuilder, MetadataSource.Gelbooru);
         InsertInitial(migrationBuilder, MetadataSource.Rule34);
         InsertInitial(migrationBuilder, MetadataSource.ExHentai);
-        InsertInitial(migrationBuilder, MetadataSource.Schale);
+        InsertInitial(migrationBuilder, MetadataSource.Koakuma);
     }
 
     protected override void Down(MigrationBuilder migrationBuilder)

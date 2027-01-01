@@ -4,14 +4,14 @@ using MassTransit;
 
 namespace ImoutoRebirth.Meido.Infrastructure.MetadataRequest.Requesters;
 
-internal class SchaleMetadataRequester : IMetadataRequester
+internal class KoakumaMetadataRequester : IMetadataRequester
 {
     private readonly IBus _bus;
 
-    public SchaleMetadataRequester(IBus bus) => _bus = bus;
+    public KoakumaMetadataRequester(IBus bus) => _bus = bus;
 
-    public MetadataSource Source => MetadataSource.Schale;
+    public MetadataSource Source => MetadataSource.Koakuma;
 
     public Task SendRequestCommand(Guid fileId, string md5, string fileName)
-        => _bus.Send(new SchaleSearchMetadataCommand(md5, fileId, fileName));
+        => _bus.Send(new KoakumaSearchMetadataCommand(md5, fileId, fileName));
 }
