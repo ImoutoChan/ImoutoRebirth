@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Reflection;
 
 namespace ImoutoRebirth.Lamia.IntegrationTests.Framework;
@@ -93,7 +93,7 @@ internal static class HostFactoryResolver
                && typeof(string[]) == factory.GetParameters()[0].ParameterType;
     }
 
-    private sealed class HostingListener : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
+    private class HostingListener : IObserver<DiagnosticListener>, IObserver<KeyValuePair<string, object?>>
     {
         private static readonly AsyncLocal<HostingListener> _currentListener = new();
         private readonly string[] _args;
@@ -269,7 +269,7 @@ internal static class HostFactoryResolver
             throw new HostAbortedException();
         }
 
-        private sealed class HostAbortedException : Exception
+        private class HostAbortedException : Exception
         {
         }
     }

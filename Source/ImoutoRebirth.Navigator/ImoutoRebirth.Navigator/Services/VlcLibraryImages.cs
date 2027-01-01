@@ -8,7 +8,7 @@ using Serilog;
 
 namespace ImoutoRebirth.Navigator.Services;
 
-internal sealed partial class VlcLibraryImages : IDisposable
+internal partial class VlcLibraryImages : IDisposable
 {
     private const uint SecImage = 0x01000000;
     private const uint PageReadOnly = 0x02;

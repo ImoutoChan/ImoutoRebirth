@@ -215,7 +215,7 @@ public class RoomCacheTests : IDisposable
         _memory.Dispose();
     }
 
-    private sealed class TestClient() : CollectionFilesClient(new HttpClient())
+    private class TestClient() : CollectionFilesClient(new HttpClient())
     {
         public List<CollectionFilesQuery> SummaryQueries { get; } = [];
         public List<CollectionFilesQuery> IdQueries { get; } = [];

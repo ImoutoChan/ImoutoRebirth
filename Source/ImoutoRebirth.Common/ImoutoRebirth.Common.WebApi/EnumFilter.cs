@@ -1,4 +1,4 @@
-﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Text.Json.Nodes;
 using Microsoft.OpenApi;
@@ -6,7 +6,7 @@ using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace ImoutoRebirth.Common.WebApi;
 
-public sealed class EnumFilter : ISchemaFilter
+public class EnumFilter : ISchemaFilter
 {
     public void Apply(IOpenApiSchema schemaInput, SchemaFilterContext context)
     {

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyModel;
@@ -206,7 +206,7 @@ public class GenericHostApplicationFactory<TEntryPoint> : IDisposable, IAsyncDis
     }
 }
 
-internal sealed class DeferredHostBuilder : IHostBuilder
+internal class DeferredHostBuilder : IHostBuilder
 {
     private readonly ConfigurationManager _hostConfiguration = new();
 
@@ -316,7 +316,7 @@ internal sealed class DeferredHostBuilder : IHostBuilder
         _hostFactory = hostFactory;
     }
 
-    private sealed class DeferredHost : IHost, IAsyncDisposable
+    private class DeferredHost : IHost, IAsyncDisposable
     {
         private readonly IHost _host;
         private readonly TaskCompletionSource _hostStartedTcs;

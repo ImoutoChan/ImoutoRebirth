@@ -1,11 +1,11 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 using Microsoft.OpenApi;
 using Swashbuckle.AspNetCore.SwaggerGen;
 
 namespace ImoutoRebirth.Common.WebApi;
 
-public sealed class RequireValueTypePropertiesSchemaFilter : ISchemaFilter
+public class RequireValueTypePropertiesSchemaFilter : ISchemaFilter
 {
     /// <summary>
     /// Initializes a new <see cref="RequireValueTypePropertiesSchemaFilter"/>.

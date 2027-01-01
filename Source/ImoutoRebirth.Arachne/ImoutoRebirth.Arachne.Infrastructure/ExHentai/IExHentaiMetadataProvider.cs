@@ -42,7 +42,7 @@ public record FoundMetadata(
     public string FileIdFromSource => $"{GalleryId}|{GalleryToken}";
 }
 
-public sealed partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider, IAvailabilityProvider, IAvailabilityChecker
+public partial class ExHentaiMetadataProvider : IExHentaiMetadataProvider, IAvailabilityProvider, IAvailabilityChecker
 {
     private static readonly ExHentaiRequestLimiter SharedLimiter = new();
 
