@@ -16,12 +16,11 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         
-        <Grid Grid.Row="1" Margin="144, 73, 144, 0">
+        <Grid Grid.Row="1" Width="440" HorizontalAlignment="Left" Margin="144,73,0,0">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="30" />
-                <ColumnDefinition Width="89" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="89" />
             </Grid.ColumnDefinitions>
 
             <Grid.RowDefinitions>
@@ -40,9 +39,10 @@
             <Grid 
                 Grid.Column="0"
                 Grid.Row="0"
-                Margin="-30,0">
+                Grid.ColumnSpan="3"
+                Margin="-30,0,0,0">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="30" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
@@ -77,7 +77,6 @@
             </Grid>
 
             <userControls:InputControl
-                Width="211"
                 Grid.Column="0"
                 Grid.Row="2"
                 Header="host"
@@ -86,7 +85,6 @@
                 IsEnabled="{Binding IsPostgresSettingsEnabled}" />
 
             <userControls:InputControl
-                Width="89"
                 Grid.Column="2"
                 Grid.Row="2"
                 Header="port"
@@ -96,6 +94,7 @@
             <userControls:InputControl
                 Grid.Column="0"
                 Grid.Row="4"
+                Grid.ColumnSpan="3"
                 Header="user"
                 IsRequired="True"
                 Text="{Binding User}"
@@ -104,6 +103,7 @@
             <userControls:InputControl
                 Grid.Column="0"
                 Grid.Row="6"
+                Grid.ColumnSpan="3"
                 Header="pass"
                 IsRequired="True"
                 Text="{Binding Pass}" />
@@ -111,8 +111,7 @@
             <StackPanel 
                 Grid.Column="0" 
                 Grid.Row="8" 
-                Grid.ColumnSpan="3"
-                Orientation="Horizontal">
+                Grid.ColumnSpan="3">
                 
                 <TextBlock 
                     Text="{Binding ConnectionStatusMessage}"
